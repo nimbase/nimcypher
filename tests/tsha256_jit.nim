@@ -1,10 +1,12 @@
-# SHA-256 JIT (SHA-NI) differential + NIST vectors.
+# SHA-256 JIT (SHA-NI on amd64, ARMv8 SHA2 on arm64) differential +
+# NIST vectors.
 #
-# Runs with -d:features.nimcypher.nimdynasm on amd64. The scalar path is
-# always exercised (NIST vectors through the public API with the env
-# kill-switch); the JIT-vs-scalar differential runs only when the CPU
-# actually has SHA-NI. NIMCYPHER_NO_SHA_NI=1 forces the fallback, which
-# makes the no-SHA-NI criterion provable on any host.
+# Runs with -d:features.nimcypher.nimdynasm on amd64 or arm64. The
+# scalar path is always exercised (NIST vectors through the public API
+# with the env kill-switch); the JIT-vs-scalar differential runs only
+# when the CPU actually has the extension. NIMCYPHER_NO_SHA_NI=1 forces
+# the fallback, which makes the no-acceleration criterion provable on
+# any host.
 
 import std/os
 import std/random
@@ -14,8 +16,19 @@ import std/unittest
 import nimcypher/utils
 import nimcypher/algos/sha256 as sha256Algo
 
-when defined(features.nimcypher.nimdynasm) and defined(amd64):
+when defined(features.nimcypher.nimdynasm) and
+    (defined(amd64) or defined(arm64)):
   import nimcypher/algos/internal/cpu_jit
+  import nimcypher/algos/internal/sha256_jit
+
+  proc jitAvailableHost(): bool =
+    ## Per-arch gate with the shared env kill-switch.
+    if getEnv("NIMCYPHER_NO_SHA_NI") == "1":
+      return false
+    when defined(arm64):
+      cpuHasArmSha2()
+    else:
+      cpuHasShaNi()
 
 # ---------------------------------------------------------------------------
 # Independent scalar reference (FIPS 180-4 section 6.2.2), written out
@@ -116,9 +129,22 @@ suite "sha256 jit":
       for i in 0 ..< n: msg[i] = byte(rand(255))
       check sha256Ref(msg) == sha256Algo.sha256(msg)
 
-  when defined(features.nimcypher.nimdynasm) and defined(amd64):
+  when defined(features.nimcypher.nimdynasm) and
+      (defined(amd64) or defined(arm64)):
+    test "arm64 sha2 word goldens":
+      ## Every word the arm64 backend emits, pinned against
+      ## `clang -target arm64 -march=armv8-a+crypto` disassembly.
+      ## Pure encoding checks: run on any host, no execution.
+      check armSha3Word(armSha256HBase, 0, 1, 2) == 0x5E024020'u32
+      check armSha3Word(armSha256H2Base, 1, 2, 3) == 0x5E035041'u32
+      check armSha2Word(armSha256Su0Base, 4, 5) == 0x5E2828A4'u32
+      check armSha3Word(armSha256Su1Base, 6, 7, 8) == 0x5E0860E6'u32
+      check armSha2Word(armRev32B16Base, 0, 0) == 0x6E200800'u32
+      check armSha3Word(armAddV4sBase, 1, 2, 3) == 0x4EA38441'u32
+      check armSha3Word(armOrrV16Base, 4, 5, 5) == 0x4EA51CA4'u32
+
     test "jit digest matches independent scalar (0..256 + streaming)":
-      if not cpuHasShaNi() or getEnv("NIMCYPHER_NO_SHA_NI") == "1":
+      if not jitAvailableHost():
         skip()
       else:
         for n in 0 .. 256:
@@ -137,7 +163,7 @@ suite "sha256 jit":
             check sha256Algo.final(ctx) == want
 
     test "HMAC-SHA-256 rides on the compressor":
-      if not cpuHasShaNi() or getEnv("NIMCYPHER_NO_SHA_NI") == "1":
+      if not jitAvailableHost():
         skip()
       else:
         # RFC 4231 test case 2

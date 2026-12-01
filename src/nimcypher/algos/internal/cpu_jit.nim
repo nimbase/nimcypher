@@ -323,14 +323,20 @@ elif defined(arm64):
     const
       AT_HWCAP = 16.culong
       HWCAP_AES = 8.culong # 1 shl 3: AESE/AESD + AESMC/AESIMC
+      HWCAP_SHA2 = 64.culong # 1 shl 6: ID_AA64ISAR0_EL1.SHA2 == 0b0001
     proc osHasArmCrypto(): bool =
       (linuxGetauxval(AT_HWCAP) and HWCAP_AES) != 0
+    proc osHasArmSha2(): bool =
+      (linuxGetauxval(AT_HWCAP) and HWCAP_SHA2) != 0
   elif defined(macosx):
     # macOS arm64 only runs on Apple Silicon, which always has FEAT_AES.
     proc osHasArmCrypto(): bool = true
+    # Same for the SHA2 extensions (sha256h/su0/su1): always present.
+    proc osHasArmSha2(): bool = true
   else:
     # No sanctioned query on this OS: refuse, take the scalar path.
     proc osHasArmCrypto(): bool = false
+    proc osHasArmSha2(): bool = false
 
   # AESE v0.16b, v1.16b. Same word `aes_jit` emits for that pair
   # (duplicated, not imported, to keep the aes_jit -> cpu_jit edge
@@ -383,6 +389,32 @@ elif defined(arm64):
           gArmCryptoState.store(if ok: 1 else: 0, moRelease)
         else:
           ok = gArmCryptoState.load(moRelaxed) == 1
+      finally:
+        release(gCpuLock)
+    except CatchableError:
+      ok = false
+    ok
+
+  var gArmSha2State: Atomic[int] # -1 unknown, 0 no, 1 yes
+  gArmSha2State.store(-1, moRelaxed)
+
+  proc cpuHasArmSha2*(): bool =
+    ## ARMv8 SHA2 extensions (sha256h/h2/su0/su1) usable. hwcap query
+    ## only, no execution probe (unlike the AES gate, there is no ARM
+    ## hardware here to validate a probe against; the nimdynasm
+    ## differentials on ARM CI are the functional proof). Unknown OSes
+    ## and NIMCYPHER_NO_SHA_NI=1 fall back to scalar.
+    if gArmSha2State.load(moAcquire) >= 0:
+      return gArmSha2State.load(moRelaxed) == 1
+    var ok = false
+    try:
+      acquire(gCpuLock)
+      try:
+        if gArmSha2State.load(moRelaxed) < 0:
+          ok = getEnv("NIMCYPHER_NO_SHA_NI") != "1" and osHasArmSha2()
+          gArmSha2State.store(if ok: 1 else: 0, moRelease)
+        else:
+          ok = gArmSha2State.load(moRelaxed) == 1
       finally:
         release(gCpuLock)
     except CatchableError:
