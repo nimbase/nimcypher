@@ -13,7 +13,7 @@ when defined(features.nimcypher.nimsimd) and (defined(amd64) or defined(arm64)):
     # opt-in, so the whole binary is built for AVX2 in that case.
     {.passC: "-mavx2".}
 
-when defined(features.nimcypher.nimdynasm) and defined(amd64):
+when defined(features.nimcypher.nimdynasm) and (defined(amd64) or defined(arm64)):
   import ./internal/chacha_jit
 
 {.push checks: off.}
@@ -55,9 +55,10 @@ proc chacha20RoundsScalar*(outp: var array[16, uint32], inp: array[16, uint32]) 
 
 proc chacha20Rounds*(outp: var array[16, uint32], inp: array[16, uint32]) {.inline.} =
   ## 20 rounds of ChaCha20. Uses the JIT kernel when built with
-  ## `features.nimcypher.nimdynasm` (amd64), else the SIMD kernel with
-  ## `features.nimcypher.nimsimd`, otherwise the scalar kernel.
-  when defined(features.nimcypher.nimdynasm) and defined(amd64):
+  ## `features.nimcypher.nimdynasm` (amd64, or arm64 via the NEON
+  ## backend with no further gate: ASIMD is mandatory), else the SIMD
+  ## kernel with `features.nimcypher.nimsimd`, otherwise scalar.
+  when defined(features.nimcypher.nimdynasm) and (defined(amd64) or defined(arm64)):
     if chachaJitAvailable():
       chacha20RoundsJit(outp, inp)
     else:

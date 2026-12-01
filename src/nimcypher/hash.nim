@@ -18,6 +18,12 @@ import nimcypher/hashes/xxhash as xxhAlgo
 
 import ./utils
 
+template bytesView(s: string): openArray[byte] =
+  ## Zero-copy byte view of a string (empty-safe). All callers below
+  ## only read through `openArray[byte]` params, so this replaces the
+  ## `toBytes` seq copy with no behavior change.
+  toOpenArrayByte(s, 0, s.high)
+
 const
   Blake2bMinDigestSize* = 1
   Blake2bMaxDigestSize* = 64
@@ -90,7 +96,7 @@ proc blake*(message: openArray[byte], hashSize: int = Blake2bDefaultDigestSize):
 
 proc blake*(message: string, hashSize: int = Blake2bDefaultDigestSize): seq[byte] =
   ensureHashSize(hashSize)
-  result = blakeAlgo.blake2b(toBytes(message), hashSize)
+  result = blakeAlgo.blake2b(bytesView(message), hashSize)
 
 proc blakeHex*(message: openArray[byte], hashSize: int = Blake2bDefaultDigestSize): string =
   toHex(blake(message, hashSize))
@@ -109,7 +115,7 @@ proc blakeKeyed*(message, key: string,
                  hashSize: int = Blake2bDefaultDigestSize): seq[byte] =
   ensureHashSize(hashSize)
   ensureKeySize(key.len)
-  result = blakeAlgo.keyedBlake2b(toBytes(message), toBytes(key), hashSize)
+  result = blakeAlgo.keyedBlake2b(bytesView(message), bytesView(key), hashSize)
 
 proc blakeKeyedHex*(message: openArray[byte], key: openArray[byte],
                     hashSize: int = Blake2bDefaultDigestSize): string =
@@ -136,7 +142,7 @@ proc initBlake2bKeyed*(key: openArray[byte],
 
 proc initBlake2bKeyed*(key: string,
                        hashSize: int = Blake2bDefaultDigestSize): Blake2b =
-  initBlake2bKeyed(toBytes(key), hashSize)
+  initBlake2bKeyed(bytesView(key), hashSize)
 
 proc update*(state: var Blake2b, chunk: openArray[byte]) =
   if state.finalized:
@@ -144,7 +150,7 @@ proc update*(state: var Blake2b, chunk: openArray[byte]) =
   blakeAlgo.update(state.ctx, chunk)
 
 proc update*(state: var Blake2b, chunk: string) =
-  update(state, toBytes(chunk))
+  update(state, bytesView(chunk))
 
 proc finish*(state: var Blake2b): seq[byte] =
   if state.finalized:
@@ -160,7 +166,7 @@ proc sha512*(message: openArray[byte]): Sha512Digest =
   shaAlgo.sha512(message)
 
 proc sha512*(message: string): Sha512Digest =
-  shaAlgo.sha512(toBytes(message))
+  shaAlgo.sha512(toOpenArrayByte(message, 0, message.high))
 
 proc sha512Hex*(message: openArray[byte]): string =
   toHex(sha512(message))
@@ -179,7 +185,7 @@ proc update*(state: var Sha512State, message: openArray[byte]) =
   shaAlgo.update(state.ctx, message)
 
 proc update*(state: var Sha512State, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha512State): Sha512Digest =
   if state.finalized:
@@ -195,7 +201,8 @@ proc sha512Hmac*(key, message: openArray[byte]): Sha512Hmac =
   shaAlgo.sha512Hmac(key, message)
 
 proc sha512Hmac*(key, message: string): Sha512Hmac =
-  shaAlgo.sha512Hmac(toBytes(key), toBytes(message))
+  shaAlgo.sha512Hmac(toOpenArrayByte(key, 0, key.high),
+                     toOpenArrayByte(message, 0, message.high))
 
 proc sha512HmacHex*(key, message: openArray[byte]): string =
   toHex(sha512Hmac(key, message))
@@ -209,7 +216,7 @@ proc initSha512Hmac*(key: openArray[byte]): Sha512HmacState =
   shaAlgo.initHmac(result.ctx, key)
 
 proc initSha512Hmac*(key: string): Sha512HmacState =
-  initSha512Hmac(toBytes(key))
+  initSha512Hmac(bytesView(key))
 
 proc update*(state: var Sha512HmacState, message: openArray[byte]) =
   if state.finalized:
@@ -217,7 +224,7 @@ proc update*(state: var Sha512HmacState, message: openArray[byte]) =
   shaAlgo.update(state.ctx, message)
 
 proc update*(state: var Sha512HmacState, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha512HmacState): Sha512Hmac =
   if state.finalized:
@@ -243,7 +250,7 @@ proc sha1*(message: openArray[byte]): Sha1Digest =
   sha1Algo.sha1(message)
 
 proc sha1*(message: string): Sha1Digest =
-  sha1(toBytes(message))
+  sha1(bytesView(message))
 
 proc sha1Hex*(message: openArray[byte]): string =
   toHex(sha1(message))
@@ -261,7 +268,7 @@ proc update*(state: var Sha1State, message: openArray[byte]) =
   sha1Algo.update(state.ctx, message)
 
 proc update*(state: var Sha1State, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha1State): Sha1Digest =
   if state.finalized:
@@ -277,7 +284,7 @@ proc sha1Hmac*(key, message: openArray[byte]): Sha1Hmac =
   sha1Algo.sha1Hmac(key, message)
 
 proc sha1Hmac*(key, message: string): Sha1Hmac =
-  sha1Algo.sha1Hmac(toBytes(key), toBytes(message))
+  sha1Algo.sha1Hmac(bytesView(key), bytesView(message))
 
 proc sha1HmacHex*(key, message: openArray[byte]): string =
   toHex(sha1Hmac(key, message))
@@ -290,7 +297,7 @@ proc initSha1Hmac*(key: openArray[byte]): Sha1HmacState =
   sha1Algo.initHmac(result.ctx, key)
 
 proc initSha1Hmac*(key: string): Sha1HmacState =
-  initSha1Hmac(toBytes(key))
+  initSha1Hmac(bytesView(key))
 
 proc update*(state: var Sha1HmacState, message: openArray[byte]) =
   if state.finalized:
@@ -298,7 +305,7 @@ proc update*(state: var Sha1HmacState, message: openArray[byte]) =
   sha1Algo.update(state.ctx, message)
 
 proc update*(state: var Sha1HmacState, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha1HmacState): Sha1Hmac =
   if state.finalized:
@@ -314,7 +321,7 @@ proc sha256*(message: openArray[byte]): Sha256Digest =
   sha256Algo.sha256(message)
 
 proc sha256*(message: string): Sha256Digest =
-  sha256Algo.sha256(toBytes(message))
+  sha256Algo.sha256(toOpenArrayByte(message, 0, message.high))
 
 proc sha256Hex*(message: openArray[byte]): string =
   toHex(sha256(message))
@@ -342,7 +349,7 @@ proc update*(state: var Sha256State, message: openArray[byte]) =
   sha256Algo.update(state.ctx, message)
 
 proc update*(state: var Sha256State, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha256State): Sha256Digest =
   if state.finalized:
@@ -358,7 +365,8 @@ proc sha256Hmac*(key, message: openArray[byte]): Sha256Hmac =
   sha256Algo.sha256Hmac(key, message)
 
 proc sha256Hmac*(key, message: string): Sha256Hmac =
-  sha256Algo.sha256Hmac(toBytes(key), toBytes(message))
+  sha256Algo.sha256Hmac(toOpenArrayByte(key, 0, key.high),
+                        toOpenArrayByte(message, 0, message.high))
 
 proc sha256HmacHex*(key, message: openArray[byte]): string =
   toHex(sha256Hmac(key, message))
@@ -371,7 +379,7 @@ proc initSha256Hmac*(key: openArray[byte]): Sha256HmacState =
   sha256Algo.initHmac(result.ctx, key)
 
 proc initSha256Hmac*(key: string): Sha256HmacState =
-  initSha256Hmac(toBytes(key))
+  initSha256Hmac(bytesView(key))
 
 proc update*(state: var Sha256HmacState, message: openArray[byte]) =
   if state.finalized:
@@ -379,7 +387,7 @@ proc update*(state: var Sha256HmacState, message: openArray[byte]) =
   sha256Algo.update(state.ctx, message)
 
 proc update*(state: var Sha256HmacState, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha256HmacState): Sha256Hmac =
   if state.finalized:
@@ -396,7 +404,7 @@ proc sha224*(message: openArray[byte]): Sha224Digest =
   for i in 0 ..< Sha224DigestSize: result[i] = d[i]
 
 proc sha224*(message: string): Sha224Digest =
-  sha224(toBytes(message))
+  sha224(bytesView(message))
 
 proc sha224Hex*(message: openArray[byte]): string =
   toHex(sha224(message))
@@ -424,7 +432,7 @@ proc update*(state: var Sha224State, message: openArray[byte]) =
   sha256Algo.update(state.ctx, message)
 
 proc update*(state: var Sha224State, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha224State): Sha224Digest =
   if state.finalized:
@@ -442,7 +450,7 @@ proc sha224Hmac*(key, message: openArray[byte]): Sha224Hmac =
   for i in 0 ..< Sha224DigestSize: result[i] = m[i]
 
 proc sha224Hmac*(key, message: string): Sha224Hmac =
-  sha224Hmac(toBytes(key), toBytes(message))
+  sha224Hmac(bytesView(key), bytesView(message))
 
 proc sha224HmacHex*(key, message: openArray[byte]): string =
   toHex(sha224Hmac(key, message))
@@ -455,7 +463,7 @@ proc initSha224Hmac*(key: openArray[byte]): Sha224HmacState =
   sha224Algo.initHmac224(result.ctx, key)
 
 proc initSha224Hmac*(key: string): Sha224HmacState =
-  initSha224Hmac(toBytes(key))
+  initSha224Hmac(bytesView(key))
 
 proc update*(state: var Sha224HmacState, message: openArray[byte]) =
   if state.finalized:
@@ -463,7 +471,7 @@ proc update*(state: var Sha224HmacState, message: openArray[byte]) =
   sha224Algo.update(state.ctx, message)
 
 proc update*(state: var Sha224HmacState, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha224HmacState): Sha224Hmac =
   if state.finalized:
@@ -481,7 +489,7 @@ proc sha384*(message: openArray[byte]): Sha384Digest =
   for i in 0 ..< Sha384DigestSize: result[i] = d[i]
 
 proc sha384*(message: string): Sha384Digest =
-  sha384(toBytes(message))
+  sha384(toOpenArrayByte(message, 0, message.high))
 
 proc sha384Hex*(message: openArray[byte]): string =
   toHex(sha384(message))
@@ -509,7 +517,7 @@ proc update*(state: var Sha384State, message: openArray[byte]) =
   shaAlgo.update(state.ctx, message)
 
 proc update*(state: var Sha384State, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha384State): Sha384Digest =
   if state.finalized:
@@ -527,7 +535,7 @@ proc sha384Hmac*(key, message: openArray[byte]): Sha384Hmac =
   for i in 0 ..< Sha384DigestSize: result[i] = m[i]
 
 proc sha384Hmac*(key, message: string): Sha384Hmac =
-  sha384Hmac(toBytes(key), toBytes(message))
+  sha384Hmac(bytesView(key), bytesView(message))
 
 proc sha384HmacHex*(key, message: openArray[byte]): string =
   toHex(sha384Hmac(key, message))
@@ -540,7 +548,7 @@ proc initSha384Hmac*(key: openArray[byte]): Sha384HmacState =
   sha384Algo.initHmac384(result.ctx, key)
 
 proc initSha384Hmac*(key: string): Sha384HmacState =
-  initSha384Hmac(toBytes(key))
+  initSha384Hmac(bytesView(key))
 
 proc update*(state: var Sha384HmacState, message: openArray[byte]) =
   if state.finalized:
@@ -548,7 +556,7 @@ proc update*(state: var Sha384HmacState, message: openArray[byte]) =
   sha384Algo.update(state.ctx, message)
 
 proc update*(state: var Sha384HmacState, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha384HmacState): Sha384Hmac =
   if state.finalized:
@@ -566,7 +574,7 @@ proc sha512_224*(message: openArray[byte]): Sha512_224Digest =
   for i in 0 ..< Sha512_224DigestSize: result[i] = d[i]
 
 proc sha512_224*(message: string): Sha512_224Digest =
-  sha512_224(toBytes(message))
+  sha512_224(bytesView(message))
 
 proc sha512_224Hex*(message: openArray[byte]): string =
   toHex(sha512_224(message))
@@ -594,7 +602,7 @@ proc update*(state: var Sha512_224State, message: openArray[byte]) =
   shaAlgo.update(state.ctx, message)
 
 proc update*(state: var Sha512_224State, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha512_224State): Sha512_224Digest =
   if state.finalized:
@@ -612,7 +620,7 @@ proc sha512_224Hmac*(key, message: openArray[byte]): Sha512_224Hmac =
   for i in 0 ..< Sha512_224DigestSize: result[i] = m[i]
 
 proc sha512_224Hmac*(key, message: string): Sha512_224Hmac =
-  sha512_224Hmac(toBytes(key), toBytes(message))
+  sha512_224Hmac(bytesView(key), bytesView(message))
 
 proc sha512_224HmacHex*(key, message: openArray[byte]): string =
   toHex(sha512_224Hmac(key, message))
@@ -625,7 +633,7 @@ proc initSha512_224Hmac*(key: openArray[byte]): Sha512_224HmacState =
   sha512_224Algo.initHmac512_224(result.ctx, key)
 
 proc initSha512_224Hmac*(key: string): Sha512_224HmacState =
-  initSha512_224Hmac(toBytes(key))
+  initSha512_224Hmac(bytesView(key))
 
 proc update*(state: var Sha512_224HmacState, message: openArray[byte]) =
   if state.finalized:
@@ -633,7 +641,7 @@ proc update*(state: var Sha512_224HmacState, message: openArray[byte]) =
   sha512_224Algo.update(state.ctx, message)
 
 proc update*(state: var Sha512_224HmacState, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha512_224HmacState): Sha512_224Hmac =
   if state.finalized:
@@ -651,7 +659,7 @@ proc sha512_256*(message: openArray[byte]): Sha512_256Digest =
   for i in 0 ..< Sha512_256DigestSize: result[i] = d[i]
 
 proc sha512_256*(message: string): Sha512_256Digest =
-  sha512_256(toBytes(message))
+  sha512_256(bytesView(message))
 
 proc sha512_256Hex*(message: openArray[byte]): string =
   toHex(sha512_256(message))
@@ -679,7 +687,7 @@ proc update*(state: var Sha512_256State, message: openArray[byte]) =
   shaAlgo.update(state.ctx, message)
 
 proc update*(state: var Sha512_256State, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha512_256State): Sha512_256Digest =
   if state.finalized:
@@ -697,7 +705,7 @@ proc sha512_256Hmac*(key, message: openArray[byte]): Sha512_256Hmac =
   for i in 0 ..< Sha512_256DigestSize: result[i] = m[i]
 
 proc sha512_256Hmac*(key, message: string): Sha512_256Hmac =
-  sha512_256Hmac(toBytes(key), toBytes(message))
+  sha512_256Hmac(bytesView(key), bytesView(message))
 
 proc sha512_256HmacHex*(key, message: openArray[byte]): string =
   toHex(sha512_256Hmac(key, message))
@@ -710,7 +718,7 @@ proc initSha512_256Hmac*(key: openArray[byte]): Sha512_256HmacState =
   sha512_256Algo.initHmac512_256(result.ctx, key)
 
 proc initSha512_256Hmac*(key: string): Sha512_256HmacState =
-  initSha512_256Hmac(toBytes(key))
+  initSha512_256Hmac(bytesView(key))
 
 proc update*(state: var Sha512_256HmacState, message: openArray[byte]) =
   if state.finalized:
@@ -718,7 +726,7 @@ proc update*(state: var Sha512_256HmacState, message: openArray[byte]) =
   sha512_256Algo.update(state.ctx, message)
 
 proc update*(state: var Sha512_256HmacState, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Sha512_256HmacState): Sha512_256Hmac =
   if state.finalized:
@@ -748,7 +756,7 @@ proc hkdfSha512*(ikm, salt, info: openArray[byte], okmLen: Natural): seq[byte] =
   result = hkdfAlgo.sha512Hkdf(ikm, salt, info, okmLen)
 
 proc hkdfSha512*(ikm, salt, info: string, okmLen: Natural): seq[byte] =
-  hkdfSha512(toBytes(ikm), toBytes(salt), toBytes(info), okmLen)
+  hkdfSha512(bytesView(ikm), bytesView(salt), bytesView(info), okmLen)
 
 proc hkdfExpandSha512*(prk, info: openArray[byte], okmLen: Natural): seq[byte] =
   ## Expand a pseudo-random key with HKDF-SHA-512.
@@ -756,7 +764,7 @@ proc hkdfExpandSha512*(prk, info: openArray[byte], okmLen: Natural): seq[byte] =
   result = hkdfAlgo.sha512HkdfExpand(prk, info, okmLen)
 
 proc hkdfExpandSha512*(prk, info: string, okmLen: Natural): seq[byte] =
-  hkdfExpandSha512(toBytes(prk), toBytes(info), okmLen)
+  hkdfExpandSha512(bytesView(prk), bytesView(info), okmLen)
 
 proc hkdfSha512*[N: static[int]](ikm, salt, info: openArray[byte]): array[N, uint8] =
   ## Derive a fixed-size output key of N bytes with HKDF-SHA-512.
@@ -780,14 +788,14 @@ proc hkdfSha256*(ikm, salt, info: openArray[byte], okmLen: Natural): seq[byte] =
   result = hkdfAlgo.sha256Hkdf(ikm, salt, info, okmLen)
 
 proc hkdfSha256*(ikm, salt, info: string, okmLen: Natural): seq[byte] =
-  hkdfSha256(toBytes(ikm), toBytes(salt), toBytes(info), okmLen)
+  hkdfSha256(bytesView(ikm), bytesView(salt), bytesView(info), okmLen)
 
 proc hkdfExpandSha256*(prk, info: openArray[byte], okmLen: Natural): seq[byte] =
   ensureHkdfSha256Length(okmLen)
   result = hkdfAlgo.sha256HkdfExpand(prk, info, okmLen)
 
 proc hkdfExpandSha256*(prk, info: string, okmLen: Natural): seq[byte] =
-  hkdfExpandSha256(toBytes(prk), toBytes(info), okmLen)
+  hkdfExpandSha256(bytesView(prk), bytesView(info), okmLen)
 
 proc hkdfSha256*[N: static[int]](ikm, salt, info: openArray[byte]): array[N, uint8] =
   let okm = hkdfSha256(ikm, salt, info, N)
@@ -810,7 +818,7 @@ proc hkdfSha384*(ikm, salt, info: openArray[byte], okmLen: Natural): seq[byte] =
   result = hkdfAlgo.sha384Hkdf(ikm, salt, info, okmLen)
 
 proc hkdfSha384*(ikm, salt, info: string, okmLen: Natural): seq[byte] =
-  hkdfSha384(toBytes(ikm), toBytes(salt), toBytes(info), okmLen)
+  hkdfSha384(bytesView(ikm), bytesView(salt), bytesView(info), okmLen)
 
 proc hkdfExpandSha384*(prk, info: openArray[byte], okmLen: Natural): seq[byte] =
   ## Expand a pseudo-random key with HKDF-SHA-384.
@@ -818,7 +826,7 @@ proc hkdfExpandSha384*(prk, info: openArray[byte], okmLen: Natural): seq[byte] =
   result = hkdfAlgo.sha384HkdfExpand(prk, info, okmLen)
 
 proc hkdfExpandSha384*(prk, info: string, okmLen: Natural): seq[byte] =
-  hkdfExpandSha384(toBytes(prk), toBytes(info), okmLen)
+  hkdfExpandSha384(bytesView(prk), bytesView(info), okmLen)
 
 proc hkdfSha384*[N: static[int]](ikm, salt, info: openArray[byte]): array[N, uint8] =
   let okm = hkdfSha384(ikm, salt, info, N)
@@ -856,7 +864,7 @@ proc md5*(message: openArray[byte]): Md5Digest =
   md5Algo.md5(message)
 
 proc md5*(message: string): Md5Digest =
-  md5Algo.md5(toBytes(message))
+  md5Algo.md5(bytesView(message))
 
 proc md5Hex*(message: openArray[byte]): string =
   toHex(md5(message))
@@ -874,7 +882,7 @@ proc update*(state: var Md5State, message: openArray[byte]) =
   md5Algo.update(state.ctx, message)
 
 proc update*(state: var Md5State, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Md5State): Md5Digest =
   if state.finalized:
@@ -889,7 +897,7 @@ proc md5Hmac*(key, message: openArray[byte]): Md5Hmac =
   md5Algo.md5Hmac(key, message)
 
 proc md5Hmac*(key, message: string): Md5Hmac =
-  md5Algo.md5Hmac(toBytes(key), toBytes(message))
+  md5Algo.md5Hmac(bytesView(key), bytesView(message))
 
 proc md5HmacHex*(key, message: openArray[byte]): string =
   toHex(md5Hmac(key, message))
@@ -902,7 +910,7 @@ proc initMd5Hmac*(key: openArray[byte]): Md5HmacState =
   md5Algo.initHmac(result.ctx, key)
 
 proc initMd5Hmac*(key: string): Md5HmacState =
-  initMd5Hmac(toBytes(key))
+  initMd5Hmac(bytesView(key))
 
 proc update*(state: var Md5HmacState, message: openArray[byte]) =
   if state.finalized:
@@ -910,7 +918,7 @@ proc update*(state: var Md5HmacState, message: openArray[byte]) =
   md5Algo.update(state.ctx, message)
 
 proc update*(state: var Md5HmacState, message: string) =
-  update(state, toBytes(message))
+  update(state, bytesView(message))
 
 proc finish*(state: var Md5HmacState): Md5Hmac =
   if state.finalized:
@@ -955,7 +963,7 @@ proc xxh32*(data: openArray[byte], seed: uint32 = 0): uint32 =
   xxhAlgo.xxh32(data, seed)
 
 proc xxh32*(data: string, seed: uint32 = 0): uint32 =
-  xxhAlgo.xxh32(toBytes(data), seed)
+  xxhAlgo.xxh32(bytesView(data), seed)
 
 proc xxh32Hex*(data: openArray[byte], seed: uint32 = 0): string =
   toHex(xxh32Be(xxh32(data, seed)))
@@ -973,7 +981,7 @@ proc update*(state: var Xxh32, chunk: openArray[byte]) =
   xxhAlgo.update(state.ctx, chunk)
 
 proc update*(state: var Xxh32, chunk: string) =
-  update(state, toBytes(chunk))
+  update(state, bytesView(chunk))
 
 proc finish*(state: var Xxh32): uint32 =
   if state.finalized:
@@ -988,7 +996,7 @@ proc xxh64*(data: openArray[byte], seed: uint64 = 0): uint64 =
   xxhAlgo.xxh64(data, seed)
 
 proc xxh64*(data: string, seed: uint64 = 0): uint64 =
-  xxhAlgo.xxh64(toBytes(data), seed)
+  xxhAlgo.xxh64(bytesView(data), seed)
 
 proc xxh64Hex*(data: openArray[byte], seed: uint64 = 0): string =
   toHex(xxh64Be(xxh64(data, seed)))
@@ -1006,7 +1014,7 @@ proc update*(state: var Xxh64, chunk: openArray[byte]) =
   xxhAlgo.update(state.ctx, chunk)
 
 proc update*(state: var Xxh64, chunk: string) =
-  update(state, toBytes(chunk))
+  update(state, bytesView(chunk))
 
 proc finish*(state: var Xxh64): uint64 =
   if state.finalized:
@@ -1021,7 +1029,7 @@ proc xxh3_64bits*(data: openArray[byte], seed: uint64 = 0): uint64 =
   xxhAlgo.xxh3_64bits_withSeed(data, seed)
 
 proc xxh3_64bits*(data: string, seed: uint64 = 0): uint64 =
-  xxhAlgo.xxh3_64bits_withSeed(toBytes(data), seed)
+  xxhAlgo.xxh3_64bits_withSeed(bytesView(data), seed)
 
 proc xxh3_64bitsHex*(data: openArray[byte], seed: uint64 = 0): string =
   toHex(xxh64Be(xxh3_64bits(data, seed)))
@@ -1039,7 +1047,7 @@ proc update*(state: var Xxh3_64, chunk: openArray[byte]) =
   xxhAlgo.update(state.ctx, chunk)
 
 proc update*(state: var Xxh3_64, chunk: string) =
-  update(state, toBytes(chunk))
+  update(state, bytesView(chunk))
 
 proc finish*(state: var Xxh3_64): uint64 =
   if state.finalized:
@@ -1054,7 +1062,7 @@ proc xxh128*(data: openArray[byte], seed: uint64 = 0): xxhAlgo.Xxh128 =
   xxhAlgo.xxh128(data, seed)
 
 proc xxh128*(data: string, seed: uint64 = 0): xxhAlgo.Xxh128 =
-  xxhAlgo.xxh128(toBytes(data), seed)
+  xxhAlgo.xxh128(bytesView(data), seed)
 
 proc xxh128Hex*(data: openArray[byte], seed: uint64 = 0): string =
   let h = xxh128(data, seed)
@@ -1074,7 +1082,7 @@ proc update*(state: var Xxh3_128, chunk: openArray[byte]) =
   xxhAlgo.update(state.ctx, chunk)
 
 proc update*(state: var Xxh3_128, chunk: string) =
-  update(state, toBytes(chunk))
+  update(state, bytesView(chunk))
 
 proc finish*(state: var Xxh3_128): xxhAlgo.Xxh128 =
   if state.finalized:

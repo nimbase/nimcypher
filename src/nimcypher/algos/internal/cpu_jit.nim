@@ -3,7 +3,9 @@
 # amd64: AVX2 with OS YMM support (CPUID.07:EBX[5] + CPUID.01:ECX[27]
 #   OSXSAVE + XCR0 via XGETBV), plus a functional vpaddd smoke test, since
 #   at least one host class misexecutes certain VEX forms even with the
-#   right CPUID bits (cf. mulx).
+#   right CPUID bits (cf. mulx). Also SHA-NI (CPUID.07:EBX[29]) for the
+#   SHA-256 compression kernel — CPUID only, plus the
+#   NIMCYPHER_NO_SHA_NI env escape; no execution probe (see below).
 # arm64: ARMv8 Crypto Extensions (AESE/AESD + AESMC/AESIMC) for the AES JIT
 #   kernels in `internal/aes_jit` — the only JIT backend on arm64. Two
 #   layers: the OS-sanctioned feature query first, then a functional AESE
@@ -29,6 +31,7 @@ when not defined(amd64) and not defined(arm64):
 import dynasm
 import std/locks
 import std/atomics
+import std/os
 
 var gCpuLock: Lock
 initLock(gCpuLock) # module init runs single-threaded at startup
@@ -118,6 +121,198 @@ when defined(amd64):
       ok = false
     ok
 
+  # SHA-NI (sha256rnds2/msg1/msg2), vendor-neutral: CPUID.07H:EBX[29] is
+  # documented identically by Intel and AMD. CPUID alone is NOT enough:
+  # some VM fleets (incl. the GitHub ubuntu-latest pool, which also shows
+  # broken MULX) advertise the bit but fault on the instruction. So the
+  # gate is a *functional* probe — executed in a forked child, because a
+  # faulting probe in-process would SIGILL the whole program. POSIX only;
+  # elsewhere CPUID + the env escape, and a wrong-true costs a fault, so
+  # platforms without fork keep the conservative CPUID answer.
+  # NIMCYPHER_NO_SHA_NI=1 forces the scalar path and doubles as the
+  # deterministic fallback-test hook.
+  var gShaNiState: Atomic[int] # -1 unknown, 0 no, 1 yes
+  gShaNiState.store(-1, moRelaxed)
+
+  func rotrSha(x: uint32, n: int): uint32 {.inline.} =
+    (x shr n) or (x shl (32 - n))
+
+  func sig0Sha(x: uint32): uint32 {.inline.} =
+    rotrSha(x, 7) xor rotrSha(x, 18) xor (x shr 3)
+
+  proc shaNiProbe(): bool =
+    ## Executes one `sha256msg1` and checks the result against the
+    ## scalar sigma0 formula. MUST run in an isolated process: it faults
+    ## on hosts that advertise SHA-NI but cannot execute it.
+    var aa: array[4, uint32] = [1'u32, 2'u32, 3'u32, 4'u32]
+    var bb: array[4, uint32] = [0'u32, 0'u32, 0'u32, 5'u32]
+    var oo: array[4, uint32]
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      alias aptr, rdi, rcx
+      alias bptr, rsi, rdx
+      alias outptr, rdx, r8
+      movdqu xmm0, [aptr]
+      movdqu xmm1, [bptr]
+      sha256msg1 xmm0, xmm1
+      movdqu [outptr], xmm0
+      ret()
+    var buf = a.finalize()
+    type Fn = proc(a, b, o: pointer) {.cdecl.}
+    cast[Fn](buf.ptrAt(AssemblyOffset(0)))(
+      addr aa[0], addr bb[0], addr oo[0])
+    buf.destroy()
+    # MSG1: DEST[i] = A[i] + sigma0(A[i+1]) (i<3), DEST[3] = A[3]+sigma0(B[0])
+    oo[0] == aa[0] + sig0Sha(aa[1]) and
+      oo[1] == aa[1] + sig0Sha(aa[2]) and
+      oo[2] == aa[2] + sig0Sha(aa[3]) and
+      oo[3] == aa[3] + sig0Sha(bb[0])
+
+  when defined(posix):
+    import std/posix
+
+    proc posixExit(code: cint) {.importc: "_exit", header: "<unistd.h>".}
+
+    proc shaNiProbeIsolated(): bool =
+      ## Run `shaNiProbe` in a child; a SIGILL/SIGSEGV there means the
+      ## instruction is unusable here. The child reports one byte.
+      var fds: array[2, cint]
+      if pipe(fds) != 0:
+        return false
+      let pid = fork()
+      if pid < 0:
+        discard close(fds[0])
+        discard close(fds[1])
+        return false
+      if pid == 0:
+        discard close(fds[0])
+        # Default disposition: if the instruction faults, the child must
+        # die silently instead of running the Nim signal reporter.
+        discard signal(SIGILL, SIG_DFL)
+        discard signal(SIGSEGV, SIG_DFL)
+        let ok = shaNiProbe()
+        var b = if ok: '1' else: '0'
+        discard write(fds[1], addr b, 1)
+        posixExit(0)
+      discard close(fds[1])
+      var b = '0'
+      let n = read(fds[0], addr b, 1)
+      discard close(fds[0])
+      var status: cint
+      discard waitpid(pid, status, 0)
+      n == 1 and b == '1'
+
+  elif defined(windows):
+    # No fork: catch the fault with a vectored exception handler and
+    # longjmp back to the probe site. Reached only for the one-time
+    # probe; the handler is removed immediately after.
+    type
+      CJmpBuf {.importc: "jmp_buf", header: "<setjmp.h>", bycopy.} = object
+      ExcRecord {.importc: "EXCEPTION_RECORD", header: "<windows.h>",
+                   bycopy.} = object
+        code {.importc: "ExceptionCode".}: uint32
+      ExcPointers {.importc: "EXCEPTION_POINTERS", header: "<windows.h>",
+                     bycopy.} = object
+        rec {.importc: "ExceptionRecord".}: ptr ExcRecord
+
+    const
+      EXCEPTION_ACCESS_VIOLATION = 0xC0000005'u32
+      EXCEPTION_ILLEGAL_INSTRUCTION = 0xC000001D'u32
+
+    proc cSetjmp(env: var CJmpBuf): cint
+        {.importc: "setjmp", header: "<setjmp.h>".}
+    proc cLongjmp(env: var CJmpBuf, val: cint)
+        {.importc: "longjmp", header: "<setjmp.h>".}
+    proc addVeh(first: uint32, h: pointer): pointer
+        {.importc: "AddVectoredExceptionHandler", stdcall,
+          dynlib: "kernel32.dll".}
+    proc removeVeh(h: pointer): uint32
+        {.importc: "RemoveVectoredExceptionHandler", stdcall,
+          dynlib: "kernel32.dll".}
+
+    var
+      gProbeEnv: CJmpBuf
+      gProbeArmed: bool
+
+    proc probeHandler(info: ptr ExcPointers): cint {.stdcall.} =
+      if gProbeArmed and info != nil and info.rec != nil and
+          info.rec.code in [EXCEPTION_ILLEGAL_INSTRUCTION,
+                            EXCEPTION_ACCESS_VIOLATION]:
+        gProbeArmed = false
+        cLongjmp(gProbeEnv, 1)
+      0
+
+    proc shaNiProbeIsolated(): bool =
+      let h = addVeh(1, cast[pointer](probeHandler))
+      if h == nil:
+        return false
+      gProbeArmed = true
+      if cSetjmp(gProbeEnv) == 0:
+        result = shaNiProbe()
+      else:
+        result = false
+      gProbeArmed = false
+      discard removeVeh(h)
+
+  proc detectShaNi(): bool =
+    if getEnv("NIMCYPHER_NO_SHA_NI") == "1":
+      return false
+    # CPUID first: cheap and avoids forking on hosts without the feature.
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      push rbx
+      mov eax, 7
+      `xor` ecx, ecx
+      cpuid()
+      mov edx, 536870912 # 1 shl 29
+      test ebx, edx
+      setnz al
+      movzx eax, al
+      pop rbx
+      ret()
+    var buf = a.finalize()
+    type Fn = proc(): int32 {.cdecl.}
+    let r = cast[Fn](buf.ptrAt(AssemblyOffset(0)))()
+    buf.destroy()
+    if r == 0:
+      return false
+    when defined(posix) or defined(windows):
+      if not shaNiProbeIsolated():
+        echo "nimcypher: CPUID advertises SHA-NI but it faults on this " &
+          "host (broken VM CPUID passthrough?); using the scalar SHA-256 path"
+        return false
+      true
+    else:
+      true # no fault isolation available: trust CPUID (documented)
+
+  proc cpuHasShaNi*(): bool =
+    ## SHA-NI usable here: CPUID says yes, a functional probe (in a child
+    ## process where fork is available) confirms it, and the operator did
+    ## not set NIMCYPHER_NO_SHA_NI=1.
+    if gShaNiState.load(moAcquire) >= 0:
+      return gShaNiState.load(moRelaxed) == 1
+    var ok = false
+    try:
+      acquire(gCpuLock)
+      try:
+        if gShaNiState.load(moRelaxed) < 0:
+          ok = detectShaNi()
+          gShaNiState.store(if ok: 1 else: 0, moRelease)
+        else:
+          ok = gShaNiState.load(moRelaxed) == 1
+      finally:
+        release(gCpuLock)
+    except CatchableError:
+      ok = false
+    ok
+
+  # Eager probe: fork() is only safe while the process is still
+  # single-threaded, and module init runs before any user thread starts.
+  # Everything below is a cached read.
+  gShaNiState.store(if detectShaNi(): 1 else: 0, moRelease)
+
 elif defined(arm64):
   var gArmCryptoState: Atomic[int] # -1 unknown, 0 no, 1 yes
   gArmCryptoState.store(-1, moRelaxed)
@@ -128,14 +323,20 @@ elif defined(arm64):
     const
       AT_HWCAP = 16.culong
       HWCAP_AES = 8.culong # 1 shl 3: AESE/AESD + AESMC/AESIMC
+      HWCAP_SHA2 = 64.culong # 1 shl 6: ID_AA64ISAR0_EL1.SHA2 == 0b0001
     proc osHasArmCrypto(): bool =
       (linuxGetauxval(AT_HWCAP) and HWCAP_AES) != 0
+    proc osHasArmSha2(): bool =
+      (linuxGetauxval(AT_HWCAP) and HWCAP_SHA2) != 0
   elif defined(macosx):
     # macOS arm64 only runs on Apple Silicon, which always has FEAT_AES.
     proc osHasArmCrypto(): bool = true
+    # Same for the SHA2 extensions (sha256h/su0/su1): always present.
+    proc osHasArmSha2(): bool = true
   else:
     # No sanctioned query on this OS: refuse, take the scalar path.
     proc osHasArmCrypto(): bool = false
+    proc osHasArmSha2(): bool = false
 
   # AESE v0.16b, v1.16b. Same word `aes_jit` emits for that pair
   # (duplicated, not imported, to keep the aes_jit -> cpu_jit edge
@@ -188,6 +389,32 @@ elif defined(arm64):
           gArmCryptoState.store(if ok: 1 else: 0, moRelease)
         else:
           ok = gArmCryptoState.load(moRelaxed) == 1
+      finally:
+        release(gCpuLock)
+    except CatchableError:
+      ok = false
+    ok
+
+  var gArmSha2State: Atomic[int] # -1 unknown, 0 no, 1 yes
+  gArmSha2State.store(-1, moRelaxed)
+
+  proc cpuHasArmSha2*(): bool =
+    ## ARMv8 SHA2 extensions (sha256h/h2/su0/su1) usable. hwcap query
+    ## only, no execution probe (unlike the AES gate, there is no ARM
+    ## hardware here to validate a probe against; the nimdynasm
+    ## differentials on ARM CI are the functional proof). Unknown OSes
+    ## and NIMCYPHER_NO_SHA_NI=1 fall back to scalar.
+    if gArmSha2State.load(moAcquire) >= 0:
+      return gArmSha2State.load(moRelaxed) == 1
+    var ok = false
+    try:
+      acquire(gCpuLock)
+      try:
+        if gArmSha2State.load(moRelaxed) < 0:
+          ok = getEnv("NIMCYPHER_NO_SHA_NI") != "1" and osHasArmSha2()
+          gArmSha2State.store(if ok: 1 else: 0, moRelease)
+        else:
+          ok = gArmSha2State.load(moRelaxed) == 1
       finally:
         release(gCpuLock)
     except CatchableError:

@@ -8,6 +8,10 @@
 
 import ./common
 
+when defined(features.nimcypher.nimdynasm) and
+    (defined(amd64) or defined(arm64)):
+  import ./internal/sha256_jit
+
 {.push checks: off.}
 
 const
@@ -61,6 +65,14 @@ proc store32Be(outp: BytePtr, v: uint32) {.inline.} =
   outp[3] = byte(v)
 
 proc sha256Compress(h: var array[8, uint32], blk: BytePtr) {.inline.} =
+  when defined(features.nimcypher.nimdynasm) and
+      (defined(amd64) or defined(arm64)):
+    # Hardware fast path when the CPU supports it and the caller did not
+    # opt out; the scalar body below stays the reference and fallback.
+    if sha256JitAvailable():
+      sha256CompressJit(cast[pointer](addr h[0]), cast[pointer](blk),
+                        cast[pointer](unsafeAddr K256[0]))
+      return
   var w: array[64, uint32]
   for i in 0 ..< 16:
     w[i] = load32Be(blk + i * 4)
@@ -106,8 +118,7 @@ proc update*(ctx: var Sha256Context, message: openArray[byte]) =
   if ctx.bufLen > 0:
     let need = 64 - ctx.bufLen
     let take = min(need, left)
-    for i in 0 ..< take:
-      ctx.buf[ctx.bufLen + i] = message[off + i]
+    copyMem(addr ctx.buf[ctx.bufLen], unsafeAddr message[off], take)
     ctx.bufLen += take
     off += take
     left -= take
@@ -124,18 +135,20 @@ proc update*(ctx: var Sha256Context, message: openArray[byte]) =
     ctx.totalLen += 64
   # tail
   if left > 0:
-    for i in 0 ..< left:
-      ctx.buf[i] = message[off + i]
+    copyMem(addr ctx.buf[0], unsafeAddr message[off], left)
     ctx.bufLen = left
     ctx.totalLen += uint64(left)
 
 proc final*(ctx: var Sha256Context): array[32, byte] =
   let bitLen = ctx.totalLen * 8
-  # pad: 0x80 then zeros until length field fits (need 9 bytes: 1 + 8)
+  # pad: 0x80 then zeros until length field fits (need 9 bytes: 1 + 8).
+  # padLen is in 1..64 by construction, so the 72-byte stack buffer
+  # always fits; no heap alloc per final().
+  var pad: array[72, byte]
   var padLen = 1
   while (ctx.bufLen + padLen) mod 64 != 56:
     inc padLen
-  var pad = newSeq[byte](padLen + 8)
+  assert padLen <= 64
   pad[0] = 0x80
   let o = padLen
   pad[o+0] = byte(bitLen shr 56)
@@ -146,7 +159,7 @@ proc final*(ctx: var Sha256Context): array[32, byte] =
   pad[o+5] = byte(bitLen shr 16)
   pad[o+6] = byte(bitLen shr 8)
   pad[o+7] = byte(bitLen)
-  update(ctx, pad)
+  update(ctx, pad.toOpenArray(0, padLen + 7))
   wipe(pad)
   # ctx.bufLen must be 0 and totalLen a multiple of 64 now
   for i in 0 ..< 8:
