@@ -10,6 +10,11 @@
 # JIT-checks 2*3 and reports false there — callers must fall back to
 # the portable splitting multiply (never to another MULX path).
 #
+# No ARM backend by design: AArch64 `mul` + `umulh` is two scalar
+# instructions for the same lo+hi, so a JIT kernel buys nothing;
+# `tmulwide_jit` keeps its honest skip on arm64 and montgomery64
+# dispatches to the portable multiply there.
+#
 # This file is dual-licensed under BSD-2-Clause OR CC0-1.0.
 
 when not defined(amd64):
