@@ -62,8 +62,12 @@ when defined(features.nimcypher.nimdynasm) and
       else:
         skip()
 
-    when defined(amd64):
-      test "agg8 equals serial folds":
+    test "agg8 equals serial folds":
+      when defined(amd64):
+        let live = true
+      else:
+        let live = cpuHasArmPmull()
+      if live:
         discard ghashAgg8JitAvailable()
         randomize(0xA668)
         for _ in 0 ..< 60:
@@ -114,6 +118,8 @@ when defined(features.nimcypher.nimdynasm) and
           ghashAgg8Jit(g, cast[BytePtr](addr hpow[0]),
                        cast[BytePtr](addr blks[0]))
           check e == g
+      else:
+        skip()
 else:
   suite "ghash jit vs scalar (requires nimdynasm)":
     test "skipped (no JIT)":

@@ -292,6 +292,117 @@ when defined(amd64):
       u8 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
     result = a.finalize()
 
+when defined(arm64):
+  proc assembleGhashAgg8(): ExecutableBuffer =
+    ## 8-block aggregated fold (same contract as the x64 kernel:
+    ## acc = acc*H^8 xor X1*H^8 .. xor X8*H, one reduction).
+    ## v11..v14 hold the unreduced ACC sums and are callee-saved,
+    ## so they are homed on the stack (64 B, 16-aligned).
+    ## Working set v0..v7 is caller-saved. AAPCS64 x0=acc, x1=pow,
+    ## x2=src. `pow` points at ghashPowSlots slots (byte-swapped
+    ## powers, then folds) built by the shared buildGhashPowers.
+    var a = newAssembler(akAarch64)
+    dynasm a:
+      arch aarch64
+      sub sp, sp, 64
+      str q11, [sp]
+      str q12, [sp, 16]
+      str q13, [sp, 32]
+      str q14, [sp, 48]
+      eor v11.b16, v11.b16, v11.b16
+      eor v12.b16, v12.b16, v12.b16
+      eor v13.b16, v13.b16, v13.b16
+      eor v14.b16, v14.b16, v14.b16
+    # 9 pairs: acc*P8, X1*P8, X2*P7, .., X8*P1. Products accumulate
+    # unreduced (XOR-linear), one shift+reduce at the end.
+    for k in 0 ..< 9:
+      let powIdx = if k == 0: 7 else: 8 - k
+      let powOff = powIdx * 16
+      let powFoldOff = ghashPowFoldBase + powIdx * 16
+      if k == 0:
+        dynasm a:
+          arch aarch64
+          ldr q0, [x0]
+      else:
+        let srcOff = (k - 1) * 16
+        dynasm a:
+          arch aarch64
+          ldr q0, [x2, srcOff]
+      dynasm a:
+        arch aarch64
+        rev64 v0.b16, v0.b16
+        ext v0.b16, v0.b16, v0.b16, 8
+        ldr q2, [x1, powOff]
+        orr v1.b16, v0.b16, v0.b16
+        ext v6.b16, v0.b16, v0.b16, 8
+        eor v1.b16, v1.b16, v6.b16
+        ldr q3, [x1, powFoldOff]
+        pmull v4.q1, v0.d1, v2.d1
+        pmull2 v5.q1, v0.d2, v2.d2
+        pmull v1.q1, v1.d1, v3.d1
+        eor v1.b16, v1.b16, v4.b16
+        eor v1.b16, v1.b16, v5.b16
+        ext v7.b16, v4.b16, v4.b16, 8
+        ext v6.b16, v1.b16, v1.b16, 8
+        eor v4.b16, v4.b16, v6.b16
+        ext v6.b16, v5.b16, v5.b16, 8
+        eor v1.b16, v1.b16, v6.b16
+        eor v11.b16, v11.b16, v7.b16
+        eor v12.b16, v12.b16, v4.b16
+        eor v13.b16, v13.b16, v1.b16
+        eor v14.b16, v14.b16, v5.b16
+    dynasm a:
+      arch aarch64
+      # sl256 by 1 over (t0..t3 = v11..v14), scratch v0
+      `shl` v11.d2, v11.d2, 1
+      ushr v0.d2, v12.d2, 63
+      orr v11.b16, v11.b16, v0.b16
+      `shl` v12.d2, v12.d2, 1
+      ushr v0.d2, v13.d2, 63
+      orr v12.b16, v12.b16, v0.b16
+      `shl` v13.d2, v13.d2, 1
+      ushr v0.d2, v14.d2, 63
+      orr v13.b16, v13.b16, v0.b16
+      `shl` v14.d2, v14.d2, 1
+      # reduce; result in (v11, v12) = (x0, x1)
+      ushr v0.d2, v14.d2, 1
+      eor v12.b16, v12.b16, v0.b16
+      ushr v0.d2, v14.d2, 2
+      eor v12.b16, v12.b16, v0.b16
+      ushr v0.d2, v14.d2, 7
+      eor v12.b16, v12.b16, v0.b16
+      eor v12.b16, v12.b16, v14.b16
+      `shl` v0.d2, v14.d2, 63
+      eor v13.b16, v13.b16, v0.b16
+      `shl` v0.d2, v14.d2, 62
+      eor v13.b16, v13.b16, v0.b16
+      `shl` v0.d2, v14.d2, 57
+      eor v13.b16, v13.b16, v0.b16
+      eor v11.b16, v11.b16, v13.b16
+      ushr v0.d2, v13.d2, 1
+      eor v11.b16, v11.b16, v0.b16
+      ushr v0.d2, v13.d2, 2
+      eor v11.b16, v11.b16, v0.b16
+      ushr v0.d2, v13.d2, 7
+      eor v11.b16, v11.b16, v0.b16
+      `shl` v0.d2, v13.d2, 63
+      eor v12.b16, v12.b16, v0.b16
+      `shl` v0.d2, v13.d2, 62
+      eor v12.b16, v12.b16, v0.b16
+      `shl` v0.d2, v13.d2, 57
+      eor v12.b16, v12.b16, v0.b16
+      trn1 v12.d2, v12.d2, v11.d2
+      rev64 v12.b16, v12.b16
+      ext v12.b16, v12.b16, v12.b16, 8
+      str q12, [x0]
+      ldr q11, [sp]
+      ldr q12, [sp, 16]
+      ldr q13, [sp, 32]
+      ldr q14, [sp, 48]
+      add sp, sp, 64
+      ret()
+    result = a.finalize()
+
 var gGhashLock: Lock
 initLock(gGhashLock) # module init runs single-threaded before main
 var gGhashBuf: ExecutableBuffer
@@ -421,36 +532,35 @@ proc ghashFoldJit*(acc: var array[16, byte], h: array[16, byte],
   let f = cast[GhashFoldFn](gGhashBuf.ptrAt(AssemblyOffset(0)))
   f(addr acc[0], unsafeAddr h[0], cast[pointer](src))
 
-when defined(amd64):
-  type GhashAgg8Fn* = proc(acc, pow, src: pointer) {.cdecl, gcsafe.}
+type GhashAgg8Fn* = proc(acc, pow, src: pointer) {.cdecl, gcsafe.}
 
-  var gGhashAggBuf: ExecutableBuffer
-  var gGhashAggReady: Atomic[bool]
+var gGhashAggBuf: ExecutableBuffer
+var gGhashAggReady: Atomic[bool]
 
-  proc ensureGhashAggJit() =
-    if gGhashAggReady.load(moAcquire):
+proc ensureGhashAggJit() =
+  if gGhashAggReady.load(moAcquire):
+    return
+  withLock(gGhashLock):
+    if gGhashAggReady.load(moRelaxed):
       return
-    withLock(gGhashLock):
-      if gGhashAggReady.load(moRelaxed):
-        return
-      gGhashAggBuf = assembleGhashAgg8()
-      gGhashAggReady.store(true, moRelease)
+    gGhashAggBuf = assembleGhashAgg8()
+    gGhashAggReady.store(true, moRelease)
 
-  proc ghashAgg8JitAvailable*(): bool =
-    ## True once the 8-block kernel assembled (false only if exec memory
-    ## is unavailable — caller falls back to serial folds).
-    try:
-      ensureGhashAggJit()
-    except CatchableError:
-      return false
-    true
-
-  proc ghashAgg8Jit*(acc: var array[16, byte], hpow: BytePtr, src: BytePtr) =
-    ## Fold 8 blocks at `src` (128 bytes) into `acc` in one shot:
-    ## acc = acc*H^8 xor X1*H^8 xor X2*H^7 .. xor X8*H, with a single
-    ## reduction. `hpow` points at `ghashPowSlots` consecutive slots:
-    ## byte-swapped P1..P8 then their folds (see `buildGhashPowers`).
-    ## Raises on assembly failure; check ghashAgg8JitAvailable first.
+proc ghashAgg8JitAvailable*(): bool =
+  ## True once the 8-block kernel assembled (false only if exec memory
+  ## is unavailable — caller falls back to serial folds).
+  try:
     ensureGhashAggJit()
-    let f = cast[GhashAgg8Fn](gGhashAggBuf.ptrAt(AssemblyOffset(0)))
-    f(addr acc[0], cast[pointer](hpow), cast[pointer](src))
+  except CatchableError:
+    return false
+  true
+
+proc ghashAgg8Jit*(acc: var array[16, byte], hpow: BytePtr, src: BytePtr) =
+  ## Fold 8 blocks at `src` (128 bytes) into `acc` in one shot:
+  ## acc = acc*H^8 xor X1*H^8 xor X2*H^7 .. xor X8*H, with a single
+  ## reduction. `hpow` points at `ghashPowSlots` consecutive slots:
+  ## byte-swapped P1..P8 then their folds (see `buildGhashPowers`).
+  ## Raises on assembly failure; check ghashAgg8JitAvailable first.
+  ensureGhashAggJit()
+  let f = cast[GhashAgg8Fn](gGhashAggBuf.ptrAt(AssemblyOffset(0)))
+  f(addr acc[0], cast[pointer](hpow), cast[pointer](src))
