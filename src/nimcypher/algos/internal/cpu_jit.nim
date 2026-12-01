@@ -122,18 +122,91 @@ when defined(amd64):
     ok
 
   # SHA-NI (sha256rnds2/msg1/msg2), vendor-neutral: CPUID.07H:EBX[29] is
-  # documented identically by Intel and AMD. There is deliberately no
-  # execution probe: on hosts that advertise the bit but fault on the
-  # instruction (broken CPUID passthrough in some VMs), the probe itself
-  # would SIGILL the process. NIMCYPHER_NO_SHA_NI=1 forces the scalar
-  # path and doubles as the deterministic fallback-test hook.
+  # documented identically by Intel and AMD. CPUID alone is NOT enough:
+  # some VM fleets (incl. the GitHub ubuntu-latest pool, which also shows
+  # broken MULX) advertise the bit but fault on the instruction. So the
+  # gate is a *functional* probe — executed in a forked child, because a
+  # faulting probe in-process would SIGILL the whole program. POSIX only;
+  # elsewhere CPUID + the env escape, and a wrong-true costs a fault, so
+  # platforms without fork keep the conservative CPUID answer.
+  # NIMCYPHER_NO_SHA_NI=1 forces the scalar path and doubles as the
+  # deterministic fallback-test hook.
   var gShaNiState: Atomic[int] # -1 unknown, 0 no, 1 yes
   gShaNiState.store(-1, moRelaxed)
 
+  func rotrSha(x: uint32, n: int): uint32 {.inline.} =
+    (x shr n) or (x shl (32 - n))
+
+  func sig0Sha(x: uint32): uint32 {.inline.} =
+    rotrSha(x, 7) xor rotrSha(x, 18) xor (x shr 3)
+
+  proc shaNiProbe(): bool =
+    ## Executes one `sha256msg1` and checks the result against the
+    ## scalar sigma0 formula. MUST run in an isolated process: it faults
+    ## on hosts that advertise SHA-NI but cannot execute it.
+    var aa: array[4, uint32] = [1'u32, 2'u32, 3'u32, 4'u32]
+    var bb: array[4, uint32] = [0'u32, 0'u32, 0'u32, 5'u32]
+    var oo: array[4, uint32]
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      alias aptr, rdi, rcx
+      alias bptr, rsi, rdx
+      alias outptr, rdx, r8
+      movdqu xmm0, [aptr]
+      movdqu xmm1, [bptr]
+      sha256msg1 xmm0, xmm1
+      movdqu [outptr], xmm0
+      ret()
+    var buf = a.finalize()
+    type Fn = proc(a, b, o: pointer) {.cdecl.}
+    cast[Fn](buf.ptrAt(AssemblyOffset(0)))(
+      addr aa[0], addr bb[0], addr oo[0])
+    buf.destroy()
+    # MSG1: DEST[i] = A[i] + sigma0(A[i+1]) (i<3), DEST[3] = A[3]+sigma0(B[0])
+    oo[0] == aa[0] + sig0Sha(aa[1]) and
+      oo[1] == aa[1] + sig0Sha(aa[2]) and
+      oo[2] == aa[2] + sig0Sha(aa[3]) and
+      oo[3] == aa[3] + sig0Sha(bb[0])
+
+  when defined(posix):
+    import std/posix
+
+    proc posixExit(code: cint) {.importc: "_exit", header: "<unistd.h>".}
+
+    proc shaNiProbeIsolated(): bool =
+      ## Run `shaNiProbe` in a child; a SIGILL/SIGSEGV there means the
+      ## instruction is unusable here. The child reports one byte.
+      var fds: array[2, cint]
+      if pipe(fds) != 0:
+        return false
+      let pid = fork()
+      if pid < 0:
+        discard close(fds[0])
+        discard close(fds[1])
+        return false
+      if pid == 0:
+        discard close(fds[0])
+        # Default disposition: if the instruction faults, the child must
+        # die silently instead of running the Nim signal reporter.
+        discard signal(SIGILL, SIG_DFL)
+        discard signal(SIGSEGV, SIG_DFL)
+        let ok = shaNiProbe()
+        var b = if ok: '1' else: '0'
+        discard write(fds[1], addr b, 1)
+        posixExit(0)
+      discard close(fds[1])
+      var b = '0'
+      let n = read(fds[0], addr b, 1)
+      discard close(fds[0])
+      var status: cint
+      discard waitpid(pid, status, 0)
+      n == 1 and b == '1'
+
   proc detectShaNi(): bool =
-    ## One-shot detector; may raise on assembly/exec failure.
     if getEnv("NIMCYPHER_NO_SHA_NI") == "1":
       return false
+    # CPUID first: cheap and avoids forking on hosts without the feature.
     var a = newAssembler(akX64)
     dynasm a:
       arch x64
@@ -149,13 +222,23 @@ when defined(amd64):
       ret()
     var buf = a.finalize()
     type Fn = proc(): int32 {.cdecl.}
-    let f = cast[Fn](buf.ptrAt(AssemblyOffset(0)))
-    let r = f()
+    let r = cast[Fn](buf.ptrAt(AssemblyOffset(0)))()
     buf.destroy()
-    r != 0
+    if r == 0:
+      return false
+    when defined(posix):
+      if not shaNiProbeIsolated():
+        echo "nimcypher: CPUID advertises SHA-NI but it faults on this " &
+          "host (broken VM CPUID passthrough?); using the scalar SHA-256 path"
+        return false
+      true
+    else:
+      true # no fork: trust CPUID (documented limitation)
 
   proc cpuHasShaNi*(): bool =
-    ## SHA-NI present (CPUID) and not administratively disabled.
+    ## SHA-NI usable here: CPUID says yes, a functional probe (in a child
+    ## process where fork is available) confirms it, and the operator did
+    ## not set NIMCYPHER_NO_SHA_NI=1.
     if gShaNiState.load(moAcquire) >= 0:
       return gShaNiState.load(moRelaxed) == 1
     var ok = false
@@ -172,6 +255,11 @@ when defined(amd64):
     except CatchableError:
       ok = false
     ok
+
+  # Eager probe: fork() is only safe while the process is still
+  # single-threaded, and module init runs before any user thread starts.
+  # Everything below is a cached read.
+  gShaNiState.store(if detectShaNi(): 1 else: 0, moRelease)
 
 elif defined(arm64):
   var gArmCryptoState: Atomic[int] # -1 unknown, 0 no, 1 yes
