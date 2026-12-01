@@ -1,4 +1,5 @@
-# SIMD BLAKE2b compression via runtime-assembled dynasm JIT (amd64 only).
+# SIMD BLAKE2b compression via runtime-assembled dynasm JIT
+# (amd64 AVX2, arm64 NEON).
 #
 # Same contract as `compress4` in `internal/blake2b_simd`: four lanes in
 # one AVX2 register, 12 rounds with sigma-indexed message words. State
@@ -16,8 +17,8 @@
 #
 # This file is dual-licensed under BSD-2-Clause OR CC0-1.0.
 
-when not defined(amd64):
-  {.error: "blake2b_jit currently requires amd64.".}
+when not defined(amd64) and not defined(arm64):
+  {.error: "blake2b_jit requires amd64 or arm64.".}
 
 import ../common
 import dynasm
@@ -30,140 +31,218 @@ const b2G4: array[8, array[4, int]] = [
 
 const blake2bJitRounds* {.intdefine.} = 12
 
-proc assembleBlake2bRounds(): ExecutableBuffer =
-  ## State v2..v14 resident; v0/v1/v15 shuttle through their `st` slots
-  ## (ymm0/ymm1/ymm15 double as rot scratch exactly when the homed
-  ## value is dead — see per-tuple rules below). No pool, no stack.
-  var a = newAssembler(akX64)
-  # v2..v14 resident (v0, v1, v15 stay homed in st[0], st[1], st[15]).
-  for i in 2 ..< 15:
-    let d = i * 32
-    let s = i
+when defined(amd64):
+  proc assembleBlake2bRounds(): ExecutableBuffer =
+    ## State v2..v14 resident; v0/v1/v15 shuttle through their `st` slots
+    ## (ymm0/ymm1/ymm15 double as rot scratch exactly when the homed
+    ## value is dead — see per-tuple rules below). No pool, no stack.
+    var a = newAssembler(akX64)
+    # v2..v14 resident (v0, v1, v15 stay homed in st[0], st[1], st[15]).
+    for i in 2 ..< 15:
+      let d = i * 32
+      let s = i
+      dynasm a:
+        arch x64
+        alias statep, rdi, rcx
+        vmovdqu Ry(s), [statep + d]
+    for r in 0 ..< blake2bJitRounds:
+      for k in 0 ..< 8:
+        let ia = b2G4[k][0]
+        let ib = b2G4[k][1]
+        let ic = b2G4[k][2]
+        let id = b2G4[k][3]
+        let sx = int(blake2bSigma[r][2 * k]) * 32
+        let sy = int(blake2bSigma[r][2 * k + 1]) * 32
+        let usesV0 = ia == 0 or ib == 0 or ic == 0 or id == 0
+        let usesV1 = ia == 1 or ib == 1 or ic == 1 or id == 1
+        let usesV15 = id == 15
+        # Rot scratch: ymm1 when v0 is live, else ymm0 (v0/v1 never
+        # co-occur in one group; v15 uses its own shuttle).
+        if usesV0:
+          dynasm a:
+            arch x64
+            alias statep, rdi, rcx
+            vmovdqu ymm0, [statep]
+        if usesV1:
+          dynasm a:
+            arch x64
+            alias statep, rdi, rcx
+            vmovdqu ymm1, [statep + 32]
+        if usesV15:
+          dynasm a:
+            arch x64
+            alias statep, rdi, rcx
+            vmovdqu ymm15, [statep + 480]
+        # head: a += b + x; d = rot32(d^a); c += d; b = rot24(b^c);
+        #       a += b + y; d = rot16(d^a); c += d
+        if usesV0:
+          dynasm a:
+            arch x64
+            alias statep, rdi, rcx
+            alias msgp, rsi, rdx
+            vpaddq Ry(ia), Ry(ia), Ry(ib)
+            vpaddq Ry(ia), Ry(ia), [msgp + sx]
+            vpxor Ry(id), Ry(id), Ry(ia)
+            # rot32 via shifts (vpshufd ymm misexecutes on at least one
+            # host class, like mulx and VEX vpshufb-mem)
+            vmovdqu ymm1, Ry(id)
+            vpsrlq ymm1, ymm1, 32
+            vpsllq Ry(id), Ry(id), 32
+            vpor Ry(id), Ry(id), ymm1
+            vpaddq Ry(ic), Ry(ic), Ry(id)
+            vpxor Ry(ib), Ry(ib), Ry(ic)
+            vmovdqu ymm1, Ry(ib)
+            vpsrlq ymm1, ymm1, 24
+            vpsllq Ry(ib), Ry(ib), 40
+            vpor Ry(ib), Ry(ib), ymm1
+            vpaddq Ry(ia), Ry(ia), Ry(ib)
+            vpaddq Ry(ia), Ry(ia), [msgp + sy]
+            vpxor Ry(id), Ry(id), Ry(ia)
+            vmovdqu ymm1, Ry(id)
+            vpsrlq ymm1, ymm1, 16
+            vpsllq Ry(id), Ry(id), 48
+            vpor Ry(id), Ry(id), ymm1
+            vpaddq Ry(ic), Ry(ic), Ry(id)
+            vmovdqu [statep + 0], ymm0
+        else:
+          dynasm a:
+            arch x64
+            alias statep, rdi, rcx
+            alias msgp, rsi, rdx
+            vpaddq Ry(ia), Ry(ia), Ry(ib)
+            vpaddq Ry(ia), Ry(ia), [msgp + sx]
+            vpxor Ry(id), Ry(id), Ry(ia)
+            # rot32 via shifts (see above)
+            vmovdqu ymm0, Ry(id)
+            vpsrlq ymm0, ymm0, 32
+            vpsllq Ry(id), Ry(id), 32
+            vpor Ry(id), Ry(id), ymm0
+            vpaddq Ry(ic), Ry(ic), Ry(id)
+            vpxor Ry(ib), Ry(ib), Ry(ic)
+            vmovdqu ymm0, Ry(ib)
+            vpsrlq ymm0, ymm0, 24
+            vpsllq Ry(ib), Ry(ib), 40
+            vpor Ry(ib), Ry(ib), ymm0
+            vpaddq Ry(ia), Ry(ia), Ry(ib)
+            vpaddq Ry(ia), Ry(ia), [msgp + sy]
+            vpxor Ry(id), Ry(id), Ry(ia)
+            vmovdqu ymm0, Ry(id)
+            vpsrlq ymm0, ymm0, 16
+            vpsllq Ry(id), Ry(id), 48
+            vpor Ry(id), Ry(id), ymm0
+            vpaddq Ry(ic), Ry(ic), Ry(id)
+            vmovdqu [statep + 32], ymm1
+        if usesV15:
+          # d is dead from here; home v15, then scratch is free.
+          dynasm a:
+            arch x64
+            alias statep, rdi, rcx
+            vmovdqu [statep + 480], ymm15
+        # tail: b ^= c; b = rot63(b)
+        if usesV0:
+          dynasm a:
+            arch x64
+            vpxor Ry(ib), Ry(ib), Ry(ic)
+            vmovdqu ymm1, Ry(ib)
+            vpsrlq ymm1, ymm1, 63
+            vpsllq Ry(ib), Ry(ib), 1
+            vpor Ry(ib), Ry(ib), ymm1
+        else:
+          dynasm a:
+            arch x64
+            vpxor Ry(ib), Ry(ib), Ry(ic)
+            vmovdqu ymm0, Ry(ib)
+            vpsrlq ymm0, ymm0, 63
+            vpsllq Ry(ib), Ry(ib), 1
+            vpor Ry(ib), Ry(ib), ymm0
+    for i in 2 ..< 15:
+      let d = i * 32
+      let s = i
+      dynasm a:
+        arch x64
+        alias statep, rdi, rcx
+        vmovdqu [statep + d], Ry(s)
     dynasm a:
       arch x64
-      alias statep, rdi, rcx
-      vmovdqu Ry(s), [statep + d]
-  for r in 0 ..< blake2bJitRounds:
-    for k in 0 ..< 8:
-      let ia = b2G4[k][0]
-      let ib = b2G4[k][1]
-      let ic = b2G4[k][2]
-      let id = b2G4[k][3]
-      let sx = int(blake2bSigma[r][2 * k]) * 32
-      let sy = int(blake2bSigma[r][2 * k + 1]) * 32
-      let usesV0 = ia == 0 or ib == 0 or ic == 0 or id == 0
-      let usesV1 = ia == 1 or ib == 1 or ic == 1 or id == 1
-      let usesV15 = id == 15
-      # Rot scratch: ymm1 when v0 is live, else ymm0 (v0/v1 never
-      # co-occur in one group; v15 uses its own shuttle).
-      if usesV0:
-        dynasm a:
-          arch x64
-          alias statep, rdi, rcx
-          vmovdqu ymm0, [statep]
-      if usesV1:
-        dynasm a:
-          arch x64
-          alias statep, rdi, rcx
-          vmovdqu ymm1, [statep + 32]
-      if usesV15:
-        dynasm a:
-          arch x64
-          alias statep, rdi, rcx
-          vmovdqu ymm15, [statep + 480]
-      # head: a += b + x; d = rot32(d^a); c += d; b = rot24(b^c);
-      #       a += b + y; d = rot16(d^a); c += d
-      if usesV0:
-        dynasm a:
-          arch x64
-          alias statep, rdi, rcx
-          alias msgp, rsi, rdx
-          vpaddq Ry(ia), Ry(ia), Ry(ib)
-          vpaddq Ry(ia), Ry(ia), [msgp + sx]
-          vpxor Ry(id), Ry(id), Ry(ia)
-          # rot32 via shifts (vpshufd ymm misexecutes on at least one
-          # host class, like mulx and VEX vpshufb-mem)
-          vmovdqu ymm1, Ry(id)
-          vpsrlq ymm1, ymm1, 32
-          vpsllq Ry(id), Ry(id), 32
-          vpor Ry(id), Ry(id), ymm1
-          vpaddq Ry(ic), Ry(ic), Ry(id)
-          vpxor Ry(ib), Ry(ib), Ry(ic)
-          vmovdqu ymm1, Ry(ib)
-          vpsrlq ymm1, ymm1, 24
-          vpsllq Ry(ib), Ry(ib), 40
-          vpor Ry(ib), Ry(ib), ymm1
-          vpaddq Ry(ia), Ry(ia), Ry(ib)
-          vpaddq Ry(ia), Ry(ia), [msgp + sy]
-          vpxor Ry(id), Ry(id), Ry(ia)
-          vmovdqu ymm1, Ry(id)
-          vpsrlq ymm1, ymm1, 16
-          vpsllq Ry(id), Ry(id), 48
-          vpor Ry(id), Ry(id), ymm1
-          vpaddq Ry(ic), Ry(ic), Ry(id)
-          vmovdqu [statep + 0], ymm0
-      else:
-        dynasm a:
-          arch x64
-          alias statep, rdi, rcx
-          alias msgp, rsi, rdx
-          vpaddq Ry(ia), Ry(ia), Ry(ib)
-          vpaddq Ry(ia), Ry(ia), [msgp + sx]
-          vpxor Ry(id), Ry(id), Ry(ia)
-          # rot32 via shifts (see above)
-          vmovdqu ymm0, Ry(id)
-          vpsrlq ymm0, ymm0, 32
-          vpsllq Ry(id), Ry(id), 32
-          vpor Ry(id), Ry(id), ymm0
-          vpaddq Ry(ic), Ry(ic), Ry(id)
-          vpxor Ry(ib), Ry(ib), Ry(ic)
-          vmovdqu ymm0, Ry(ib)
-          vpsrlq ymm0, ymm0, 24
-          vpsllq Ry(ib), Ry(ib), 40
-          vpor Ry(ib), Ry(ib), ymm0
-          vpaddq Ry(ia), Ry(ia), Ry(ib)
-          vpaddq Ry(ia), Ry(ia), [msgp + sy]
-          vpxor Ry(id), Ry(id), Ry(ia)
-          vmovdqu ymm0, Ry(id)
-          vpsrlq ymm0, ymm0, 16
-          vpsllq Ry(id), Ry(id), 48
-          vpor Ry(id), Ry(id), ymm0
-          vpaddq Ry(ic), Ry(ic), Ry(id)
-          vmovdqu [statep + 32], ymm1
-      if usesV15:
-        # d is dead from here; home v15, then scratch is free.
-        dynasm a:
-          arch x64
-          alias statep, rdi, rcx
-          vmovdqu [statep + 480], ymm15
-      # tail: b ^= c; b = rot63(b)
-      if usesV0:
-        dynasm a:
-          arch x64
-          vpxor Ry(ib), Ry(ib), Ry(ic)
-          vmovdqu ymm1, Ry(ib)
-          vpsrlq ymm1, ymm1, 63
-          vpsllq Ry(ib), Ry(ib), 1
-          vpor Ry(ib), Ry(ib), ymm1
-      else:
-        dynasm a:
-          arch x64
-          vpxor Ry(ib), Ry(ib), Ry(ic)
-          vmovdqu ymm0, Ry(ib)
-          vpsrlq ymm0, ymm0, 63
-          vpsllq Ry(ib), Ry(ib), 1
-          vpor Ry(ib), Ry(ib), ymm0
-  for i in 2 ..< 15:
-    let d = i * 32
-    let s = i
+      ret()
+    result = a.finalize()
+
+when defined(arm64):
+  proc emitNeonG(a: var Assembler, va, vb, vc, vd, mx, my, h: int) =
+    ## One BLAKE2b G over a 2-lane half-vector group: a=v0, b=v1,
+    ## c=v2, d=v3, x=v4, y=v5, scratch v6 (all caller-saved).
+    ## Rots are ushr+shl+orr (in-place direction clobbers, hence the
+    ## temp); all regs static. `mx`/`my` are message byte offsets,
+    ## `h` the 0/16 half select.
+    let aOff = va * 32 + h
+    let bOff = vb * 32 + h
+    let cOff = vc * 32 + h
+    let dOff = vd * 32 + h
+    let xOff = mx + h
+    let yOff = my + h
     dynasm a:
-      arch x64
-      alias statep, rdi, rcx
-      vmovdqu [statep + d], Ry(s)
-  dynasm a:
-    arch x64
-    ret()
-  result = a.finalize()
+      arch aarch64
+      ldr q0, [x0, aOff]
+      ldr q1, [x0, bOff]
+      ldr q2, [x0, cOff]
+      ldr q3, [x0, dOff]
+      ldr q4, [x1, xOff]
+      ldr q5, [x1, yOff]
+      # a += b + x
+      add v0.d2, v0.d2, v1.d2
+      add v0.d2, v0.d2, v4.d2
+      # d = rot(d^a, 32)
+      eor v3.b16, v3.b16, v0.b16
+      ushr v6.d2, v3.d2, 32
+      `shl` v3.d2, v3.d2, 32
+      orr v3.b16, v3.b16, v6.b16
+      # c += d
+      add v2.d2, v2.d2, v3.d2
+      # b = rot(b^c, 24)
+      eor v1.b16, v1.b16, v2.b16
+      ushr v6.d2, v1.d2, 24
+      `shl` v1.d2, v1.d2, 40
+      orr v1.b16, v1.b16, v6.b16
+      # a += b + y
+      add v0.d2, v0.d2, v1.d2
+      add v0.d2, v0.d2, v5.d2
+      # d = rot(d^a, 16)
+      eor v3.b16, v3.b16, v0.b16
+      ushr v6.d2, v3.d2, 16
+      `shl` v3.d2, v3.d2, 48
+      orr v3.b16, v3.b16, v6.b16
+      # c += d
+      add v2.d2, v2.d2, v3.d2
+      # b = rot(b^c, 63)
+      eor v1.b16, v1.b16, v2.b16
+      ushr v6.d2, v1.d2, 63
+      `shl` v1.d2, v1.d2, 1
+      orr v1.b16, v1.b16, v6.b16
+      str q0, [x0, aOff]
+      str q1, [x0, bOff]
+      str q2, [x0, cOff]
+      str q3, [x0, dOff]
+
+  proc assembleBlake2bRounds(): ExecutableBuffer =
+    ## Half-vector groups (2 lanes at a time): only v0..v7 are
+    ## caller-saved on AAPCS64, and one 4-lane vector needs two q
+    ## regs, so a full group (a,b,c,d,x,y + scratch) cannot fit.
+    ## Lane-uniformity makes halves independent; AAPCS64 x0=st, x1=msg.
+    var a = newAssembler(akAarch64)
+    for r in 0 ..< blake2bJitRounds:
+      for k in 0 ..< 8:
+        let ia = b2G4[k][0]
+        let ib = b2G4[k][1]
+        let ic = b2G4[k][2]
+        let id = b2G4[k][3]
+        let sx = int(blake2bSigma[r][2 * k]) * 32
+        let sy = int(blake2bSigma[r][2 * k + 1]) * 32
+        for half in 0 ..< 2:
+          emitNeonG(a, ia, ib, ic, id, sx, sy, half * 16)
+    dynasm a:
+      arch aarch64
+      ret()
+    result = a.finalize()
 
 type Blake2bJitFn* = proc(st, msg: pointer) {.cdecl, gcsafe.}
 

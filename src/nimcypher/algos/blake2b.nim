@@ -9,8 +9,9 @@ import ./common
 when defined(features.nimcypher.nimsimd) and (defined(amd64) or defined(arm64)):
   import ./internal/blake2b_simd
 
-when defined(features.nimcypher.nimdynasm) and defined(amd64):
+when defined(features.nimcypher.nimdynasm) and (defined(amd64) or defined(arm64)):
   import ./internal/blake2b_jit
+when defined(features.nimcypher.nimdynasm) and defined(amd64):
   import ./internal/cpu_jit
 
 {.push checks: off.}
@@ -208,7 +209,8 @@ proc keyedBlake2b*(message, key: openArray[byte], hashSize: int = 64): seq[byte]
 
 when (defined(features.nimcypher.nimsimd) and
     (defined(amd64) or defined(arm64))) or
-    (defined(features.nimcypher.nimdynasm) and defined(amd64)):
+    (defined(features.nimcypher.nimdynasm) and
+    (defined(amd64) or defined(arm64))):
   proc blake2bParallel*[T](messages: array[4, T],
                         hashSize: int = 64): array[4, seq[byte]] =
     ## Hash four messages with BLAKE2b in parallel using SIMD. Equivalent to
@@ -244,8 +246,13 @@ when (defined(features.nimcypher.nimsimd) and
           load64LeBuf(blocks[k].toOpenArray(0, 15),
                       cast[BytePtr](unsafeAddr messages[k][offsets[k]]), 16)
           offsets[k] += 128
-      when defined(features.nimcypher.nimdynasm) and defined(amd64):
-        if cpuHasAvx2() and blake2bJitAvailable():
+      when defined(features.nimcypher.nimdynasm) and (defined(amd64) or defined(arm64)):
+        when defined(amd64):
+          let jitOk = cpuHasAvx2() and blake2bJitAvailable()
+        else:
+          # NEON is mandatory on arm64: assembly success is the only gate.
+          let jitOk = blake2bJitAvailable()
+        if jitOk:
           compress4Jit(hashes, offs, blocks, laneMask)
         else:
           when defined(features.nimcypher.nimsimd):

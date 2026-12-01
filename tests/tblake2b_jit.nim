@@ -5,13 +5,15 @@ import nimcypher/algos/blake2b
 import nimcypher/algos/common
 
 # Differential: JIT 4-lane compress vs per-lane scalar compress.
-# Runs with -d:features.nimcypher.nimdynasm on amd64.
+# Runs with -d:features.nimcypher.nimdynasm on amd64 (AVX2, gated on
+# cpuHasAvx2) or arm64 (NEON, no gate: ASIMD is mandatory).
 
 
 when defined(features.nimcypher.nimdynasm) and
-    (defined(amd64)):
+    (defined(amd64) or defined(arm64)):
   import nimcypher/algos/internal/blake2b_jit
-  import nimcypher/algos/internal/cpu_jit
+  when defined(amd64):
+    import nimcypher/algos/internal/cpu_jit
 
   template sg(a, b, c, d, x, y: untyped) =
     a += b + x
@@ -55,7 +57,11 @@ when defined(features.nimcypher.nimdynasm) and
 
   suite "blake2b jit vs scalar":
     test "random lanes agree":
-      if cpuHasAvx2():
+      when defined(amd64):
+        let live = cpuHasAvx2()
+      else:
+        let live = true
+      if live:
         randomize(0xB24B)
         for _ in 0 ..< 60:
           var hashes: array[4, array[8, uint64]]
