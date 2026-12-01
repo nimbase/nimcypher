@@ -26,10 +26,13 @@ type
   Signature* = array[64, uint8]
 
 proc toHex*(data: openArray[byte]): string =
-  ## Convert binary data to a lowercase hex string.
-  result = newStringOfCap(data.len * 2)
-  for b in data:
-    result.add(toHex(b, 2))
+  ## Convert binary data to an UPPERCASE hex string. Single alloc;
+  ## the old per-byte `strutils.toHex` built one string per byte.
+  const hexd = "0123456789ABCDEF"
+  result = newString(data.len * 2)
+  for i, b in data:
+    result[2 * i] = hexd[b shr 4]
+    result[2 * i + 1] = hexd[b and 0xF]
 
 proc fromHex*[N: static int, T](s: string): array[N, T] =
   ## Convert a hex string back to an array of bytes of type T.

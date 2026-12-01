@@ -118,8 +118,7 @@ proc update*(ctx: var Sha256Context, message: openArray[byte]) =
   if ctx.bufLen > 0:
     let need = 64 - ctx.bufLen
     let take = min(need, left)
-    for i in 0 ..< take:
-      ctx.buf[ctx.bufLen + i] = message[off + i]
+    copyMem(addr ctx.buf[ctx.bufLen], unsafeAddr message[off], take)
     ctx.bufLen += take
     off += take
     left -= take
@@ -136,18 +135,20 @@ proc update*(ctx: var Sha256Context, message: openArray[byte]) =
     ctx.totalLen += 64
   # tail
   if left > 0:
-    for i in 0 ..< left:
-      ctx.buf[i] = message[off + i]
+    copyMem(addr ctx.buf[0], unsafeAddr message[off], left)
     ctx.bufLen = left
     ctx.totalLen += uint64(left)
 
 proc final*(ctx: var Sha256Context): array[32, byte] =
   let bitLen = ctx.totalLen * 8
-  # pad: 0x80 then zeros until length field fits (need 9 bytes: 1 + 8)
+  # pad: 0x80 then zeros until length field fits (need 9 bytes: 1 + 8).
+  # padLen is in 1..64 by construction, so the 72-byte stack buffer
+  # always fits; no heap alloc per final().
+  var pad: array[72, byte]
   var padLen = 1
   while (ctx.bufLen + padLen) mod 64 != 56:
     inc padLen
-  var pad = newSeq[byte](padLen + 8)
+  assert padLen <= 64
   pad[0] = 0x80
   let o = padLen
   pad[o+0] = byte(bitLen shr 56)
@@ -158,7 +159,7 @@ proc final*(ctx: var Sha256Context): array[32, byte] =
   pad[o+5] = byte(bitLen shr 16)
   pad[o+6] = byte(bitLen shr 8)
   pad[o+7] = byte(bitLen)
-  update(ctx, pad)
+  update(ctx, pad.toOpenArray(0, padLen + 7))
   wipe(pad)
   # ctx.bufLen must be 0 and totalLen a multiple of 64 now
   for i in 0 ..< 8:
