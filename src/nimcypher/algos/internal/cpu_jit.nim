@@ -203,6 +203,58 @@ when defined(amd64):
       discard waitpid(pid, status, 0)
       n == 1 and b == '1'
 
+  elif defined(windows):
+    # No fork: catch the fault with a vectored exception handler and
+    # longjmp back to the probe site. Reached only for the one-time
+    # probe; the handler is removed immediately after.
+    type
+      CJmpBuf {.importc: "jmp_buf", header: "<setjmp.h>", bycopy.} = object
+      ExcRecord {.importc: "EXCEPTION_RECORD", header: "<windows.h>",
+                   bycopy.} = object
+        code {.importc: "ExceptionCode".}: uint32
+      ExcPointers {.importc: "EXCEPTION_POINTERS", header: "<windows.h>",
+                     bycopy.} = object
+        rec {.importc: "ExceptionRecord".}: ptr ExcRecord
+
+    const
+      EXCEPTION_ACCESS_VIOLATION = 0xC0000005'u32
+      EXCEPTION_ILLEGAL_INSTRUCTION = 0xC000001D'u32
+
+    proc cSetjmp(env: var CJmpBuf): cint
+        {.importc: "setjmp", header: "<setjmp.h>".}
+    proc cLongjmp(env: var CJmpBuf, val: cint)
+        {.importc: "longjmp", header: "<setjmp.h>".}
+    proc addVeh(first: uint32, h: pointer): pointer
+        {.importc: "AddVectoredExceptionHandler", stdcall,
+          dynlib: "kernel32.dll".}
+    proc removeVeh(h: pointer): uint32
+        {.importc: "RemoveVectoredExceptionHandler", stdcall,
+          dynlib: "kernel32.dll".}
+
+    var
+      gProbeEnv: CJmpBuf
+      gProbeArmed: bool
+
+    proc probeHandler(info: ptr ExcPointers): cint {.stdcall.} =
+      if gProbeArmed and info != nil and info.rec != nil and
+          info.rec.code in [EXCEPTION_ILLEGAL_INSTRUCTION,
+                            EXCEPTION_ACCESS_VIOLATION]:
+        gProbeArmed = false
+        cLongjmp(gProbeEnv, 1)
+      0
+
+    proc shaNiProbeIsolated(): bool =
+      let h = addVeh(1, cast[pointer](probeHandler))
+      if h == nil:
+        return false
+      gProbeArmed = true
+      if cSetjmp(gProbeEnv) == 0:
+        result = shaNiProbe()
+      else:
+        result = false
+      gProbeArmed = false
+      discard removeVeh(h)
+
   proc detectShaNi(): bool =
     if getEnv("NIMCYPHER_NO_SHA_NI") == "1":
       return false
@@ -226,14 +278,14 @@ when defined(amd64):
     buf.destroy()
     if r == 0:
       return false
-    when defined(posix):
+    when defined(posix) or defined(windows):
       if not shaNiProbeIsolated():
         echo "nimcypher: CPUID advertises SHA-NI but it faults on this " &
           "host (broken VM CPUID passthrough?); using the scalar SHA-256 path"
         return false
       true
     else:
-      true # no fork: trust CPUID (documented limitation)
+      true # no fault isolation available: trust CPUID (documented)
 
   proc cpuHasShaNi*(): bool =
     ## SHA-NI usable here: CPUID says yes, a functional probe (in a child

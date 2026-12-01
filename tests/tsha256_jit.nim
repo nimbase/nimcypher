@@ -126,11 +126,12 @@ suite "sha256 jit":
           for i in 0 ..< n: msg[i] = byte(i * 31 + 7)
           let want = sha256Ref(msg)
           check sha256Algo.sha256(msg) == want
-          # streaming split points exercise buffered + direct block paths
+          # streaming split points exercise buffered + direct block paths.
           for split in [0, n div 3, n div 2, n]:
             var ctx: sha256Algo.Sha256Context
             sha256Algo.init(ctx)
-            sha256Algo.update(ctx, msg.toOpenArray(0, min(split, n)))
+            if split > 0:
+              sha256Algo.update(ctx, msg.toOpenArray(0, split - 1))
             if split < n:
               sha256Algo.update(ctx, msg.toOpenArray(split, n - 1))
             check sha256Algo.final(ctx) == want
