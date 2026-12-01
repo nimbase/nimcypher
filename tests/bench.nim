@@ -21,6 +21,7 @@ import nimcypher/algos/common
 import nimcypher/algos/aes
 import nimcypher/algos/gcm
 import nimcypher/algos/blake2b
+import nimcypher/algos/sha256 as sha256Algo
 import nimcypher/algos/sha512
 import nimcypher/algos/chacha20
 import nimcypher/algos/poly1305
@@ -154,7 +155,8 @@ proc makeMsg(n: int): seq[byte] =
     result[i] = byte(i * 31 + 7)
 
 proc benchBlake2b() =
-  for size in [64, 1024, 65536]:
+  for sz in [64, 1024, 65536]:
+    let size = sz
     let iters = if size == 64: 100_000
                 elif size == 1024: 20_000
                 else: 2_000
@@ -177,7 +179,8 @@ when defined(features.nimcypher.nimsimd):
   proc benchBlake2bParallel() =
     # `blake2bParallel` hashes four messages at once; the C and scalar-Nim
     # columns run four independent one-shot hashes for the same total work.
-    for size in [1024, 65536]:
+    for sz in [1024, 65536]:
+      let size = sz
       let iters = if size == 1024: 5_000 else: 200
       var msgs: array[4, seq[byte]]
       for k in 0 ..< 4:
@@ -198,7 +201,8 @@ when defined(features.nimcypher.nimsimd):
           sink = sink xor out4[0][0])
 
 proc benchSha512() =
-  for size in [64, 1024, 65536]:
+  for sz in [64, 1024, 65536]:
+    let size = sz
     let iters = if size == 64: 50_000
                 elif size == 1024: 20_000
                 else: 1_000
@@ -217,12 +221,34 @@ proc benchSha512() =
         sink = sink xor h[0],
       nil, ncProc)
 
-proc benchChacha20() =
-  for size in [64, 1024, 65536]:
+proc benchSha256() =
+  ## SHA-256: nimcypher (scalar, or SHA-NI with the nimdynasm feature)
+  ## vs nimcrypto (hardware-accelerated where available).
+  for sz in [64, 1024, 65536]:
+    let size = sz
     let iters = if size == 64: 50_000
                 elif size == 1024: 20_000
                 else: 1_000
     let msg = makeMsg(size)
+    var ncProc: proc() {.closure.} =
+      proc() =
+        let d = nc_hash.digest(sha2.sha256, msg)
+        sink = sink xor d.data[0]
+    bench("sha256 " & $size & "B", iters,
+      nil,
+      proc() =
+        let h = sha256Algo.sha256(msg)
+        sink = sink xor h[0],
+      nil, ncProc)
+
+proc benchChacha20() =
+  for sz in [64, 1024, 65536]:
+    let size = sz
+    let iters = if size == 64: 50_000
+                elif size == 1024: 20_000
+                else: 1_000
+    let msg = makeMsg(size)
+    let nbytes = size
     var key: array[32, uint8]
     var nonce: array[8, uint8]
     for i in 0 ..< 32: key[i] = byte(i)
@@ -235,14 +261,15 @@ proc benchChacha20() =
         sink = sink xor ctC[0],
       proc() =
         discard chacha20DjbScalar(cast[BytePtr](unsafeAddr ctS[0]),
-                                  cast[BytePtr](toPtr(msg)), size, key, nonce, 0)
+                                  cast[BytePtr](toPtr(msg)), nbytes, key, nonce, 0)
         sink = sink xor ctS[0],
       proc() =
         let c = chacha20(msg, key, nonce)
         sink = sink xor c[0])
 
 proc benchPoly1305() =
-  for size in [1024, 65536]:
+  for sz in [1024, 65536]:
+    let size = sz
     let iters = if size == 1024: 50_000 else: 2_000
     let msg = makeMsg(size)
     var key: array[32, uint8]
@@ -257,7 +284,8 @@ proc benchPoly1305() =
         sink = sink xor m[0])
 
 proc benchAead() =
-  for size in [1024, 65536]:
+  for sz in [1024, 65536]:
+    let size = sz
     let iters = if size == 1024: 10_000 else: 500
     let msg = makeMsg(size)
     var key: array[32, uint8]
@@ -405,7 +433,8 @@ proc benchArgon2() =
 proc benchAesCtr() =
   # scalar column drives the explicit scalar kernel; simd column goes
   # through the public API (hardware kernels when built with the feature).
-  for size in [1024, 65536]:
+  for sz in [1024, 65536]:
+    let size = sz
     let iters = if size == 1024: 20_000 else: 1_000
     let msg = makeMsg(size)
     var key: array[32, byte]
@@ -414,12 +443,13 @@ proc benchAesCtr() =
     for i in 0 ..< 16: counter[i] = byte(200 + i)
     let ctx = initAes(key)
     var ctS = newSeqUninit[byte](size)
+    let nbytes = size
 
     proc ctrScalar() =
       var ctr = counter
       var cp = cast[BytePtr](unsafeAddr msg[0])
       var dp = cast[BytePtr](unsafeAddr ctS[0])
-      var remaining = size
+      var remaining = nbytes
       while remaining > 0:
         var ks: array[512, byte]
         var cbs: array[512, byte]
@@ -441,7 +471,7 @@ proc benchAesCtr() =
       proc() =
         var cctx: bcmode.CTR[rijndael.aes256]
         cctx.init(key, counter)
-        var outp = newSeq[byte](size)
+        var outp = newSeq[byte](nbytes)
         cctx.encrypt(msg, outp)
         cctx.clear()
         sink = sink xor outp[0]
@@ -454,7 +484,8 @@ proc benchAesCtr() =
       ncProc)
 
 proc benchAesGcm() =
-  for size in [1024, 65536]:
+  for sz in [1024, 65536]:
+    let size = sz
     let iters = if size == 1024: 5_000 else: 300
     let msg = makeMsg(size)
     var key: array[32, byte]
@@ -504,6 +535,7 @@ when isMainModule:
   benchBlake2b()
   when defined(features.nimcypher.nimsimd):
     benchBlake2bParallel()
+  benchSha256()
   benchSha512()
   benchChacha20()
   benchPoly1305()

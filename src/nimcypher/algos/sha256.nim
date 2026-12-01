@@ -8,6 +8,9 @@
 
 import ./common
 
+when defined(features.nimcypher.nimdynasm) and defined(amd64):
+  import ./internal/sha256_jit
+
 {.push checks: off.}
 
 const
@@ -61,6 +64,13 @@ proc store32Be(outp: BytePtr, v: uint32) {.inline.} =
   outp[3] = byte(v)
 
 proc sha256Compress(h: var array[8, uint32], blk: BytePtr) {.inline.} =
+  when defined(features.nimcypher.nimdynasm) and defined(amd64):
+    # SHA-NI fast path when the CPU supports it and the caller did not
+    # opt out; the scalar body below stays the reference and fallback.
+    if sha256JitAvailable():
+      sha256CompressJit(cast[pointer](addr h[0]), cast[pointer](blk),
+                        cast[pointer](unsafeAddr K256[0]))
+      return
   var w: array[64, uint32]
   for i in 0 ..< 16:
     w[i] = load32Be(blk + i * 4)

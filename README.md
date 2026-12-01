@@ -629,10 +629,14 @@ reference vectors and OpenSSL interop before they are documented here.
 **Hardening (no new algos):**
 - Constant-time EC field arithmetic to replace the current variable-time
   double-and-add (ECDSA) and blinded `powmod` (RSA) paths.
-- SHA-256/SHA-512 hardware kernels (SHA-NI) behind the existing
-  `nimsimd` feature flag, mirroring the AES-NI/ChaCha20-AVX2 approach.
-- Expanded `nimble bench` rows for SHA-256/384, RSA and ECDSA vs
-  OpenSSL/nimcrypto.
+- SHA-512 hardware kernels (SHA-NI) behind the existing `nimdynasm`
+  feature flag. SHA-256 landed 2026-12-01 (`algos/internal/sha256_jit`,
+  CPUID gate + `NIMCYPHER_NO_SHA_NI` escape); SHA-384/512 is the
+  follow-up (its `VEX`-encoded round instructions need encoder work).
+- ARM64 SHA-2 kernels (`sha256h`/`sha256su0`/`sha256su1`): dynasm
+  mnemonics first, then the ARM backend behind `HWCAP_SHA2`.
+- Expanded `nimble bench` rows for SHA-384, RSA and ECDSA vs
+  OpenSSL/nimcrypto (SHA-256 row landed).
 
 Out of scope: CRL/OCSP, name constraints, policies, IDNA; encrypted
 PKCS#8, multi-prime RSA, and explicit-curve parameters (see

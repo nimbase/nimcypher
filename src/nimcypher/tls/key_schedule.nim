@@ -29,7 +29,11 @@ func hashLen*(h: TlsHash): int =
   of thSha256: 32
   of thSha384: 48
 
-func hashData*(h: TlsHash, data: openArray[byte]): seq[byte] =
+proc hashData*(h: TlsHash, data: openArray[byte]): seq[byte] =
+  ## Not a `func`: with `features.nimcypher.nimdynasm` the SHA-256 backend
+  ## performs a one-time JIT assembly publish (lock + atomic), which the
+  ## effect system correctly reports as a side effect. The result is
+  ## still a pure function of the inputs.
   case h
   of thSha256:
     let d = sha256Algo.sha256(data)

@@ -3,7 +3,9 @@
 # amd64: AVX2 with OS YMM support (CPUID.07:EBX[5] + CPUID.01:ECX[27]
 #   OSXSAVE + XCR0 via XGETBV), plus a functional vpaddd smoke test, since
 #   at least one host class misexecutes certain VEX forms even with the
-#   right CPUID bits (cf. mulx).
+#   right CPUID bits (cf. mulx). Also SHA-NI (CPUID.07:EBX[29]) for the
+#   SHA-256 compression kernel — CPUID only, plus the
+#   NIMCYPHER_NO_SHA_NI env escape; no execution probe (see below).
 # arm64: ARMv8 Crypto Extensions (AESE/AESD + AESMC/AESIMC) for the AES JIT
 #   kernels in `internal/aes_jit` — the only JIT backend on arm64. Two
 #   layers: the OS-sanctioned feature query first, then a functional AESE
@@ -29,6 +31,7 @@ when not defined(amd64) and not defined(arm64):
 import dynasm
 import std/locks
 import std/atomics
+import std/os
 
 var gCpuLock: Lock
 initLock(gCpuLock) # module init runs single-threaded at startup
@@ -112,6 +115,58 @@ when defined(amd64):
           gAvx2State.store(if ok: 1 else: 0, moRelease)
         else:
           ok = gAvx2State.load(moRelaxed) == 1
+      finally:
+        release(gCpuLock)
+    except CatchableError:
+      ok = false
+    ok
+
+  # SHA-NI (sha256rnds2/msg1/msg2), vendor-neutral: CPUID.07H:EBX[29] is
+  # documented identically by Intel and AMD. There is deliberately no
+  # execution probe: on hosts that advertise the bit but fault on the
+  # instruction (broken CPUID passthrough in some VMs), the probe itself
+  # would SIGILL the process. NIMCYPHER_NO_SHA_NI=1 forces the scalar
+  # path and doubles as the deterministic fallback-test hook.
+  var gShaNiState: Atomic[int] # -1 unknown, 0 no, 1 yes
+  gShaNiState.store(-1, moRelaxed)
+
+  proc detectShaNi(): bool =
+    ## One-shot detector; may raise on assembly/exec failure.
+    if getEnv("NIMCYPHER_NO_SHA_NI") == "1":
+      return false
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      push rbx
+      mov eax, 7
+      `xor` ecx, ecx
+      cpuid()
+      mov edx, 536870912 # 1 shl 29
+      test ebx, edx
+      setnz al
+      movzx eax, al
+      pop rbx
+      ret()
+    var buf = a.finalize()
+    type Fn = proc(): int32 {.cdecl.}
+    let f = cast[Fn](buf.ptrAt(AssemblyOffset(0)))
+    let r = f()
+    buf.destroy()
+    r != 0
+
+  proc cpuHasShaNi*(): bool =
+    ## SHA-NI present (CPUID) and not administratively disabled.
+    if gShaNiState.load(moAcquire) >= 0:
+      return gShaNiState.load(moRelaxed) == 1
+    var ok = false
+    try:
+      acquire(gCpuLock)
+      try:
+        if gShaNiState.load(moRelaxed) < 0:
+          ok = detectShaNi()
+          gShaNiState.store(if ok: 1 else: 0, moRelease)
+        else:
+          ok = gShaNiState.load(moRelaxed) == 1
       finally:
         release(gCpuLock)
     except CatchableError:
