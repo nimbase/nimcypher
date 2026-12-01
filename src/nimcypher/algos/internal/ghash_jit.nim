@@ -337,8 +337,10 @@ when defined(arm64):
         ext v6.b16, v0.b16, v0.b16, 8
         eor v1.b16, v1.b16, v6.b16
         ldr q3, [x1, powFoldOff]
-        pmull v4.q1, v0.d1, v2.d1
-        pmull2 v5.q1, v0.d2, v2.d2
+        # t_hi = aw_hi*bw_hi (x86 0x11); t_lo = aw_lo*bw_lo (0x00).
+        # pmull reads low halves, pmull2 high halves — see fold note.
+        pmull2 v4.q1, v0.d2, v2.d2
+        pmull v5.q1, v0.d1, v2.d1
         pmull v1.q1, v1.d1, v3.d1
         eor v1.b16, v1.b16, v4.b16
         eor v1.b16, v1.b16, v5.b16
@@ -437,10 +439,12 @@ when defined(arm64):
       eor v3.b16, v3.b16, v0.b16
       ext v4.b16, v3.b16, v3.b16, 8
       eor v4.b16, v4.b16, v3.b16
-      # t1 = aw_lo*hw_lo; t3 = aw_hi*hw_hi; t2 = ax*hx ^ t1 ^ t3;
-      # t0 = halveswap(t1)
-      pmull v6.q1, v3.d1, v1.d1
-      pmull2 v1.q1, v3.d2, v1.d2
+      # t1 = aw_hi*hw_hi (x86 0x11); t3 = aw_lo*hw_lo (x86 0x00);
+      # t2 = ax*hx (0x00) ^ t1 ^ t3; t0 = halveswap(t1).
+      # NOTE: pclmulqdq imm selects halves (0x11 = high, 0x00 = low);
+      # pmull reads low halves, pmull2 high halves — do not "simplify".
+      pmull2 v6.q1, v3.d2, v1.d2
+      pmull v1.q1, v3.d1, v1.d1
       pmull v4.q1, v4.d1, v2.d1
       eor v4.b16, v4.b16, v6.b16
       eor v4.b16, v4.b16, v1.b16
