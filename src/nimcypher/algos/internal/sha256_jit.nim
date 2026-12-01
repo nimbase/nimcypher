@@ -22,10 +22,16 @@
 #   T = MSG1(V[k-4], V[k-3]); P = palignr(V[k-1], V[k-2], 4) emulated as
 #   two pshufb + por; V[k] = MSG2(T + P, V[k-1]).
 #   This formula reproduces FIPS 180-4 W exactly (checked against a
-#   scalar model over random blocks before the kernel was written).
+#   scalar model over random blocks before the kernel was written, and
+#   again against hardware execution).
 #
-# The schedule lives in a 256-byte stack window and is unrolled at
-# assembly time (dynasm is a Nim macro), so there are no runtime labels.
+# Interleaved schedule (round 2): the schedule is produced on the fly
+# and consumed immediately, so the 256-byte stack window is gone — no
+# stack traffic at all. Four window registers rotate (tracked in Nim at
+# assembly time; no runtime moves): for group k the window holds
+# V[k-4..k-1], the new V[k] lands in the oldest slot, and its rounds
+# run right away. Register budget: xmm2/xmm3 state, xmm0 WK slot,
+# xmm4-7 window, xmm8/9 schedule temps, xmm10/11 saved h.
 #
 # This file is dual-licensed under BSD-2-Clause OR CC0-1.0.
 
@@ -52,6 +58,7 @@ proc assembleCompress(): ExecutableBuffer =  ## Args (AAPCS-agnostic aliases): x
   # Constant pool is emitted after the code (forward glob() references
   # are supported) so execution starts at offset 0, not in data.
   # Entry: save the original h for feed-forward, transpose to ABEF/CDGH.
+  # xmm10/11 hold the saved state (xmm4-7 are the schedule window).
   dynasm a:
     arch x64
     alias statep, rdi, rcx
@@ -59,61 +66,68 @@ proc assembleCompress(): ExecutableBuffer =  ## Args (AAPCS-agnostic aliases): x
     alias kp, rdx, r8
     movdqu xmm0, [statep]
     movdqu xmm1, [statep + 16]
-    movdqa xmm6, xmm0
-    movdqa xmm7, xmm1
+    movdqa xmm10, xmm0
+    movdqa xmm11, xmm1
     movdqa xmm2, xmm0
     pshufb xmm2, [glob("gAb")]
-    movdqa xmm3, xmm1
-    pshufb xmm3, [glob("gAe")]
-    por xmm2, xmm3 # ABEF = [F,E,B,A]
+    movdqa xmm4, xmm1
+    pshufb xmm4, [glob("gAe")]
+    por xmm2, xmm4 # ABEF = [F,E,B,A]
     movdqa xmm3, xmm0
     pshufb xmm3, [glob("gCb")]
     movdqa xmm4, xmm1
     pshufb xmm4, [glob("gCe")]
     por xmm3, xmm4 # CDGH = [H,G,D,C]
-    sub rsp, 256
-  # Message schedule: W[0..15] byte-swapped into the stack window.
+  # W[0..3] byte-swapped into the window (xmm4..7).
   for i in 0 ..< 4:
     let d = i * 16
     dynasm a:
       arch x64
       alias blkp, rsi, rdx
-      movdqu xmm4, [blkp + d]
-      pshufb xmm4, [glob("gBswap")]
-      movdqu [rsp + d], xmm4
-  # W[16..63]: one group of four words per iteration (unrolled).
-  for k in 4 .. 15:
-    let o4 = (k - 4) * 16
-    let o3 = (k - 3) * 16
-    let o2 = (k - 2) * 16
-    let o1 = (k - 1) * 16
-    let ok = k * 16
-    dynasm a:
-      arch x64
-      movdqu xmm4, [rsp + o4]
-      movdqu xmm5, [rsp + o3]
-      sha256msg1 xmm4, xmm5
-      movdqu xmm8, [rsp + o2]
-      movdqa xmm9, xmm8
-      pshufb xmm9, [glob("gP1")]
-      movdqu xmm10, [rsp + o1]
-      movdqa xmm11, xmm10
-      pshufb xmm11, [glob("gP2")]
-      por xmm9, xmm11
-      paddd xmm4, xmm9
-      sha256msg2 xmm4, xmm10
-      movdqu [rsp + ok], xmm4
-  # 64 rounds: 16 groups of 4, two RNDS2 each (roles swap twice).
-  for g in 0 ..< 16:
+      movdqu Rx(4 + i), [blkp + d]
+      pshufb Rx(4 + i), [glob("gBswap")]
+  # Groups 0..3: rounds only (schedule starts at W[16]).
+  for g in 0 ..< 4:
     let o = g * 16
     dynasm a:
       arch x64
       alias kp, rdx, r8
-      movdqu xmm0, [rsp + o]
+      movdqa xmm0, Rx(4 + g)
       paddd xmm0, [kp + o]
       sha256rnds2 xmm3, xmm2
       pshufd xmm0, xmm0, 0x0E
       sha256rnds2 xmm2, xmm3
+  # Groups 4..15: produce V[k] from the window, then its rounds.
+  # Window w holds V[k-4..k-1]; V[k] lands in the oldest slot (dead
+  # after MSG1), so the window rotates with no moves, tracked here.
+  var w = [4, 5, 6, 7]
+  for k in 4 .. 15:
+    let ra = w[0]
+    let rb = w[1]
+    let rc = w[2]
+    let rd = w[3]
+    let o = k * 16
+    dynasm a:
+      arch x64
+      alias kp, rdx, r8
+      sha256msg1 Rx(ra), Rx(rb) # T in oldest slot
+      movdqa xmm8, Rx(rc)
+      pshufb xmm8, [glob("gP1")]
+      movdqa xmm0, Rx(rd)
+      pshufb xmm0, [glob("gP2")]
+      por xmm8, xmm0 # P
+      paddd Rx(ra), xmm8 # U
+      sha256msg2 Rx(ra), Rx(rd) # V[k] in oldest slot
+      movdqa xmm0, Rx(ra)
+      paddd xmm0, [kp + o]
+      sha256rnds2 xmm3, xmm2
+      pshufd xmm0, xmm0, 0x0E
+      sha256rnds2 xmm2, xmm3
+    # Rotate the window: V[k-3..k] become the next V[k-4..k-1].
+    # NOTE: must go through a temp; `w = [w[1], ...]` assigns
+    # element-wise in place and reads back overwritten slots.
+    let wn = [w[1], w[2], w[3], w[0]]
+    w = wn
   # Exit: transpose back, feed-forward, store.
   dynasm a:
     arch x64
@@ -128,11 +142,10 @@ proc assembleCompress(): ExecutableBuffer =  ## Args (AAPCS-agnostic aliases): x
     movdqa xmm8, xmm3
     pshufb xmm8, [glob("gR4")]
     por xmm5, xmm8 # EFGH
-    paddd xmm4, xmm6
-    paddd xmm5, xmm7
+    paddd xmm4, xmm10
+    paddd xmm5, xmm11
     movdqu [statep], xmm4
     movdqu [statep + 16], xmm5
-    add rsp, 256
     ret()
   # Constant pool (not reachable: preceded by ret()).
   dynasm a:
@@ -189,3 +202,10 @@ proc sha256CompressJit*(state, blk, k: pointer) =
     gSha256Buf.ptrAt(AssemblyOffset(0)))
   f(state, blk, k)
 
+
+proc dumpSha256Kernel*(path: string) =
+  var buf = assembleCompress()
+  var bytes = newString(buf.len)
+  copyMem(addr bytes[0], buf.ptrAt(AssemblyOffset(0)), buf.len)
+  writeFile(path, bytes)
+  buf.destroy()
