@@ -323,19 +323,25 @@ elif defined(arm64):
     const
       AT_HWCAP = 16.culong
       HWCAP_AES = 8.culong # 1 shl 3: AESE/AESD + AESMC/AESIMC
+      HWCAP_PMULL = 16.culong # 1 shl 4: PMULL/PMULL2
       HWCAP_SHA2 = 64.culong # 1 shl 6: ID_AA64ISAR0_EL1.SHA2 == 0b0001
     proc osHasArmCrypto(): bool =
       (linuxGetauxval(AT_HWCAP) and HWCAP_AES) != 0
+    proc osHasArmPmull(): bool =
+      (linuxGetauxval(AT_HWCAP) and HWCAP_PMULL) != 0
     proc osHasArmSha2(): bool =
       (linuxGetauxval(AT_HWCAP) and HWCAP_SHA2) != 0
   elif defined(macosx):
     # macOS arm64 only runs on Apple Silicon, which always has FEAT_AES.
     proc osHasArmCrypto(): bool = true
+    # Same for PMULL/PMULL2 (always present with the crypto extensions).
+    proc osHasArmPmull(): bool = true
     # Same for the SHA2 extensions (sha256h/su0/su1): always present.
     proc osHasArmSha2(): bool = true
   else:
     # No sanctioned query on this OS: refuse, take the scalar path.
     proc osHasArmCrypto(): bool = false
+    proc osHasArmPmull(): bool = false
     proc osHasArmSha2(): bool = false
 
   # AESE v0.16b, v1.16b. Same word `aes_jit` emits for that pair
@@ -389,6 +395,68 @@ elif defined(arm64):
           gArmCryptoState.store(if ok: 1 else: 0, moRelease)
         else:
           ok = gArmCryptoState.load(moRelaxed) == 1
+      finally:
+        release(gCpuLock)
+    except CatchableError:
+      ok = false
+    ok
+
+  var gArmPmullState: Atomic[int] # -1 unknown, 0 no, 1 yes
+  gArmPmullState.store(-1, moRelaxed)
+
+  # PMULL v2.1q, v0.1d, v1.1d. Same raw-word approach as the AESE
+  # gate above (keeps the ghash_jit -> cpu_jit edge one-directional);
+  # pinned against llvm-mc by the pmull goldens in dynasm's own suite.
+  const armPmullV2V0V1 = 0x0EE1E002'u32
+
+  proc detectArmPmull(): bool =
+    ## One-shot detector; may raise on assembly/exec failure. The hwcap
+    ## query runs first: on a core without PMULL, executing it is
+    ## architecturally unpredictable, so it must never be the probe.
+    ## Self-test: GF(2) x * (x+1) = x^2+x, i.e. pmull(2, 3) == 6.
+    if getEnv("NIMCYPHER_NO_PMULL") == "1":
+      return false
+    if not osHasArmPmull():
+      return false
+    var aa: array[16, byte] # a = 2 (low u64 LE)
+    var bb: array[16, byte] # b = 3
+    var oo: array[16, byte]
+    aa[0] = 2
+    bb[0] = 3
+    var a = newAssembler(akAarch64)
+    dynasm a:
+      arch aarch64
+      ldr q0, [x0]
+      ldr q1, [x1]
+    a.pushU32(armPmullV2V0V1)
+    dynasm a:
+      arch aarch64
+      str q2, [x2]
+      ret()
+    var buf = a.finalize()
+    type PmullFn = proc(a, b, o: pointer) {.cdecl.}
+    cast[PmullFn](buf.ptrAt(AssemblyOffset(0)))(
+      addr aa[0], addr bb[0], addr oo[0])
+    buf.destroy()
+    oo[0] == 6 and oo[1] == 0 and oo[2] == 0 and oo[3] == 0 and
+      oo[4] == 0 and oo[5] == 0 and oo[6] == 0 and oo[7] == 0 and
+      oo[8] == 0 and oo[9] == 0 and oo[10] == 0 and oo[11] == 0 and
+      oo[12] == 0 and oo[13] == 0 and oo[14] == 0 and oo[15] == 0
+
+  proc cpuHasArmPmull*(): bool =
+    ## PMULL/PMULL2 present and functionally verified. Unknown OSes
+    ## and NIMCYPHER_NO_PMULL=1 fall back to scalar.
+    if gArmPmullState.load(moAcquire) >= 0:
+      return gArmPmullState.load(moRelaxed) == 1
+    var ok = false
+    try:
+      acquire(gCpuLock)
+      try:
+        if gArmPmullState.load(moRelaxed) < 0:
+          ok = detectArmPmull()
+          gArmPmullState.store(if ok: 1 else: 0, moRelease)
+        else:
+          ok = gArmPmullState.load(moRelaxed) == 1
       finally:
         release(gCpuLock)
     except CatchableError:
