@@ -6,6 +6,9 @@
 
 import ./common
 
+when defined(features.nimcypher.nimdynasm) and defined(arm64):
+  import ./internal/sha512_jit
+
 {.push checks: off.}
 
 type
@@ -160,16 +163,38 @@ proc update*(ctx: var Sha512Context, message: openArray[byte]) =
     ctx.inputIdx = 0
     ctx.input = default(array[16, uint64])
 
-  # process the message block by block
+  # process the message block by block; whole blocks go straight
+  # from the message through the ARM SHA512 kernel when available
+  # (it loads and byte-swaps itself), otherwise through ctx.input
+  # and the scalar compressor.
   let nbBlocks = msgSize shr 7
-  for i in 0 ..< nbBlocks:
-    load64BeBuf(ctx.input.toOpenArray(0, 15), msg, 16)
-    incr(ctx.inputSize, 1024) # size is in bits
-    sha512Compress(ctx)
-    ctx.inputIdx = 0
-    ctx.input = default(array[16, uint64])
-    msg = msg + 128
-  msgSize = msgSize and 127
+  when defined(features.nimcypher.nimdynasm) and defined(arm64):
+    if nbBlocks > 0 and sha512JitAvailable():
+      for i in 0 ..< nbBlocks:
+        sha512CompressJit(cast[pointer](addr ctx.hash[0]),
+                          cast[pointer](unsafeAddr msg[i * 128]),
+                          cast[pointer](unsafeAddr K[0]))
+        incr(ctx.inputSize, 1024) # size is in bits
+      msg = msg + (nbBlocks shl 7)
+      msgSize = msgSize and 127
+    else:
+      for i in 0 ..< nbBlocks:
+        load64BeBuf(ctx.input.toOpenArray(0, 15), msg, 16)
+        incr(ctx.inputSize, 1024) # size is in bits
+        sha512Compress(ctx)
+        ctx.inputIdx = 0
+        ctx.input = default(array[16, uint64])
+        msg = msg + 128
+      msgSize = msgSize and 127
+  else:
+    for i in 0 ..< nbBlocks:
+      load64BeBuf(ctx.input.toOpenArray(0, 15), msg, 16)
+      incr(ctx.inputSize, 1024) # size is in bits
+      sha512Compress(ctx)
+      ctx.inputIdx = 0
+      ctx.input = default(array[16, uint64])
+      msg = msg + 128
+    msgSize = msgSize and 127
 
   if msgSize != 0:
     # remaining words
