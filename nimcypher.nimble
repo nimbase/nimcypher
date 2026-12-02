@@ -53,7 +53,8 @@ task test_jit, "Run the dynasm JIT differential tests":
   ## (the jit/simd-isa branch, merged to main);
   ## suites self-skip where the host arch lacks a backend.
   for t in ["taes_jit", "tchacha_jit", "tblake2b_jit", "tghash_jit",
-            "tmulwide_jit", "tsha256_jit", "tgcm_fused", "topenssl_aead",
+            "tmulwide_jit", "tsha256_jit", "tsha512_jit", "tgcm_fused",
+            "topenssl_aead",
             "taes", "tgcm"]:
     exec "nim c -r --hints:off -d:danger " &
          "-d:features.nimcypher.nimdynasm tests/" & t & ".nim"
