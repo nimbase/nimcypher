@@ -3,13 +3,14 @@ import std/options
 import std/random
 import nimcypher/algos/gcm
 
-when defined(features.nimcypher.nimdynasm) and defined(amd64):
+when defined(features.nimcypher.nimdynasm) and
+    (defined(amd64) or defined(arm64)):
   import nimcypher/algos/internal/gcm_jit
   import nimcypher/algos/aes
   import nimcypher/algos/common
 
 # Differential: fused JIT crypt vs scalar reference and vs chunked
-# streaming. Runs with -d:features.nimcypher.nimdynasm on amd64.
+# streaming. Runs with -d:features.nimcypher.nimdynasm on amd64/arm64.
 
 suite "gcm fused vs scalar":
   test "random keys/ivs/sizes/aad agree":
@@ -92,7 +93,8 @@ suite "gcm fused vs scalar":
       let sessBad = initGcmSession(bad)
       check gcmUnlockWithSession(sessBad, iv, c1, t1, ad).isNone
 
-when defined(features.nimcypher.nimdynasm) and defined(amd64):
+when defined(features.nimcypher.nimdynasm) and
+    (defined(amd64) or defined(arm64)):
   suite "gcm wide fused kernel":
     test "wide kernel equals four narrow calls":
       if gcmCrypt8JitAvailable():
