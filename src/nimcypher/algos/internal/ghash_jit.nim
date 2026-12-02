@@ -293,15 +293,15 @@ when defined(amd64):
     result = a.finalize()
 
 when defined(arm64):
-  proc assembleGhashAgg8(): ExecutableBuffer =
-    ## 8-block aggregated fold (same contract as the x64 kernel:
-    ## acc = acc*H^8 xor X1*H^8 .. xor X8*H, one reduction).
+  proc emitGhashAgg8A64*(a: var Assembler) =
+    ## Fold 8 blocks at [x2] into [x0] with one reduction, powers at
+    ## [x1] (same contract as the x64 `emitGhashAgg8`: caller declares
+    ## no aliases, the three pointers are the fixed x0/x1/x2).
     ## v11..v14 hold the unreduced ACC sums and are callee-saved,
-    ## so they are homed on the stack (64 B, 16-aligned).
-    ## Working set v0..v7 is caller-saved. AAPCS64 x0=acc, x1=pow,
-    ## x2=src. `pow` points at ghashPowSlots slots (byte-swapped
-    ## powers, then folds) built by the shared buildGhashPowers.
-    var a = newAssembler(akAarch64)
+    ## so they are homed in a 64 B sub-frame (16-aligned); the caller
+    ## may hold live data higher on the stack, it is preserved.
+    ## Working set v0..v7 is caller-saved. No constant pool (the
+    ## bswap is rev64+ext, like the fold).
     dynasm a:
       arch aarch64
       sub sp, sp, 64
@@ -402,6 +402,16 @@ when defined(arm64):
       ldr q13, [sp, 32]
       ldr q14, [sp, 48]
       add sp, sp, 64
+
+  proc assembleGhashAgg8(): ExecutableBuffer =
+    ## 8-block aggregated fold (same contract as the x64 kernel:
+    ## acc = acc*H^8 xor X1*H^8 .. xor X8*H, one reduction).
+    ## AAPCS64 x0=acc, x1=pow, x2=src. `pow` points at ghashPowSlots
+    ## slots (byte-swapped powers, then folds) built by buildGhashPowers.
+    var a = newAssembler(akAarch64)
+    emitGhashAgg8A64(a)
+    dynasm a:
+      arch aarch64
       ret()
     result = a.finalize()
 
@@ -552,7 +562,11 @@ proc ensureGhashAggJit() =
 
 proc ghashAgg8JitAvailable*(): bool =
   ## True once the 8-block kernel assembled (false only if exec memory
-  ## is unavailable — caller falls back to serial folds).
+  ## is unavailable — caller falls back to serial folds). On arm64 also
+  ## requires the PMULL gate (hwcap-first policy, like the fold).
+  when defined(arm64):
+    if not cpuHasArmPmull():
+      return false
   try:
     ensureGhashAggJit()
   except CatchableError:

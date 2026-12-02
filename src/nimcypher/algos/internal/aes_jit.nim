@@ -300,7 +300,7 @@ when defined(arm64):
   template emitAesimc(a: var Assembler, rd, rn: int) =
     a.pushU32(armCryptoWord(armAesimcBase, rd, rn))
 
-  proc ldStates8(a: var Assembler, baseReg: int, off0: int) =
+  proc ldStates8*(a: var Assembler, baseReg: int, off0: int) =
     ## Load the 8 states v0..v7 from [baseReg + off0 .. + 127].
     ## `baseReg` is a raw number (2 = x2 src, 3 = x3, 31 = sp).
     for i in 0 ..< aesJitBatch:
@@ -311,7 +311,7 @@ when defined(arm64):
     for i in 0 ..< aesJitBatch:
       a.pushU32(armStrQWord(i, baseReg, off0 + i * 16))
 
-  proc emitAesEncRoundsA64(a: var Assembler, R: int) =
+  proc emitAesEncRoundsA64*(a: var Assembler, R: int) =
     ## AESE/AESMC rounds over v0..v7 (round key reloaded into v31 each
     ## round; no final round — the caller emits it, like the x64
     ## `emitAesEncRounds8`). AESE folds AddRoundKey, so unlike the x64
@@ -327,7 +327,7 @@ when defined(arm64):
         emitAese(a, i, 31)
         emitAesmc(a, i, i)
 
-  proc emitAesEncFinalA64(a: var Assembler, R: int) =
+  proc emitAesEncFinalA64*(a: var Assembler, R: int) =
     ## Final AESE (no MixColumns) + xor with the last round key.
     let km1 = (R - 1) * 16
     let kd = R * 16
@@ -342,7 +342,7 @@ when defined(arm64):
     for i in 0 ..< aesJitBatch:
       a.pushU32(armEorVWord(i, i, 31))
 
-  proc emitAesCtrHeadA64(a: var Assembler) =
+  proc emitAesCtrHeadA64*(a: var Assembler) =
     ## Build 8 GCM counter blocks at [sp .. sp+127] from the base
     ## block at [x3] (low dword big-endian at [x3+12]), advancing that
     ## dword by 8 (mod 2^32). Caller reserved 128 stack bytes.

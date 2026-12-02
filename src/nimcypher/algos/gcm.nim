@@ -29,7 +29,8 @@ when defined(features.nimcypher.nimdynasm) and
 when defined(features.nimcypher.nimdynasm) and
     (defined(amd64) or defined(arm64)):
   import ./internal/ghash_jit
-when defined(features.nimcypher.nimdynasm) and defined(amd64):
+when defined(features.nimcypher.nimdynasm) and
+    (defined(amd64) or defined(arm64)):
   import ./internal/gcm_jit
 
 {.push checks: off.}
@@ -202,7 +203,8 @@ proc foldBlocks(ctx: var GcmContext, p: BytePtr, nb: int) =
   ## when forced scalar / exec memory is unavailable).
   var pp = p
   var left = nb
-  when defined(features.nimcypher.nimdynasm) and defined(amd64):
+  when defined(features.nimcypher.nimdynasm) and
+      (defined(amd64) or defined(arm64)):
     if not ctx.forceScalar and left >= 8:
       if ghashAgg8JitAvailable():
         while left >= 8:
@@ -294,7 +296,8 @@ proc fuseDecryptBlocks(ctx: var GcmContext, dst, src: BytePtr,
     left -= nb
   wipe(ks)
 
-when defined(features.nimcypher.nimdynasm) and defined(amd64):
+when defined(features.nimcypher.nimdynasm) and
+    (defined(amd64) or defined(arm64)):
   proc fuseEncryptBlocksFused(ctx: var GcmContext, dst, src: BytePtr,
                               nbBlocks: int) =
     ## Whole-block path through the fused crypt kernels: one call per
@@ -327,7 +330,7 @@ when defined(features.nimcypher.nimdynasm) and defined(amd64):
       ctx.fuseEncryptBlocks(dp, sp, left)
 
   proc fuseDecryptBlocksFused(ctx: var GcmContext, dst, src: BytePtr,
-                              nbBlocks: int) =
+                               nbBlocks: int) =
     ## Whole-block fused decrypt (same kernels; CTR mode decrypts with
     ## the same keystream). Sub-octet tail uses the buffered path.
     var dp = dst
@@ -421,7 +424,8 @@ proc initGcm*(ctx: var GcmContext, key: openArray[byte],
                   cast[BytePtr](addr zero[0]))
   ctx.hBlock = h
   wipe(h)
-  when defined(features.nimcypher.nimdynasm) and defined(amd64):
+  when defined(features.nimcypher.nimdynasm) and
+      (defined(amd64) or defined(arm64)):
     static: doAssert gcmGhashPowSlots == ghashPowSlots
     if not forceScalar:
       # Powers P1..P8 for the aggregated kernel: P[i+1] = P[i] * H,
@@ -475,7 +479,8 @@ proc initGcmSession*(key: openArray[byte]): GcmSession =
   encryptBlockRaw(result.aes, cast[BytePtr](addr result.hBlock[0]),
                   cast[BytePtr](addr zero[0]))
   wipe(zero)
-  when defined(features.nimcypher.nimdynasm) and defined(amd64):
+  when defined(features.nimcypher.nimdynasm) and
+      (defined(amd64) or defined(arm64)):
     var raw: array[8, array[16, byte]]
     raw[0] = result.hBlock
     var z: array[16, byte]
@@ -585,7 +590,8 @@ proc gcmEncryptUpdate*(ctx: var GcmContext, plaintext: openArray[byte]):
     if ctx.bufLen == 0 and ctx.kused == 16:
       let nbFull = plaintext.len shr 4
       if nbFull > 0:
-        when defined(features.nimcypher.nimdynasm) and defined(amd64):
+        when defined(features.nimcypher.nimdynasm) and
+            (defined(amd64) or defined(arm64)):
           if not ctx.forceScalar and gcmCrypt8JitAvailable():
             ctx.fuseEncryptBlocksFused(rp, pp, nbFull)
           else:
@@ -615,7 +621,8 @@ proc gcmDecryptUpdate*(ctx: var GcmContext, ciphertext: openArray[byte]):
     if ctx.bufLen == 0 and ctx.kused == 16:
       let nbFull = ciphertext.len shr 4
       if nbFull > 0:
-        when defined(features.nimcypher.nimdynasm) and defined(amd64):
+        when defined(features.nimcypher.nimdynasm) and
+            (defined(amd64) or defined(arm64)):
           if not ctx.forceScalar and gcmCrypt8JitAvailable():
             ctx.fuseDecryptBlocksFused(rp, cp, nbFull)
           else:
