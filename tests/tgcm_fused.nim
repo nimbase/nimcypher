@@ -143,3 +143,57 @@ when defined(features.nimcypher.nimdynasm) and
         check c1 == cS
         check t1 == tS
         check gcmUnlock(key, iv, c1, t1, []) == some(pt)
+
+when defined(features.nimcypher.nimdynasm) and defined(amd64):
+  suite "gcm ymm fused kernel":
+    test "ymm wide equals narrow calls":
+      if gcmCrypt16YmmJitAvailable():
+        randomize(0x64B1)
+        for _ in 0 ..< 40:
+          let kl = [16, 24, 32][rand(2)]
+          var key = newSeq[byte](kl)
+          for i in 0 ..< kl: key[i] = byte(rand(255))
+          var src = newSeq[byte](1024)
+          for i in 0 ..< 1024: src[i] = byte(rand(255))
+          var dstW = newSeq[byte](1024)
+          var dstN = newSeq[byte](1024)
+          for dec in [false, true]:
+            # state = {ctr[16], acc[16], pow[16][16], powY[32][16]},
+            # fresh per run; powers content is arbitrary here, only
+            # the wide-vs-narrow evolution must agree.
+            var blkW, blkN: array[800, byte]
+            for i in 0 ..< 16:
+              blkW[i] = byte(rand(255))
+              blkN[i] = blkW[i]
+            var actx = initAes(key)
+            gcmCrypt64YmmJit(actx.rounds, addr actx.nrk[0],
+                             cast[BytePtr](addr dstW[0]),
+                             cast[BytePtr](addr src[0]),
+                             cast[BytePtr](addr blkW[0]), decrypt = dec)
+            for k in 0 ..< 4:
+              gcmCrypt16YmmJit(actx.rounds, addr actx.nrk[0],
+                               cast[BytePtr](addr dstN[k * 256]),
+                               cast[BytePtr](addr src[k * 256]),
+                               cast[BytePtr](addr blkN[0]), decrypt = dec)
+            check dstW == dstN
+            check blkW == blkN # ctr advanced by 64, acc folded equally
+      else:
+        skip()
+
+    test "ymm path matches scalar one-shot":
+      # Exercises the dispatch (YMM preferred where available) across
+      # wide/narrow/tail boundaries; a valid differential either way.
+      var key: array[16, byte]
+      var iv: array[12, byte]
+      for i in 0 ..< 16: key[i] = byte i
+      for i in 0 ..< 12: iv[i] = byte (i + 1)
+      for msgLen in [0, 15, 16, 255, 256, 257, 511, 512, 513, 1023,
+                     1024, 1025, 2048, 4096, 4224, 8192, 16384, 16385]:
+        var pt = newSeq[byte](msgLen)
+        randomize(msgLen)
+        for i in 0 ..< msgLen: pt[i] = byte(rand(255))
+        let (c1, t1) = gcmLock(key, iv, pt, [])
+        let (cS, tS) = gcmLockScalar(key, iv, pt, [])
+        check c1 == cS
+        check t1 == tS
+        check gcmUnlock(key, iv, c1, t1, []) == some(pt)

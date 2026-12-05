@@ -18,9 +18,10 @@
 # + PMULL/rev64/ext/trn1 forms from the standalone kernels.
 #
 # Calling convention: (nrk, src, dst, blk) for seal, (nrk, dst, src,
-# blk) for open, with blk pointing at {ctr[16], acc[16], pow[8][16]} —
-# those GcmContext fields are laid out contiguously for exactly this
-# reason. The order is deliberate: with the fold input in the 3rd slot
+# blk) for open, with blk pointing at {ctr[16], acc[16], pow[16][16],
+# powY[32][16]} — those GcmContext fields are laid out contiguously
+# for exactly this reason (the XMM kernels use pow at blk+32, the YMM
+# kernels the 32-slot table at blk+288). The order is deliberate: with the fold input in the 3rd slot
 # in both cases, the shared GHASH emitter's `srcp` (rdx on SysV, r8 on
 # Windows) reads the ciphertext in both cases (stored dst for seal,
 # source src for open), so no extra moves are needed between the AES
@@ -345,12 +346,207 @@ when defined(arm64):
       ret()
     result = a.finalize()
 
+when defined(amd64):
+  import ./cpu_jit
+
+  const gcmWideStagesYmm* = 4 ## 16-block stages per YMM wide call (64 blocks)
+
+  proc assembleGcmCrypt16Ymm(R: int, forDecrypt: bool): ExecutableBuffer =
+    ## 16-block fused crypt (VAES + VPCLMULQDQ): counter build, AES
+    ## rounds over ymm0..7, xor, store, then the YMM agg16 GHASH fold
+    ## with a single reduction. Same arg contract as the XMM narrow
+    ## kernel: (nrk, src, dst, blk) seal, (nrk, dst, src, blk) open,
+    ## with blk = {ctr, acc, pow, powY} and the YMM table at blk+288.
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      sub rsp, 256
+    emitAesCtrHead16Ymm(a)
+    for i in 0 ..< aesJitBatch:
+      let s = i
+      let d = i * 32
+      dynasm a:
+        arch x64
+        vmovdqu Ry(s), [rsp + d]
+    emitAesEncRoundsYmm(a, R)
+    let kd = R * 16
+    dynasm a:
+      arch x64
+      alias nrkp, rdi, rcx
+      vmovdqu xmm8, [nrkp + kd]
+      vperm2i128 ymm8, ymm8, ymm8, 0x00
+    for i in 0 ..< aesJitBatch:
+      let s = i
+      let d = i * 32
+      if forDecrypt:
+        dynasm a:
+          arch x64
+          alias dstp, rsi, rdx
+          alias srcp, rdx, r8
+          vaesenclast Ry(s), Ry(s), ymm8
+          vmovdqu ymm9, [srcp + d]
+          vpxor Ry(s), Ry(s), ymm9
+          vmovdqu [dstp + d], Ry(s)
+      else:
+        dynasm a:
+          arch x64
+          alias dstp, rdx, r8
+          alias srcp, rsi, rdx
+          vaesenclast Ry(s), Ry(s), ymm8
+          vmovdqu ymm9, [srcp + d]
+          vpxor Ry(s), Ry(s), ymm9
+          vmovdqu [dstp + d], Ry(s)
+    # GHASH over the just-stored ciphertext: by arg order the shared
+    # emitter's srcp already reads dst. Rebind accp/powp from the dead
+    # nrk/src slots (AES used no GP regs besides rax/r10/r11); the YMM
+    # power table sits at blk+288.
+    when defined(windows):
+      dynasm a:
+        arch x64
+        alias blkp, rcx, r9
+        mov rcx, blkp
+        add rcx, 16
+        mov rdx, blkp
+        add rdx, 288
+    else:
+      dynasm a:
+        arch x64
+        alias blkp, rcx, r9
+        mov rdi, blkp
+        add rdi, 16
+        mov rsi, blkp
+        add rsi, 288
+    emitGhashAgg16Ymm(a)
+    dynasm a:
+      arch x64
+      add rsp, 256
+      vzeroupper()
+      ret()
+      global bswapidx32
+      u8 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
+      u8 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
+    result = a.finalize()
+
+  proc assembleGcmCrypt64Ymm(R: int, forDecrypt: bool): ExecutableBuffer =
+    ## Wide fused kernel: 64 blocks per call (4 inlined 16-block YMM
+    ## stages). Same pointer parking as the XMM wide kernel (rbx/r12-r14
+    ## callee-saved on both ABIs).
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      alias nrkp, rdi, rcx
+      alias arg2p, rsi, rdx
+      alias arg3p, rdx, r8
+      alias blkp, rcx, r9
+      push rbx
+      push r12
+      push r13
+      push r14
+      mov rbx, nrkp               # key schedule
+      mov r12, arg2p              # seal: plaintext in, open: plaintext out
+      mov r13, arg3p              # ciphertext (GHASH folds this) in both
+      mov r14, blkp               # {ctr, acc, pow, powY}
+      sub rsp, 256                # counter scratch for the ctr head
+    for k in 0 ..< gcmWideStagesYmm:
+      let off = k * 256
+      # --- counter build + AES for this stage ---
+      when defined(windows):
+        dynasm a:
+          arch x64
+          mov r9, r14
+      else:
+        dynasm a:
+          arch x64
+          mov rcx, r14
+      emitAesCtrHead16Ymm(a)
+      for i in 0 ..< aesJitBatch:
+        let s = i
+        let d = i * 32
+        dynasm a:
+          arch x64
+          vmovdqu Ry(s), [rsp + d]
+      when defined(windows):
+        dynasm a:
+          arch x64
+          mov rcx, rbx
+      else:
+        dynasm a:
+          arch x64
+          mov rdi, rbx
+      emitAesEncRoundsYmm(a, R)
+      let kd = R * 16
+      when defined(windows):
+        dynasm a:
+          arch x64
+          vmovdqu xmm8, [rcx + kd]
+          vperm2i128 ymm8, ymm8, ymm8, 0x00
+      else:
+        dynasm a:
+          arch x64
+          vmovdqu xmm8, [rdi + kd]
+          vperm2i128 ymm8, ymm8, ymm8, 0x00
+      for i in 0 ..< aesJitBatch:
+        let s = i
+        let d = i * 32
+        if forDecrypt:
+          dynasm a:
+            arch x64
+            vaesenclast Ry(s), Ry(s), ymm8
+            vmovdqu ymm9, [r13 + off + d]
+            vpxor Ry(s), Ry(s), ymm9
+            vmovdqu [r12 + off + d], Ry(s)
+        else:
+          dynasm a:
+            arch x64
+            vaesenclast Ry(s), Ry(s), ymm8
+            vmovdqu ymm9, [r12 + off + d]
+            vpxor Ry(s), Ry(s), ymm9
+            vmovdqu [r13 + off + d], Ry(s)
+      # --- GHASH this stage's ciphertext (always arg3) ---
+      when defined(windows):
+        dynasm a:
+          arch x64
+          mov rcx, r14
+          add rcx, 16
+          mov rdx, r14
+          add rdx, 288
+          mov r8, r13
+          add r8, off
+      else:
+        dynasm a:
+          arch x64
+          mov rdi, r14
+          add rdi, 16
+          mov rsi, r14
+          add rsi, 288
+          mov rdx, r13
+          add rdx, off
+      emitGhashAgg16Ymm(a)
+    dynasm a:
+      arch x64
+      add rsp, 256
+      pop r14
+      pop r13
+      pop r12
+      pop rbx
+      vzeroupper()
+      ret()
+      global bswapidx32
+      u8 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
+      u8 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
+    result = a.finalize()
+
 var gGcmLock: Lock
 initLock(gGcmLock)
 var gGcmEnc: array[3, ExecutableBuffer]
 var gGcmDec: array[3, ExecutableBuffer]
 var gGcmWideEnc: array[3, ExecutableBuffer]
 var gGcmWideDec: array[3, ExecutableBuffer]
+when defined(amd64):
+  var gGcmYmmEnc: array[3, ExecutableBuffer]
+  var gGcmYmmDec: array[3, ExecutableBuffer]
+  var gGcmYmmWideEnc: array[3, ExecutableBuffer]
+  var gGcmYmmWideDec: array[3, ExecutableBuffer]
 var gGcmReady: Atomic[bool]
 
 proc gcmRoundsIndex(rounds: int): int =
@@ -371,6 +567,10 @@ proc ensureGcmJit() =
         gGcmDec[idx] = assembleGcmCrypt8(jitRounds[idx], true)
         gGcmWideEnc[idx] = assembleGcmCrypt32(jitRounds[idx], false)
         gGcmWideDec[idx] = assembleGcmCrypt32(jitRounds[idx], true)
+        gGcmYmmEnc[idx] = assembleGcmCrypt16Ymm(jitRounds[idx], false)
+        gGcmYmmDec[idx] = assembleGcmCrypt16Ymm(jitRounds[idx], true)
+        gGcmYmmWideEnc[idx] = assembleGcmCrypt64Ymm(jitRounds[idx], false)
+        gGcmYmmWideDec[idx] = assembleGcmCrypt64Ymm(jitRounds[idx], true)
       elif defined(arm64):
         gGcmEnc[idx] = assembleGcmCrypt8A64(jitRounds[idx], false)
         gGcmDec[idx] = assembleGcmCrypt8A64(jitRounds[idx], true)
@@ -431,3 +631,52 @@ proc gcmCrypt32Fn*(rounds: int, decrypt: bool): GcmCryptFn =
     cast[GcmCryptFn](gGcmWideDec[idx].ptrAt(AssemblyOffset(0)))
   else:
     cast[GcmCryptFn](gGcmWideEnc[idx].ptrAt(AssemblyOffset(0)))
+
+when defined(amd64):
+  proc gcmCrypt16YmmJitAvailable*(): bool =
+    ## VAES bulk path usable (gate + assembly). False without
+    ## VAES/VPCLMULQDQ, without exec memory, or with
+    ## NIMCYPHER_NO_VAES=1 — caller falls back to the XMM kernels.
+    if not cpuHasVaesBulk():
+      return false
+    try:
+      ensureGcmJit()
+    except CatchableError:
+      return false
+    true
+
+  proc gcmCrypt16YmmJit*(rounds: int, nrk: pointer, dst, src: BytePtr,
+      blk: BytePtr, decrypt: bool = false) =
+    ## Crypt exactly 16 blocks with the YMM fused kernel: advances ctr
+    ## by 16, folds into acc. Same positional contract as the XMM
+    ## narrow kernel; `blk` is {ctr, acc, pow, powY}.
+    ensureGcmJit()
+    let idx = gcmRoundsIndex(rounds)
+    if decrypt:
+      let f = cast[GcmCryptFn](gGcmYmmDec[idx].ptrAt(AssemblyOffset(0)))
+      f(nrk, cast[pointer](dst), cast[pointer](src), cast[pointer](blk))
+    else:
+      let f = cast[GcmCryptFn](gGcmYmmEnc[idx].ptrAt(AssemblyOffset(0)))
+      f(nrk, cast[pointer](src), cast[pointer](dst), cast[pointer](blk))
+
+  proc gcmCrypt64YmmJit*(rounds: int, nrk: pointer, dst, src: BytePtr,
+      blk: BytePtr, decrypt: bool = false) =
+    ## Crypt exactly 64 blocks per call (4 inlined 16-block stages).
+    ensureGcmJit()
+    let idx = gcmRoundsIndex(rounds)
+    if decrypt:
+      let f = cast[GcmCryptFn](gGcmYmmWideDec[idx].ptrAt(AssemblyOffset(0)))
+      f(nrk, cast[pointer](dst), cast[pointer](src), cast[pointer](blk))
+    else:
+      let f = cast[GcmCryptFn](gGcmYmmWideEnc[idx].ptrAt(AssemblyOffset(0)))
+      f(nrk, cast[pointer](src), cast[pointer](dst), cast[pointer](blk))
+
+  proc gcmCrypt64YmmFn*(rounds: int, decrypt: bool): GcmCryptFn =
+    ## Resolved YMM wide-kernel entry point (hoists ensure + dispatch).
+    ## Caller must have checked `gcmCrypt16YmmJitAvailable`.
+    ensureGcmJit()
+    let idx = gcmRoundsIndex(rounds)
+    if decrypt:
+      cast[GcmCryptFn](gGcmYmmWideDec[idx].ptrAt(AssemblyOffset(0)))
+    else:
+      cast[GcmCryptFn](gGcmYmmWideEnc[idx].ptrAt(AssemblyOffset(0)))

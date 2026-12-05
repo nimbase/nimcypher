@@ -120,6 +120,61 @@ when defined(features.nimcypher.nimdynasm) and
           check e == g
       else:
         skip()
+
+  when defined(amd64):
+    test "agg16 ymm equals serial folds":
+      if ghashAgg16YmmJitAvailable():
+        randomize(0x160E)
+        for _ in 0 ..< 60:
+          var acc, h: array[16, byte]
+          for i in 0 ..< 16:
+            acc[i] = byte(rand(255))
+            h[i] = byte(rand(255))
+          var rawPow: array[16, array[16, byte]]
+          rawPow[0] = h
+          for i in 1 ..< 16:
+            var z: array[16, byte]
+            ghashFoldScalar(z, h, cast[BytePtr](addr rawPow[i - 1][0]))
+            rawPow[i] = z
+          var hpow: array[ghashPowSlotsYmm, array[16, byte]]
+          buildGhashPowers16(hpow, rawPow)
+          var blks: array[16, array[16, byte]]
+          for b in 0 ..< 16:
+            for i in 0 ..< 16:
+              blks[b][i] = byte(rand(255))
+          var e = acc
+          for b in 0 ..< 16:
+            ghashFoldScalar(e, h, cast[BytePtr](addr blks[b][0]))
+          var g = acc
+          ghashAgg16YmmJit(g, cast[BytePtr](addr hpow[0]),
+                           cast[BytePtr](addr blks[0]))
+          check e == g
+        for v in [0'u8, 0xFF]:
+          var acc, h: array[16, byte]
+          for i in 0 ..< 16:
+            acc[i] = v
+            h[i] = v
+          var rawPow: array[16, array[16, byte]]
+          rawPow[0] = h
+          for i in 1 ..< 16:
+            var z: array[16, byte]
+            ghashFoldScalar(z, h, cast[BytePtr](addr rawPow[i - 1][0]))
+            rawPow[i] = z
+          var hpow: array[ghashPowSlotsYmm, array[16, byte]]
+          buildGhashPowers16(hpow, rawPow)
+          var blks: array[16, array[16, byte]]
+          for b in 0 ..< 16:
+            for i in 0 ..< 16:
+              blks[b][i] = byte(b xor int(v))
+          var e = acc
+          for b in 0 ..< 16:
+            ghashFoldScalar(e, h, cast[BytePtr](addr blks[b][0]))
+          var g = acc
+          ghashAgg16YmmJit(g, cast[BytePtr](addr hpow[0]),
+                           cast[BytePtr](addr blks[0]))
+          check e == g
+      else:
+        skip()
 else:
   suite "ghash jit vs scalar (requires nimdynasm)":
     test "skipped (no JIT)":

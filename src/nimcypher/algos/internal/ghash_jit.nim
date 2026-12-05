@@ -24,6 +24,9 @@ when defined(arm64):
   # PMULL gate for the ARM backend (x86 has no CPU gate, only the
   # assembly check; ARM follows the hwcap-first house policy).
   import ./cpu_jit
+when defined(amd64):
+  # VAES bulk gate for the YMM 16-block kernel.
+  import ./cpu_jit
 
 const
   ghashPowSlots* = 16        ## powers array: 8 byte-swapped + 8 folded
@@ -289,6 +292,190 @@ when defined(amd64):
       arch x64
       ret()
       global bswapidx
+      u8 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
+    result = a.finalize()
+
+  const
+    ghashPowSlotsYmm* = 32 ## YMM powers: [0..15] bswapped P1..P16,
+      ## [16..31] Karatsuba folds
+    ghashPowYFoldBase* = 16 * 16 ## byte offset of the YMM folds
+
+  proc buildGhashPowers16*(pow: var array[ghashPowSlotsYmm, array[16, byte]],
+      raw: array[16, array[16, byte]]) =
+    ## Fill the YMM aggregated kernel's power table from the raw powers
+    ## H^1..H^16 (computed by the caller with the reference fold).
+    ## Pair k (0..7) of the emitter loads slots (2k, 2k+1) as one
+    ## 32-byte lane pair, so slot 2k holds P_{16-2k} (descending):
+    ## slots 0..15 are the byte-swapped powers, 16..31 their Karatsuba
+    ## folds. (The XMM table is ascending with descending indexing;
+    ## here the order is baked in so the emitter stays a flat loop.)
+    for i in 0 ..< 16:
+      for j in 0 ..< 16:
+        pow[i][j] = raw[15 - i][15 - j]
+      for j in 0 ..< 8:
+        pow[16 + i][j] = pow[i][j] xor pow[i][j + 8]
+        pow[16 + i][j + 8] = pow[i][j + 8] xor pow[i][j]
+
+  # Register plan for the YMM 16-block kernel (mirrors the XMM agg8
+  # plan, one lane per odd/even chain):
+  #   ymm15 bswapIdx (pool, 32 B)      ymm0 data pair / scratch
+  #   ymm1 ax -> t2                     ymm2 bw (power pair)
+  #   ymm3 bx (fold pair)               ymm8 shufd tmp
+  #   ymm4 t_hi -> t1                   ymm5 t_lo -> t3
+  #   ymm7 t0                           ymm11..14 ACC0..3 (unreduced)
+  proc emitGhashAgg16Ymm*(a: var Assembler) =
+    ## Fold 16 blocks at [srcp] into [accp] with one reduction (see
+    ## `assembleGhashAgg16Ymm`). Caller declares the `accp`/`powp`/
+    ## `srcp` aliases and loads the 32-byte bswap table from
+    ## `[glob("bswapidx32")]` (caller emits that pool before
+    ## finalizing). Uses ymm0-5, ymm7-8, ymm11-15 plus a balanced
+    ## 64 B sub-frame (T1 slot, then final lane stores).
+    ##
+    ## Pair k (0..7) covers blocks (k==0 ? T1 : X_{2k+1}, X_{2k+2})
+    ## with powers (H^{16-2k}, H^{15-2k}); T1 = acc xor X1 is
+    ## materialized in the sub-frame (both sides pre-swapped).
+    dynasm a:
+      arch x64
+      alias accp, rdi, rcx
+      alias powp, rsi, rdx
+      alias srcp, rdx, r8
+      sub rsp, 64
+      vmovdqu ymm15, [glob("bswapidx32")]
+      vpxor ymm11, ymm11, ymm11
+      vpxor ymm12, ymm12, ymm12
+      vpxor ymm13, ymm13, ymm13
+      vpxor ymm14, ymm14, ymm14
+      # T1 slot: [rsp] = bswap(acc) xor bswap(X1),
+      # [rsp+16] = bswap(X2).
+      vmovdqu xmm0, [accp]
+      vmovdqu xmm1, [srcp]
+      vpshufb xmm0, xmm0, xmm15
+      vpshufb xmm1, xmm1, xmm15
+      vpxor xmm0, xmm0, xmm1
+      vmovdqu [rsp], xmm0
+      vmovdqu xmm0, [srcp + 16]
+      vpshufb xmm0, xmm0, xmm15
+      vmovdqu [rsp + 16], xmm0
+    for k in 0 ..< 8:
+      let powOff = k * 32
+      let powFoldOff = ghashPowYFoldBase + k * 32
+      if k == 0:
+        dynasm a:
+          arch x64
+          vmovdqu ymm0, [rsp]
+      else:
+        let srcOff = k * 32
+        dynasm a:
+          arch x64
+          alias srcp, rdx, r8
+          vmovdqu ymm0, [srcp + srcOff]
+          vpshufb ymm0, ymm0, ymm15
+      dynasm a:
+        arch x64
+        alias powp, rsi, rdx
+        vmovdqu ymm2, [powp + powOff]         # pre-swapped pair
+        vmovdqu ymm1, ymm0
+        vpshufd ymm8, ymm0, 0x0E
+        vpxor ymm1, ymm1, ymm8
+        vmovdqu ymm3, [powp + powFoldOff]     # fold pair
+        vmovdqu ymm4, ymm0
+        vpclmulqdq ymm4, ymm4, ymm2, 0x11
+        vmovdqu ymm5, ymm0
+        vpclmulqdq ymm5, ymm5, ymm2, 0x00
+        vpclmulqdq ymm1, ymm1, ymm3, 0x00
+        vpxor ymm1, ymm1, ymm4
+        vpxor ymm1, ymm1, ymm5
+        vpshufd ymm7, ymm4, 0x0E
+        vpshufd ymm8, ymm1, 0x0E
+        vpxor ymm4, ymm4, ymm8
+        vpshufd ymm8, ymm5, 0x0E
+        vpxor ymm1, ymm1, ymm8
+        vpxor ymm11, ymm11, ymm7
+        vpxor ymm12, ymm12, ymm4
+        vpxor ymm13, ymm13, ymm1
+        vpxor ymm14, ymm14, ymm5
+    dynasm a:
+      arch x64
+      alias accp, rdi, rcx
+      # sl256 by 1 over (t0..t3 = ymm11..ymm14); the per-64-bit
+      # shifts apply to both lanes at once (XOR-linearity: reducing
+      # the lane pair equals reducing each lane).
+      vpsllq ymm11, ymm11, 1
+      vmovdqu ymm0, ymm12
+      vpsrlq ymm0, ymm0, 63
+      vpor ymm11, ymm11, ymm0
+      vpsllq ymm12, ymm12, 1
+      vmovdqu ymm0, ymm13
+      vpsrlq ymm0, ymm0, 63
+      vpor ymm12, ymm12, ymm0
+      vpsllq ymm13, ymm13, 1
+      vmovdqu ymm0, ymm14
+      vpsrlq ymm0, ymm0, 63
+      vpor ymm13, ymm13, ymm0
+      vpsllq ymm14, ymm14, 1
+      # reduce; result lanes in (ymm11, ymm12) = (x0, x1) each.
+      vmovdqu ymm0, ymm14
+      vpsrlq ymm0, ymm0, 1
+      vpxor ymm12, ymm12, ymm0
+      vmovdqu ymm0, ymm14
+      vpsrlq ymm0, ymm0, 2
+      vpxor ymm12, ymm12, ymm0
+      vmovdqu ymm0, ymm14
+      vpsrlq ymm0, ymm0, 7
+      vpxor ymm12, ymm12, ymm0
+      vpxor ymm12, ymm12, ymm14
+      vmovdqu ymm0, ymm14
+      vpsllq ymm0, ymm0, 63
+      vpxor ymm13, ymm13, ymm0
+      vmovdqu ymm0, ymm14
+      vpsllq ymm0, ymm0, 62
+      vpxor ymm13, ymm13, ymm0
+      vmovdqu ymm0, ymm14
+      vpsllq ymm0, ymm0, 57
+      vpxor ymm13, ymm13, ymm0
+      vpxor ymm11, ymm11, ymm13
+      vmovdqu ymm0, ymm13
+      vpsrlq ymm0, ymm0, 1
+      vpxor ymm11, ymm11, ymm0
+      vmovdqu ymm0, ymm13
+      vpsrlq ymm0, ymm0, 2
+      vpxor ymm11, ymm11, ymm0
+      vmovdqu ymm0, ymm13
+      vpsrlq ymm0, ymm0, 7
+      vpxor ymm11, ymm11, ymm0
+      vmovdqu ymm0, ymm13
+      vpsllq ymm0, ymm0, 63
+      vpxor ymm12, ymm12, ymm0
+      vmovdqu ymm0, ymm13
+      vpsllq ymm0, ymm0, 62
+      vpxor ymm12, ymm12, ymm0
+      vmovdqu ymm0, ymm13
+      vpsllq ymm0, ymm0, 57
+      vpxor ymm12, ymm12, ymm0
+      # lanes hold (odd, even) partial sums; xor them, then the same
+      # unpacklo+bswap+store as the XMM kernel (all VEX: no SSE-AVX
+      # transition penalty inside the bulk loop).
+      vmovdqu [rsp], ymm11
+      vmovdqu [rsp + 32], ymm12
+      vmovdqu xmm0, [rsp]
+      vmovdqu xmm1, [rsp + 16]
+      vpxor xmm0, xmm0, xmm1
+      vmovdqu xmm1, [rsp + 32]
+      vmovdqu xmm2, [rsp + 48]
+      vpxor xmm1, xmm1, xmm2
+      vpunpcklqdq xmm1, xmm1, xmm0
+      vpshufb xmm1, xmm1, xmm15
+      vmovdqu [accp], xmm1
+      add rsp, 64
+
+  proc assembleGhashAgg16Ymm(): ExecutableBuffer =
+    var a = newAssembler(akX64)
+    emitGhashAgg16Ymm(a)
+    dynasm a:
+      arch x64
+      ret()
+      global bswapidx32
+      u8 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
       u8 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
     result = a.finalize()
 
@@ -582,3 +769,40 @@ proc ghashAgg8Jit*(acc: var array[16, byte], hpow: BytePtr, src: BytePtr) =
   ensureGhashAggJit()
   let f = cast[GhashAgg8Fn](gGhashAggBuf.ptrAt(AssemblyOffset(0)))
   f(addr acc[0], cast[pointer](hpow), cast[pointer](src))
+
+when defined(amd64):
+  type GhashAgg16YmmFn* = proc(acc, pow, src: pointer) {.cdecl, gcsafe.}
+
+  var gGhashAggYmmBuf: ExecutableBuffer
+  var gGhashAggYmmReady: Atomic[bool]
+
+  proc ensureGhashAggYmmJit() =
+    if gGhashAggYmmReady.load(moAcquire):
+      return
+    withLock(gGhashLock):
+      if gGhashAggYmmReady.load(moRelaxed):
+        return
+      gGhashAggYmmBuf = assembleGhashAgg16Ymm()
+      gGhashAggYmmReady.store(true, moRelease)
+
+  proc ghashAgg16YmmJitAvailable*(): bool =
+    ## True once the YMM 16-block kernel assembled and the VAES bulk
+    ## gate passes. False on hosts without VAES/VPCLMULQDQ, without
+    ## exec memory, or with NIMCYPHER_NO_VAES=1 — caller falls back to
+    ## the XMM agg8 path.
+    if not cpuHasVaesBulk():
+      return false
+    try:
+      ensureGhashAggYmmJit()
+    except CatchableError:
+      return false
+    true
+
+  proc ghashAgg16YmmJit*(acc: var array[16, byte], hpow: BytePtr,
+      src: BytePtr) =
+    ## Fold 16 blocks at `src` (256 bytes) into `acc` in one shot,
+    ## with a single reduction. `hpow` points at `ghashPowSlotsYmm`
+    ## consecutive slots (see `buildGhashPowers16`).
+    ensureGhashAggYmmJit()
+    let f = cast[GhashAgg16YmmFn](gGhashAggYmmBuf.ptrAt(AssemblyOffset(0)))
+    f(addr acc[0], cast[pointer](hpow), cast[pointer](src))

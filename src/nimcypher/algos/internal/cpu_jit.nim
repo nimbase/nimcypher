@@ -6,6 +6,12 @@
 #   right CPUID bits (cf. mulx). Also SHA-NI (CPUID.07:EBX[29]) for the
 #   SHA-256 compression kernel — CPUID only, plus the
 #   NIMCYPHER_NO_SHA_NI env escape; no execution probe (see below).
+#   VAES + VPCLMULQDQ (CPUID.07:ECX[9,10]) for the bulk AES/GCM path —
+#   CPUID plus a fork-isolated functional probe (legacy-vs-VEX
+#   equivalence + YMM lane check), like the SHA-NI gate, with the
+#   NIMCYPHER_NO_VAES escape. A throughput rule keeps 256-bit VEX to
+#   full-rate silicon (GenuineIntel or AVX512F, i.e. Zen 4+ on AMD);
+#   NIMCYPHER_FORCE_VAES=1 bypasses only that rule for measurement.
 # arm64: ARMv8 Crypto Extensions (AESE/AESD + AESMC/AESIMC) for the AES JIT
 #   kernels in `internal/aes_jit` — the only JIT backend on arm64. Two
 #   layers: the OS-sanctioned feature query first, then a functional AESE
@@ -312,6 +318,312 @@ when defined(amd64):
   # single-threaded, and module init runs before any user thread starts.
   # Everything below is a cached read.
   gShaNiState.store(if detectShaNi(): 1 else: 0, moRelease)
+
+  # VAES + VPCLMULQDQ (VEX bulk AES/GCM path, one combined gate: the
+  # fused kernel needs both). CPUID.07H:ECX[9] (VAES) and ECX[10]
+  # (VPCLMULQDQ) per the Intel SDM, plus AVX with OS YMM support
+  # (CPUID.01H:ECX[27,28] + XCR0[2:1] via XGETBV) since the kernels
+  # use VEX.256. CPUID alone is not trusted (same broken-passthrough
+  # class as SHA-NI/MULX): a functional probe — legacy-vs-VEX
+  # equivalence plus a YMM lane check — runs in a forked child, with
+  # NIMCYPHER_NO_VAES=1 as the escape and deterministic fallback-test
+  # hook.
+  var gVaesBulkState: Atomic[int] # -1 unknown, 0 no, 1 yes
+  gVaesBulkState.store(-1, moRelaxed)
+
+  proc vaesBulkCpuidOk(): bool =
+    ## Leaf-7 VAES/VPCLMULQDQ bits with AVX OS support, plus a
+    ## throughput rule for 256-bit VEX: AMD executes VEX.256
+    ## double-pumped up to Zen 3 (same back-end as 2x128-bit, so the
+    ## YMM bulk path loses to XMM there — measured ~15% on Zen 3),
+    ## while Zen 4+ runs it full-rate. Intel parts with VAES all have
+    ## full-rate 256-bit VEX. Rule: GenuineIntel, or AVX512F present
+    ## (leaf 7 EBX[16] — implies >=256-bit datapaths, covering Zen 4+
+    ## without model tables). Anything else falls back to the XMM
+    ## kernels (safe direction; also covers hybrid-client E-core
+    ## drift, bounded at ~15%). NIMCYPHER_FORCE_VAES=1 bypasses only
+    ## this throughput rule (bits, OS support and the functional
+    ## probe below still apply) as a measurement hook.
+    ## Pure CPUID pre-check (no VAES execution); the functional probe
+    ## below is authoritative for executability.
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      push rbx
+      push r12
+      push r13
+      mov eax, 0
+      cpuid() # vendor in ebx, edx, ecx
+      mov r12d, ebx
+      mov r13d, edx
+      mov edi, ecx
+      mov esi, ebx
+      `xor` esi, 0x756e6547
+      mov eax, edx
+      `xor` eax, 0x49656e69
+      `or` esi, eax
+      mov eax, edi
+      `xor` eax, 0x6c65746e
+      `or` esi, eax # esi = 0 iff GenuineIntel
+      mov eax, 7
+      `xor` ecx, ecx
+      cpuid() # ebx: AVX512F@[16], ecx: VAES@[9]+VPCLMUL@[10]
+      mov r10d, ecx
+      mov r11d, ebx
+      mov eax, 1
+      cpuid()
+      mov edx, 0x18000000 # bits 27+28 (OSXSAVE+AVX)
+      `and` ecx, edx
+      cmp ecx, edx
+      setz cl
+      movzx edi, cl # avxOs
+      `xor` ecx, ecx
+      xgetbv() # xcr0 -> edx:eax
+      `and` eax, 6
+      cmp eax, 6
+      setz al
+      movzx edx, al # xcr0 has SSE+AVX state
+      mov ecx, r10d
+      `and` ecx, 1536 # bits 9+10 (VAES + VPCLMULQDQ)
+      cmp ecx, 1536
+      setz cl
+      movzx r10d, cl # vaesBits
+      mov ecx, r11d
+      `and` ecx, 65536 # bit 16 (AVX512F)
+      cmp ecx, 65536
+      setz cl
+      movzx r11d, cl # avx512f
+      test esi, esi
+      setz cl
+      movzx esi, cl # isIntel
+      `or` r11d, esi # avx512f | isIntel
+      `and` r10d, edi
+      `and` r10d, edx
+      `and` r10d, r11d
+      mov eax, r10d
+      pop r13
+      pop r12
+      pop rbx
+      ret()
+    var buf = a.finalize()
+    type Fn = proc(): int32 {.cdecl.}
+    let r = cast[Fn](buf.ptrAt(AssemblyOffset(0)))()
+    buf.destroy()
+    if r != 0:
+      return true
+    # Measurement hook: bypass only the throughput rule above.
+    if getEnv("NIMCYPHER_FORCE_VAES") == "1":
+      var b = newAssembler(akX64)
+      dynasm b:
+        arch x64
+        push rbx
+        mov eax, 7
+        `xor` ecx, ecx
+        cpuid()
+        mov edx, 1536
+        `and` ecx, edx
+        cmp ecx, edx
+        setz al
+        movzx r10d, al
+        mov eax, 1
+        cpuid()
+        mov edx, 0x18000000
+        `and` ecx, edx
+        cmp ecx, edx
+        setz cl
+        movzx r11d, cl
+        `xor` ecx, ecx
+        xgetbv()
+        `and` eax, 6
+        cmp eax, 6
+        setz dl
+        movzx edx, dl
+        `and` r10d, r11d
+        `and` r10d, edx
+        mov eax, r10d
+        pop rbx
+        ret()
+      var buf2 = b.finalize()
+      let r2 = cast[Fn](buf2.ptrAt(AssemblyOffset(0)))()
+      buf2.destroy()
+      return r2 != 0
+    false
+
+  type VaesProbeIn = object
+    s, k, a, b: array[16, byte]
+    s32, k32, a32, b32: array[32, byte]
+
+  proc vaesBulkProbe(): bool =
+    ## Legacy-vs-VEX equivalence (aesenc vs vaesenc, pclmulqdq vs
+    ## vpclmulqdq) plus a YMM lane check for each. MUST run isolated:
+    ## it faults on hosts that advertise VAES but cannot execute it.
+    var input: VaesProbeIn
+    for i in 0 ..< 16:
+      input.s[i] = uint8(i * 17 + 3)
+      input.k[i] = uint8(i * 11 + 7)
+      input.a[i] = uint8(i * 13 + 1)
+      input.b[i] = uint8(i * 7 + 5)
+    for i in 0 ..< 32:
+      input.s32[i] = uint8(i * 17 + 3)
+      input.k32[i] = uint8(i * 11 + 7)
+      input.a32[i] = uint8(i * 13 + 1)
+      input.b32[i] = uint8(i * 7 + 5)
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      alias pp, rdi, rcx
+      sub rsp, 48
+      # VAES XMM: aesenc vs vaesenc on (S,K) must agree.
+      movdqu xmm0, [pp]
+      aesenc xmm0, [pp + 16]
+      vmovdqu xmm1, [pp]
+      vaesenc xmm2, xmm1, [pp + 16]
+      pxor xmm0, xmm2
+      movdqu [rsp], xmm0
+      mov rax, [rsp]
+      `or` rax, [rsp + 8]
+      # VAES YMM: each lane must match its own XMM oracle.
+      vmovdqu ymm0, [pp + 64]
+      vaesenc ymm1, ymm0, [pp + 96]
+      vmovdqu [rsp + 16], ymm1
+      vmovdqu xmm3, [pp + 64]
+      vaesenc xmm3, xmm3, [pp + 96]
+      movdqu xmm4, [rsp + 16]
+      pxor xmm4, xmm3
+      vmovdqu xmm3, [pp + 80]
+      vaesenc xmm3, xmm3, [pp + 112]
+      movdqu xmm5, [rsp + 32]
+      pxor xmm5, xmm3
+      por xmm4, xmm5
+      movdqu [rsp], xmm4
+      mov rcx, [rsp]
+      `or` rcx, [rsp + 8]
+      `or` rax, rcx
+      # VPCLMULQDQ XMM: legacy vs VEX, imm 0x00.
+      movdqu xmm0, [pp + 32]
+      movdqu xmm1, [pp + 48]
+      pclmulqdq xmm0, xmm1, 0x00
+      vmovdqu xmm4, [pp + 32]
+      vmovdqu xmm5, [pp + 48]
+      vpclmulqdq xmm6, xmm4, xmm5, 0x00
+      pxor xmm0, xmm6
+      movdqu [rsp], xmm0
+      mov rcx, [rsp]
+      `or` rcx, [rsp + 8]
+      `or` rax, rcx
+      # VPCLMULQDQ YMM: each lane must match its XMM oracle.
+      vmovdqu ymm0, [pp + 128]
+      vmovdqu ymm1, [pp + 160]
+      vpclmulqdq ymm2, ymm0, ymm1, 0x00
+      vmovdqu [rsp + 16], ymm2
+      vmovdqu xmm0, [pp + 128]
+      vmovdqu xmm1, [pp + 160]
+      vpclmulqdq xmm4, xmm0, xmm1, 0x00
+      movdqu xmm5, [rsp + 16]
+      pxor xmm4, xmm5
+      vmovdqu xmm0, [pp + 144]
+      vmovdqu xmm1, [pp + 176]
+      vpclmulqdq xmm6, xmm0, xmm1, 0x00
+      movdqu xmm5, [rsp + 32]
+      pxor xmm6, xmm5
+      por xmm4, xmm6
+      movdqu [rsp], xmm4
+      mov rcx, [rsp]
+      `or` rcx, [rsp + 8]
+      `or` rax, rcx
+      vzeroupper()
+      test rax, rax
+      setz al
+      movzx eax, al
+      add rsp, 48
+      ret()
+    var buf = a.finalize()
+    type Fn = proc(p: pointer): int32 {.cdecl.}
+    let r = cast[Fn](buf.ptrAt(AssemblyOffset(0)))(addr input)
+    buf.destroy()
+    r != 0
+
+  when defined(posix):
+    proc vaesBulkProbeIsolated(): bool =
+      ## Run `vaesBulkProbe` in a child; a SIGILL/SIGSEGV there means
+      ## the VEX bulk path is unusable here. The child reports one byte.
+      var fds: array[2, cint]
+      if pipe(fds) != 0:
+        return false
+      let pid = fork()
+      if pid < 0:
+        discard close(fds[0])
+        discard close(fds[1])
+        return false
+      if pid == 0:
+        discard close(fds[0])
+        discard signal(SIGILL, SIG_DFL)
+        discard signal(SIGSEGV, SIG_DFL)
+        let ok = vaesBulkProbe()
+        var b = if ok: '1' else: '0'
+        discard write(fds[1], addr b, 1)
+        posixExit(0)
+      discard close(fds[1])
+      var b = '0'
+      let n = read(fds[0], addr b, 1)
+      discard close(fds[0])
+      var status: cint
+      discard waitpid(pid, status, 0)
+      n == 1 and b == '1'
+
+  elif defined(windows):
+    proc vaesBulkProbeIsolated(): bool =
+      let h = addVeh(1, cast[pointer](probeHandler))
+      if h == nil:
+        return false
+      gProbeArmed = true
+      if cSetjmp(gProbeEnv) == 0:
+        result = vaesBulkProbe()
+      else:
+        result = false
+      gProbeArmed = false
+      discard removeVeh(h)
+
+  proc detectVaesBulk(): bool =
+    if getEnv("NIMCYPHER_NO_VAES") == "1":
+      return false
+    if not vaesBulkCpuidOk():
+      return false
+    when defined(posix) or defined(windows):
+      if not vaesBulkProbeIsolated():
+        echo "nimcypher: CPUID advertises VAES/VPCLMULQDQ but it faults " &
+          "on this host (broken VM CPUID passthrough?); using the " &
+          "legacy AES-NI path"
+        return false
+      true
+    else:
+      true # no fault isolation available: trust CPUID (documented)
+
+  proc cpuHasVaesBulk*(): bool =
+    ## VAES + VPCLMULQDQ bulk path usable: CPUID says yes, a functional
+    ## probe (in a child process where fork is available) confirms it,
+    ## the operator did not set NIMCYPHER_NO_VAES=1, and the CPU runs
+    ## 256-bit VEX full-rate (or NIMCYPHER_FORCE_VAES=1 bypassed the
+    ## throughput rule for measurement).
+    if gVaesBulkState.load(moAcquire) >= 0:
+      return gVaesBulkState.load(moRelaxed) == 1
+    var ok = false
+    try:
+      acquire(gCpuLock)
+      try:
+        if gVaesBulkState.load(moRelaxed) < 0:
+          ok = detectVaesBulk()
+          gVaesBulkState.store(if ok: 1 else: 0, moRelease)
+        else:
+          ok = gVaesBulkState.load(moRelaxed) == 1
+      finally:
+        release(gCpuLock)
+    except CatchableError:
+      ok = false
+    ok
+
+  # Eager probe (same single-threaded fork-safe window as SHA-NI).
+  gVaesBulkState.store(if detectVaesBulk(): 1 else: 0, moRelease)
 
 elif defined(arm64):
   var gArmCryptoState: Atomic[int] # -1 unknown, 0 no, 1 yes

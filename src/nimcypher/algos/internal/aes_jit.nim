@@ -156,6 +156,100 @@ when defined(amd64):
           arch x64
           aesenc Rx(s), xmm8
 
+  const aesJitBatchYmm* = 16 ## blocks per YMM batch (8 ymm states)
+
+  proc emitAesCtrHead16Ymm*(a: var Assembler) =
+    ## Build 16 GCM counter blocks at [rsp .. rsp+255] from the base
+    ## block at [ctrp] (low dword big-endian at [ctrp+12]), advance
+    ## that dword by 16 (mod 2^32). Caller must have reserved 256
+    ## stack bytes and declare the `ctrp` alias. Clobbers
+    ## rax/r10/r11/xmm9 (same contract as the 8-block head).
+    dynasm a:
+      arch x64
+      alias ctrp, rcx, r9
+      movdqu xmm9, [ctrp]
+    for i in 0 ..< aesJitBatchYmm:
+      let d = i * 16
+      dynasm a:
+        arch x64
+        movdqu [rsp + d], xmm9
+    dynasm a:
+      arch x64
+      alias ctrp, rcx, r9
+      movzx r10d, byte [ctrp + 12]
+      `shl` r10d, 8
+      movzx eax, byte [ctrp + 13]
+      `or` r10d, eax
+      `shl` r10d, 8
+      movzx eax, byte [ctrp + 14]
+      `or` r10d, eax
+      `shl` r10d, 8
+      movzx eax, byte [ctrp + 15]
+      `or` r10d, eax
+    for i in 0 ..< aesJitBatchYmm:
+      let d = i * 16
+      let o12 = d + 12
+      let o13 = d + 13
+      let o14 = d + 14
+      let o15 = d + 15
+      dynasm a:
+        arch x64
+        mov r11d, r10d
+      if i > 0:
+        dynasm a:
+          arch x64
+          add r11d, i
+      dynasm a:
+        arch x64
+        mov eax, r11d
+        mov [rsp + o15], al
+        `shr` eax, 8
+        mov [rsp + o14], al
+        `shr` eax, 8
+        mov [rsp + o13], al
+        `shr` eax, 8
+        mov [rsp + o12], al
+    dynasm a:
+      arch x64
+      alias ctrp, rcx, r9
+      add r10d, 16
+      mov eax, r10d
+      mov [ctrp + 15], al
+      `shr` eax, 8
+      mov [ctrp + 14], al
+      `shr` eax, 8
+      mov [ctrp + 13], al
+      `shr` eax, 8
+      mov [ctrp + 12], al
+
+  proc emitAesEncRoundsYmm*(a: var Assembler, R: int) =
+    ## AES-ENC key0 xor + middle rounds over the 16 states in ymm0..7
+    ## (no final round; caller emits vaesenclast + store). The 16-byte
+    ## round key is broadcast to both lanes via vperm2i128 immediates
+    ## of 0x00. Caller declares the `nrkp` alias. Clobbers ymm8.
+    dynasm a:
+      arch x64
+      alias nrkp, rdi, rcx
+      vmovdqu xmm8, [nrkp]
+      vperm2i128 ymm8, ymm8, ymm8, 0x00
+    for i in 0 ..< aesJitBatch:
+      let s = i
+      dynasm a:
+        arch x64
+        vpxor Ry(s), Ry(s), ymm8
+    for r in 1 ..< R:
+      let d = r * 16
+      dynasm a:
+        arch x64
+        alias nrkp, rdi, rcx
+        vmovdqu xmm8, [nrkp + d]
+        vperm2i128 ymm8, ymm8, ymm8, 0x00
+      for i in 0 ..< aesJitBatch:
+        let s = i
+        dynasm a:
+          arch x64
+          vaesenc Ry(s), Ry(s), ymm8
+
   proc assembleCtrCryptBatch8(R: int): ExecutableBuffer =
     ## CTR-crypt exactly 8 blocks for GCM: build counters base..base+7
     ## (GCM inc32 order, low dword big-endian at [ctrp+12]) on a stack

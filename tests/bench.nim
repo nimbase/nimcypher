@@ -31,6 +31,8 @@ import nimcypher/algos/x25519
 import nimcypher/algos/eddsa
 import nimcypher/algos/ed25519
 import nimcypher/algos/elligator
+import nimcypher/algos/rsa as rsaAlgo
+from bench_rsa import fixedKey1024, fixedKey2048
 
 import monocypher_ffi
 
@@ -522,6 +524,80 @@ proc benchAesGcm() =
         discard gcmUnlock(key, nonce, c, t)
         sink = sink xor c[0],
       ncProc)
+    # Phase-0 methodology split: seal vs open separately, so a fused
+    # kernel covering only one direction cannot hide behind lock+unlock.
+    # Precompute valid ct/tag pairs outside the timed closures.
+    let (ctSc, tagSc) = gcmLockScalar(key, nonce, msg)
+    let (ctAc, tagAc) = gcmLock(key, nonce, msg)
+    bench("aes-gcm seal " & $size & "B", iters,
+      nil,
+      proc() =
+        let (c, t) = gcmLockScalar(key, nonce, msg)
+        sink = sink xor c[0] xor t[0],
+      proc() =
+        let (c, t) = gcmLock(key, nonce, msg)
+        sink = sink xor c[0] xor t[0])
+    bench("aes-gcm open " & $size & "B", iters,
+      nil,
+      proc() =
+        discard gcmUnlockScalar(key, nonce, ctSc, tagSc)
+        sink = sink xor ctSc[0],
+      proc() =
+        discard gcmUnlock(key, nonce, ctAc, tagAc)
+        sink = sink xor ctAc[0])
+    # Session-reuse row: key schedule + H^1..H^8 hoisted (cached
+    # GcmSession, same mechanism the TLS record layer uses). Isolates
+    # per-record cost from per-key setup;
+    let sess = initGcmSession(key)
+    bench("aes-gcm session lock+unlock " & $size & "B", iters,
+      nil,
+      proc() =
+        (ctS, tagS) = gcmLockScalar(key, nonce, msg)
+        discard gcmUnlockScalar(key, nonce, ctS, tagS)
+        sink = sink xor ctS[0],
+      proc() =
+        let (c, t) = gcmLockWithSession(sess, nonce, msg)
+        discard gcmUnlockWithSession(sess, nonce, c, t)
+        sink = sink xor c[0])
+
+proc benchRsa() =
+  # RSA has no C Monocypher counterpart (nil C column). The public API auto-dispatches (MULX-64 limbs under
+  # nimsimd), so these rows reflect the accelerated path when built
+  # with the feature flags. Fixed keys from bench_rsa: keygen is far
+  # too slow to run inside the benchmark.
+  let msg = makeMsg(32)
+  for (name, kp) in [("1024", fixedKey1024()), ("2048", fixedKey2048())]:
+    var key = kp
+    let pub = rsaAlgo.publicKey(key)
+    let privIters = if name == "1024": 10 else: 3
+    let pubIters = if name == "1024": 200 else: 100
+    var sig = rsaAlgo.pkcs1v15Sign(key, rsaAlgo.rhSha256, msg)
+    bench("rsa-" & name & " pkcs1v15 sign", privIters, nil,
+      proc() =
+        let s = rsaAlgo.pkcs1v15Sign(key, rsaAlgo.rhSha256, msg)
+        sink = sink xor s[0])
+    bench("rsa-" & name & " pkcs1v15 verify", pubIters, nil,
+      proc() =
+        let ok = rsaAlgo.pkcs1v15Verify(pub, rsaAlgo.rhSha256, msg, sig)
+        sink = sink xor byte(ord(ok)))
+    bench("rsa-" & name & " pss sign", privIters, nil,
+      proc() =
+        let s = rsaAlgo.pssSign(key, rsaAlgo.rhSha256, msg)
+        sink = sink xor s[0])
+    var psig = rsaAlgo.pssSign(key, rsaAlgo.rhSha256, msg)
+    bench("rsa-" & name & " pss verify", pubIters, nil,
+      proc() =
+        let ok = rsaAlgo.pssVerify(pub, rsaAlgo.rhSha256, msg, psig)
+        sink = sink xor byte(ord(ok)))
+    var ct = rsaAlgo.oaepEncrypt(pub, rsaAlgo.rhSha256, msg)
+    bench("rsa-" & name & " oaep encrypt", pubIters, nil,
+      proc() =
+        let c = rsaAlgo.oaepEncrypt(pub, rsaAlgo.rhSha256, msg)
+        sink = sink xor c[0])
+    bench("rsa-" & name & " oaep decrypt", privIters, nil,
+      proc() =
+        let m = rsaAlgo.oaepDecrypt(key, rsaAlgo.rhSha256, ct)
+        sink = sink xor m[0])
 
 when isMainModule:
   echo "Benchmark: pure-Nim NimCypher vs C Monocypher vs nimcrypto"
@@ -546,4 +622,5 @@ when isMainModule:
   benchArgon2()
   benchAesCtr()
   benchAesGcm()
+  benchRsa()
   echo "checksum (prevents dead-code elimination): ", sink

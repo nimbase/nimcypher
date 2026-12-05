@@ -42,6 +42,11 @@ const gcmGhashPowSlots = 16
   ## their Karatsuba folds. Kept local so non-JIT builds compile without
   ## importing `ghash_jit`; the JIT build asserts the two agree.
 
+when defined(features.nimcypher.nimdynasm) and defined(amd64):
+  const gcmGhashPowSlotsYmm* = 32
+    ## YMM aggregated-kernel table: 16 byte-swapped H^1..H^16 then
+    ## their folds (see `buildGhashPowers16`).
+
 # ---------------------------------------------------------------------------
 # Constant-time GHASH (BearSSL ghash_ctmul64).
 #
@@ -168,9 +173,12 @@ type
     hBlock: array[16, byte] # GHASH key block H = E_K(0^128)
     # Contiguous fused-kernel block {ctr, acc, pow}: the JIT crypt
     # kernel takes one pointer to ctr and advances/folds in place.
+    # The YMM kernels read a second table at blk+288 (powY below).
     ctr: array[16, byte]    # GCTR counter block (starts at inc32(J0))
     acc*: array[16, byte]   # GHASH accumulator (big-endian block)
     hPow: array[gcmGhashPowSlots, array[16, byte]] # bswapped H^i + folds
+    when defined(features.nimcypher.nimdynasm) and defined(amd64):
+      hPowY: array[gcmGhashPowSlotsYmm, array[16, byte]] # YMM table
     j0: array[16, byte]     # pre-counter block (tag mask source)
     kbuf: array[16, byte]   # partially consumed keystream block
     kused: int
@@ -203,6 +211,13 @@ proc foldBlocks(ctx: var GcmContext, p: BytePtr, nb: int) =
   ## when forced scalar / exec memory is unavailable).
   var pp = p
   var left = nb
+  when defined(features.nimcypher.nimdynasm) and defined(amd64):
+    if not ctx.forceScalar and left >= 16:
+      if ghashAgg16YmmJitAvailable():
+        while left >= 16:
+          ghashAgg16YmmJit(ctx.acc, cast[BytePtr](addr ctx.hPowY[0]), pp)
+          pp = pp + 256
+          left -= 16
   when defined(features.nimcypher.nimdynasm) and
       (defined(amd64) or defined(arm64)):
     if not ctx.forceScalar and left >= 8:
@@ -304,9 +319,30 @@ when defined(features.nimcypher.nimdynasm) and
     ## 32 blocks (wide) then per 8 blocks (narrow) does counter-gen +
     ## AES + xor + GHASH. A sub-octet tail uses the buffered path.
     ## Clean state only (caller guarantees `bufLen == 0`, `kused == 16`).
+    ## On VAES hardware the YMM kernels run first (64 wide, 16 narrow);
+    ## the XMM path below consumes any 8..63-block remainder.
     var dp = dst
     var sp = src
     var left = nbBlocks
+    when defined(amd64):
+      if gcmCrypt16YmmJitAvailable():
+        if left >= gcmWideStagesYmm * aesJitBatchYmm:
+          let fy = gcmCrypt64YmmFn(ctx.aes.rounds, false)
+          let nrk = addr ctx.aes.nrk[0]
+          let blk = cast[BytePtr](addr ctx.ctr[0])
+          while left >= gcmWideStagesYmm * aesJitBatchYmm:
+            fy(nrk, cast[pointer](sp), cast[pointer](dp), cast[pointer](blk))
+            dp = dp + 1024
+            sp = sp + 1024
+            left -= gcmWideStagesYmm * aesJitBatchYmm
+            ctx.ctLen += uint64(gcmWideStagesYmm * aesJitBatchYmm * 16)
+        while left >= aesJitBatchYmm:
+          gcmCrypt16YmmJit(ctx.aes.rounds, addr ctx.aes.nrk[0], dp, sp,
+                           cast[BytePtr](addr ctx.ctr[0]))
+          dp = dp + 256
+          sp = sp + 256
+          left -= aesJitBatchYmm
+          ctx.ctLen += 256
     if left >= gcmWideStages * aesJitBatch:
       # Resolve the kernel once; the per-chunk dispatch cost dominated
       # the remaining record overhead (32 calls per 16 KiB).
@@ -333,9 +369,29 @@ when defined(features.nimcypher.nimdynasm) and
                                nbBlocks: int) =
     ## Whole-block fused decrypt (same kernels; CTR mode decrypts with
     ## the same keystream). Sub-octet tail uses the buffered path.
+    ## YMM kernels run first where available, as in the encrypt path.
     var dp = dst
     var sp = src
     var left = nbBlocks
+    when defined(amd64):
+      if gcmCrypt16YmmJitAvailable():
+        if left >= gcmWideStagesYmm * aesJitBatchYmm:
+          let fy = gcmCrypt64YmmFn(ctx.aes.rounds, true)
+          let nrk = addr ctx.aes.nrk[0]
+          let blk = cast[BytePtr](addr ctx.ctr[0])
+          while left >= gcmWideStagesYmm * aesJitBatchYmm:
+            fy(nrk, cast[pointer](dp), cast[pointer](sp), cast[pointer](blk))
+            dp = dp + 1024
+            sp = sp + 1024
+            left -= gcmWideStagesYmm * aesJitBatchYmm
+            ctx.ctLen += uint64(gcmWideStagesYmm * aesJitBatchYmm * 16)
+        while left >= aesJitBatchYmm:
+          gcmCrypt16YmmJit(ctx.aes.rounds, addr ctx.aes.nrk[0], dp, sp,
+                           cast[BytePtr](addr ctx.ctr[0]), decrypt = true)
+          dp = dp + 256
+          sp = sp + 256
+          left -= aesJitBatchYmm
+          ctx.ctLen += 256
     if left >= gcmWideStages * aesJitBatch:
       let f = gcmCrypt32Fn(ctx.aes.rounds, true)
       let nrk = addr ctx.aes.nrk[0]
@@ -440,6 +496,22 @@ proc initGcm*(ctx: var GcmContext, key: openArray[byte],
       wipe(z)
       buildGhashPowers(ctx.hPow, raw)
       wipe(raw)
+  when defined(features.nimcypher.nimdynasm) and defined(amd64):
+    static: doAssert gcmGhashPowSlotsYmm == ghashPowSlotsYmm
+    if not forceScalar and gcmCrypt16YmmJitAvailable():
+      # Powers P1..P16 for the YMM aggregated kernel (once per key).
+      # Gated on availability: 15 serial folds would otherwise tax
+      # every one-shot op on hosts that never use the YMM path.
+      var rawY: array[16, array[16, byte]]
+      rawY[0] = ctx.hBlock
+      var zy: array[16, byte]
+      for i in 1 ..< 16:
+        zeroMem(addr zy[0], 16)
+        ghashFold(zy, ctx.hBlock, cast[BytePtr](addr rawY[i - 1][0]))
+        rawY[i] = zy
+      wipe(zy)
+      buildGhashPowers16(ctx.hPowY, rawY)
+      wipe(rawY)
   zeroMem(addr ctx.acc[0], 16)
   ctx.bufLen = 0
   ctx.kused = 16 # force keystream generation on first update
@@ -470,6 +542,8 @@ type
     aes: AesContext
     hBlock: array[16, byte]
     hPow: array[gcmGhashPowSlots, array[16, byte]]
+    when defined(features.nimcypher.nimdynasm) and defined(amd64):
+      hPowY: array[gcmGhashPowSlotsYmm, array[16, byte]]
 
 proc initGcmSession*(key: openArray[byte]): GcmSession =
   ## Expand the AES schedule, H = E_K(0^128) and H^1..H^8 once.
@@ -491,6 +565,18 @@ proc initGcmSession*(key: openArray[byte]): GcmSession =
     wipe(z)
     buildGhashPowers(result.hPow, raw)
     wipe(raw)
+  when defined(features.nimcypher.nimdynasm) and defined(amd64):
+    if gcmCrypt16YmmJitAvailable():
+      var rawY: array[16, array[16, byte]]
+      rawY[0] = result.hBlock
+      var zy: array[16, byte]
+      for i in 1 ..< 16:
+        zeroMem(addr zy[0], 16)
+        ghashFold(zy, result.hBlock, cast[BytePtr](addr rawY[i - 1][0]))
+        rawY[i] = zy
+      wipe(zy)
+      buildGhashPowers16(result.hPowY, rawY)
+      wipe(rawY)
 
 proc initGcmWithSession*(ctx: var GcmContext, s: GcmSession,
                          iv: openArray[byte], forceScalar = false) =
@@ -501,6 +587,8 @@ proc initGcmWithSession*(ctx: var GcmContext, s: GcmSession,
   ctx.aes = s.aes
   ctx.hBlock = s.hBlock
   ctx.hPow = s.hPow
+  when defined(features.nimcypher.nimdynasm) and defined(amd64):
+    ctx.hPowY = s.hPowY
   zeroMem(addr ctx.acc[0], 16)
   ctx.bufLen = 0
   ctx.kused = 16
