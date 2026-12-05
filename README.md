@@ -380,38 +380,53 @@ where available via SHA-NI/AVX/AES-NI); `Nc/*` are `nimcrypto / NimCypher`,
 Results vary a few percent run to run (x86_64 laptop, 2026-12-02,
 Nim 2.4.0, `-d:danger --opt:speed --mm:arc`):
 
+Results vary a few percent run to run (x86_64 laptop, 2026-12-05,
+Nim 2.4.0, `-d:danger --opt:speed --mm:arc`):
+
 ```
-operation                    iters  Monocypher  NimCypher    +SIMD     +JIT  nimcrypto  M/Nim  M/SIMD  M/JIT  Nc/Nim  Nc/SIMD  Nc/JIT
-blake2b 64B                  100000    0.0148s   0.0168s     -    -   0.0396s 0.88x      -     -  2.35x       -      -
-blake2b 1024B                 20000    0.0192s   0.0232s     -    -   0.0580s 0.83x      -     -  2.50x       -      -
-blake2b 65536B                 2000    0.1166s   0.1441s     -    -   0.3615s 0.81x      -     -  2.51x       -      -
-blake2b 4x 1024B               5000    0.0209s   0.0249s  0.0154s  0.0197s         - 0.84x  1.36x 1.06x      -       -      -
-blake2b 4x 65536B               200    0.0474s   0.0580s  0.0311s  0.0421s         - 0.82x  1.52x 1.11x      -       -      -
-sha256 64B                    50000          -   0.0225s     -    -   0.0041s     -      -     -  0.18x       -      -
-sha256 1024B                  20000          -   0.0734s     -    -   0.0110s     -      -     -  0.15x       -      -
-sha256 65536B                  1000          -   0.2178s     -    -   0.0314s     -      -     -  0.14x       -      -
-sha512 64B                    50000    0.0150s   0.0137s     -    -   0.0116s 1.10x      -     -  0.84x       -      -
-sha512 1024B                  20000    0.0495s   0.0496s     -    -   0.0372s 1.00x      -     -  0.75x       -      -
-sha512 65536B                  1000    0.1374s   0.1426s     -    -   0.0996s 0.96x      -     -  0.70x       -      -
-chacha20 64B                  50000    0.0057s   0.0064s  0.0067s  0.0087s         - 0.88x  0.84x 0.66x      -       -      -
-chacha20 1024B                20000    0.0304s   0.0363s  0.0285s  0.0111s         - 0.84x  1.07x 2.74x      -       -      -
-chacha20 65536B                1000    0.0956s   0.1137s  0.0904s  0.0334s         - 0.84x  1.06x 2.86x      -       -      -
-poly1305 1024B                50000    0.0258s   0.0267s     -    -         - 0.96x      -     -      -       -      -
-poly1305 65536B                2000    0.0648s   0.0663s     -    -         - 0.98x      -     -      -       -      -
-aead lock+unlock 1024B        10000    0.0458s   0.0530s  0.0435s  0.0277s         - 0.86x  1.05x 1.65x      -       -      -
-aead lock+unlock 65536B         500    0.1273s   0.1475s  0.1217s  0.0660s         - 0.86x  1.05x 1.94x      -       -      -
-x25519                         2000    0.1551s   0.1525s     -    -         - 1.02x      -     -      -       -      -
-eddsa sign 1KB                 1000    0.0412s   0.0399s     -    -         - 1.03x      -     -      -       -      -
-eddsa check 1KB                1000    0.1154s   0.1134s     -    -         - 1.02x      -     -      -       -      -
-ed25519 sign 1KB               1000    0.0436s   0.0422s     -    -         - 1.03x      -     -      -       -      -
-ed25519 check 1KB              1000    0.1172s   0.1150s     -    -         - 1.02x      -     -      -       -      -
-elligator map                  3000    0.0219s   0.0200s     -    -         - 1.09x      -     -      -       -      -
-elligator rev                  3000    0.0213s   0.0193s     -    -         - 1.10x      -     -      -       -      -
-argon2i 8blk 1pass               20    0.0003s   0.0004s     -    -         - 0.79x      -     -      -       -      -
-aes-ctr 1024B                 20000          -   0.1566s  0.0141s  0.0123s   0.5014s     -      -     -  3.20x  35.48x 40.23x
-aes-ctr 65536B                 1000          -   0.4990s  0.0454s  0.0390s   1.5524s     -      -     -  3.11x  34.16x 39.81x
-aes-gcm lock+unlock 1024B      5000          -   0.0425s  0.0183s  0.0121s   0.2806s     -      -     -  6.60x  15.32x 23.05x
-aes-gcm lock+unlock 65536B      300          -   0.1367s  0.0446s  0.0150s   1.0312s     -      -     -  7.54x  23.10x 69.04x
+operation                            iters Monocypher  NimCypher      +SIMD       +JIT  nimcrypto  M/Nim  M/SIMD   M/JIT  Nc/Nim Nc/SIMD  Nc/JIT
+blake2b 64B                         100000    0.0157s    0.0168s          -          -    0.0407s  0.93x       -       -   2.41x       -       -
+blake2b 1024B                        20000    0.0193s    0.0227s          -          -    0.0580s  0.85x       -       -   2.56x       -       -
+blake2b 65536B                        2000    0.1183s    0.1401s          -          -    0.3661s  0.84x       -       -   2.61x       -       -
+blake2b 4x 1024B                      5000    0.0210s    0.0248s    0.0163s    0.0196s          -  0.85x   1.29x   1.07x       -       -       -
+blake2b 4x 65536B                      200    0.0475s    0.0565s    0.0321s    0.0425s          -  0.84x   1.48x   1.12x       -       -       -
+sha256 64B                           50000          -    0.0226s          -    0.0050s    0.0041s      -       -   4.52x   0.18x       -   0.82x
+sha256 1024B                         20000          -    0.0721s          -    0.0123s    0.0109s      -       -   5.86x   0.15x       -   0.89x
+sha256 65536B                         1000          -    0.2149s          -    0.0350s    0.0313s      -       -   6.14x   0.15x       -   0.89x
+sha512 64B                           50000    0.0155s    0.0131s    0.0131s          -    0.0105s  1.18x   1.18x       -   0.80x   0.80x       -
+sha512 1024B                         20000    0.0512s    0.0475s    0.0458s          -    0.0333s  1.08x   1.12x       -   0.70x   0.73x       -
+sha512 65536B                         1000    0.1428s    0.1351s    0.1287s          -    0.0915s  1.06x   1.11x       -   0.68x   0.71x       -
+chacha20 64B                         50000    0.0060s    0.0068s    0.0056s    0.0071s          -  0.87x   1.06x   0.85x       -       -       -
+chacha20 1024B                       20000    0.0305s    0.0378s    0.0277s    0.0109s          -  0.81x   1.10x   2.80x       -       -       -
+chacha20 65536B                       1000    0.0962s    0.1186s    0.0902s    0.0334s          -  0.81x   1.07x   2.88x       -       -       -
+poly1305 1024B                       50000    0.0274s    0.0272s          -          -          -  1.01x       -       -       -       -       -
+poly1305 65536B                       2000    0.0642s    0.0720s          -          -          -  0.89x       -       -       -       -       -
+aead lock+unlock 1024B               10000    0.0459s    0.0543s    0.0434s    0.0277s          -  0.84x   1.06x   1.66x       -       -       -
+aead lock+unlock 65536B                500    0.1274s    0.1510s    0.1210s    0.0656s          -  0.84x   1.05x   1.94x       -       -       -
+x25519                                2000    0.1566s    0.1523s          -          -          -  1.03x       -       -       -       -       -
+eddsa sign 1KB                        1000    0.0411s    0.0399s          -          -          -  1.03x       -       -       -       -       -
+eddsa check 1KB                       1000    0.1176s    0.1151s          -          -          -  1.02x       -       -       -       -       -
+ed25519 sign 1KB                      1000    0.0443s    0.0421s          -          -          -  1.05x       -       -       -       -       -
+ed25519 check 1KB                     1000    0.1173s    0.1178s          -          -          -  1.00x       -       -       -       -       -
+elligator map                         3000    0.0222s    0.0200s          -          -          -  1.11x       -       -       -       -       -
+elligator rev                         3000    0.0291s    0.0223s          -          -          -  1.31x       -       -       -       -       -
+argon2i 8blk 1pass                      20    0.0004s    0.0005s          -          -          -  0.81x       -       -       -       -       -
+aes-ctr 1024B                        20000          -    0.1496s    0.0138s    0.0122s    0.4938s      -  10.82x  12.26x   3.30x  35.70x  40.48x
+aes-ctr 65536B                        1000          -    0.4703s    0.0451s    0.0376s    1.5184s      -  10.42x  12.51x   3.23x  33.65x  40.38x
+aes-gcm lock+unlock 1024B             5000          -    0.0432s    0.0184s    0.0124s    0.2827s      -   2.35x   3.48x   6.55x  15.40x  22.80x
+aes-gcm lock+unlock 65536B             300          -    0.1471s    0.0449s    0.0150s    1.0321s      -   3.28x   9.81x   7.01x  22.99x  68.81x
+rsa-1024 pkcs1v15 sign                  10          -    0.0124s          -          -          -      -       -       -       -       -       -
+rsa-1024 pkcs1v15 verify               200          -    0.0308s          -          -          -      -       -       -       -       -       -
+rsa-1024 pss sign                       10          -    0.0119s          -          -          -      -       -       -       -       -       -
+rsa-1024 pss verify                    200          -    0.0309s          -          -          -      -       -       -       -       -       -
+rsa-1024 oaep encrypt                  200          -    0.0309s          -          -          -      -       -       -       -       -       -
+rsa-1024 oaep decrypt                   10          -    0.0108s          -          -          -      -       -       -       -       -       -
+rsa-2048 pkcs1v15 sign                   3          -    0.0149s          -          -          -      -       -       -       -       -       -
+rsa-2048 pkcs1v15 verify               100          -    0.0544s          -          -          -      -       -       -       -       -       -
+rsa-2048 pss sign                        3          -    0.0148s          -          -          -      -       -       -       -       -       -
+rsa-2048 pss verify                    100          -    0.0565s          -          -          -      -       -       -       -       -       -
+rsa-2048 oaep encrypt                  100          -    0.0561s          -          -          -      -       -       -       -       -       -
+rsa-2048 oaep decrypt                    3          -    0.0133s          -          -          -      -       -       -       -       -       -
 ```
 
 `+SIMD` is the legacy nimsimd build (`-d:features.nimcypher.nimsimd`),
@@ -419,45 +434,43 @@ aes-gcm lock+unlock 65536B      300          -   0.1367s  0.0446s  0.0150s   1.0
 `blake2b 4x` rows need the nimsimd flag to compile in, so their `+JIT`
 values come from a combined-flags build where dispatch prefers JIT.
 Scalar/Monocypher/nimcrypto columns are from the nimsimd run (the combined
-build agrees on them to within run variance, except SHA-256 which it
-accelerates via SHA-NI — the SHA-256 rows above are new, with scalar
-values). On Nim 2.4
+build agrees on them to within run variance). On Nim 2.4
 the harness needs `-d:nimNoLentIterators` to compile.
 
 TLS bulk throughput (`tests/bench_tls.nim`, 16 KiB records, same machine):
 
 ```
 suite                        nimcypher seal  nimcypher open  OpenSSL seal  OpenSSL open
-AES-128-GCM (scalar)             113.3 MB/s      114.4 MB/s   3017.4 MB/s   3583.6 MB/s
-AES-128-GCM (+JIT)              2621.2 MB/s     2658.4 MB/s   3017.4 MB/s   3583.6 MB/s
-AES-256-GCM (scalar)              95.1 MB/s       95.3 MB/s   2841.9 MB/s   3375.5 MB/s
-AES-256-GCM (+JIT)              2337.3 MB/s     2355.1 MB/s   2841.9 MB/s   3375.5 MB/s
-ChaCha20-Poly1305 (scalar)       481.0 MB/s      481.0 MB/s   1974.9 MB/s   2184.3 MB/s
-ChaCha20-Poly1305 (+JIT)         913.7 MB/s      985.1 MB/s   1974.9 MB/s   2184.3 MB/s
+AES-128-GCM (scalar)             111.9 MB/s      110.7 MB/s   3191.9 MB/s   3709.8 MB/s
+AES-128-GCM (+JIT)              2612.6 MB/s     2629.8 MB/s   3191.9 MB/s   3709.8 MB/s
+AES-256-GCM (scalar)              93.7 MB/s       92.9 MB/s   3019.1 MB/s   3458.7 MB/s
+AES-256-GCM (+JIT)              2322.9 MB/s     2343.4 MB/s   3019.1 MB/s   3458.7 MB/s
+ChaCha20-Poly1305 (scalar)       481.9 MB/s      471.9 MB/s   2034.5 MB/s   2202.5 MB/s
+ChaCha20-Poly1305 (+JIT)         972.8 MB/s     1001.0 MB/s   2034.5 MB/s   2202.5 MB/s
 ```
 
 Both columns are whole one-shot operations (fresh context per record). The TLS
 record layer reuses a cached `GcmSession` instead, which removes the per-record
-key schedule: measured separately, session seal hits ~2610 MB/s for AES-128-GCM
+key schedule: measured separately, session seal hits ~2613 MB/s for AES-128-GCM
 16 KiB records (≈ one-shot speed — the schedule cost is negligible at this size;
-at 1 KiB the session path roughly doubles throughput, ~1725 vs ~825 MB/s),
-i.e. ~1.15x off OpenSSL's seal. Output is byte-identical to OpenSSL in
+at 1 KiB the session path roughly doubles throughput, ~1625 vs ~826 MB/s),
+i.e. ~1.22x off OpenSSL's seal. Output is byte-identical to OpenSSL in
 both directions — `tests/topenssl_aead.nim` drives libcrypto's EVP directly and
 exchanges ciphertext and tags for AES-128/256-GCM and ChaCha20-Poly1305 across
 every kernel size class (0 B to 16 KiB + 1), with and without AAD, plus tamper
 rejection and the session path.
 
-The port matches C for SHA-512 (1.10x at 64 B, parity above) and slightly
+The port matches C for SHA-512 (1.18x at 64 B, ~1.1x above) and slightly
 beats it on X25519, EdDSA/Ed25519 and Elligator.
 On the symmetric primitives the scalar port is roughly 0.8-0.9x vs C Monocypher; with
 the JIT backend, ChaCha20 beats C by ~2.8x at 1 KiB and above (64 B messages
 stay faster on the scalar path: JIT call overhead dominates), AES-CTR gets a
-~12.5x boost from AES-NI,
-and AES-GCM reaches ~3.5x over the scalar path at 1 KiB and ~9.1x at 64 KiB
-one-shot lock+unlock (241 vs 846 MB/s and 288 vs 2621 MB/s counting both directions).
+~12.3x boost from AES-NI,
+and AES-GCM reaches ~3.5x over the scalar path at 1 KiB and ~9.8x at 64 KiB
+one-shot lock+unlock (237 vs 826 MB/s and 267 vs 2621 MB/s counting both directions).
 Compared to `nimcrypto` (same machine,
-same compiler flags), NimCypher is **2.3-2.6x faster on BLAKE2b**, **~0.7-0.85x on SHA-512**
-(`nimcrypto` benefits from SHA-NI), and **~3.2x (scalar) / ~40x (JIT) faster on AES-CTR**
+same compiler flags), NimCypher is **2.4-2.6x faster on BLAKE2b**, **~0.7-0.8x on SHA-512**
+(`nimcrypto` benefits from AVX), and **~3.3x (scalar) / ~40x (JIT) faster on AES-CTR**
 and **~7x / ~23-69x on AES-GCM** (1 KiB / 64 KiB).
 
 The AES scalars are constant-time bitsliced implementations verified against the NIST test vectors;
@@ -465,8 +478,7 @@ with AES-NI enabled, AES-GCM performance matches or beats the C Monocypher AES-N
 
 The `blake2b 4x` rows hash four messages at once with `blake2bParallel` (the C and
 scalar-Nim columns run four one-shot hashes for the same work); the SIMD kernel brings
-batched BLAKE2b to ~1.4-1.5x C.
-
+batched BLAKE2b to ~1.3-1.5x C.
 
 ## Testing
 

@@ -14,6 +14,7 @@
 import std/monotimes
 import std/times
 import std/strformat
+import std/strutils
 import std/os
 import std/osproc
 import std/options
@@ -254,16 +255,16 @@ when isMainModule:
   let ecChain = readFile(dir / "ec.pem")
   let rsaChain = readFile(dir / "rsa.pem")
 
-  echo "# TLS benchmark: nimcypher vs OpenSSL (both at Nim level)"
+  echo "TLS benchmark: nimcypher vs OpenSSL (both at Nim level)"
   echo ""
-  echo "AMD Ryzen 5 5500, `-d:danger --opt:speed`, OpenSSL 3.6.3."
+  echo "AMD Ryzen 5 5500, -d:danger --opt:speed, OpenSSL 3.6.3."
   echo ""
 
   # ---- A. in-process loopback handshakes ----
-  echo "## A. full handshake, in-process loopback (no sockets)"
+  echo "A. full handshake, in-process loopback (no sockets)"
   echo ""
-  echo "| handshake | nimcypher hs/s | ms/hs |"
-  echo "| --- | ---: | ---: |"
+  echo "  " & alignLeft("handshake", 30) & align("nimcypher hs/s", 16) &
+    align("ms/hs", 8)
   for (name, chain, key, iters) in
       [("ECDSA P-256", ecChain, ecKey, 30), ("RSA-2048", rsaChain, rsaKey, 8)]:
     let t = timeIt(iters, proc() =
@@ -279,14 +280,15 @@ when isMainModule:
         inc i
       doAssert c.established and s.established
       sink = sink xor byte(ord(c.established)))
-    echo fmt"| {name} | {iters.float / t:.1f} | {t / iters.float * 1000:.2f} |"
+    let hsStr = fmt"{iters.float / t:.1f}"
+    let msStr = fmt"{t / iters.float * 1000:.2f}"
+    echo fmt"  {name:<30}{hsStr:>16}{msStr:>8}"
   echo ""
 
   # ---- B. handshake rate over loopback TCP ----
-  echo "## B. handshake + 1 RTT app echo over loopback TCP"
+  echo "B. handshake + 1 RTT app echo over loopback TCP"
   echo ""
-  echo "| stack | hs/s | ms/hs |"
-  echo "| --- | ---: | ---: |"
+  echo "  " & alignLeft("stack", 30) & align("hs/s", 8) & align("ms/hs", 8)
 
   block nimTlsTcp:
     var thr: Thread[void]
@@ -317,7 +319,10 @@ when isMainModule:
       sock.close()
       sink = sink xor byte(ord(c.established)))
     joinThread(thr)
-    echo fmt"| nimcypher TLS 1.3 | {TcpIters.float / t:.1f} | {t / TcpIters.float * 1000:.2f} |"
+    let hsNim = fmt"{TcpIters.float / t:.1f}"
+    let msNim = fmt"{t / TcpIters.float * 1000:.2f}"
+    let nmNim = "nimcypher TLS 1.3"
+    echo fmt"  {nmNim:<30}{hsNim:>8}{msNim:>8}"
 
   block osslTcp:
     var thr: Thread[void]
@@ -334,14 +339,18 @@ when isMainModule:
       sink = sink xor byte(back.len)
       s.close())
     joinThread(thr)
-    echo fmt"| OpenSSL TLS 1.3 (net ssl) | {TcpIters.float / t:.1f} | {t / TcpIters.float * 1000:.2f} |"
+    let hsOssl = fmt"{TcpIters.float / t:.1f}"
+    let msOssl = fmt"{t / TcpIters.float * 1000:.2f}"
+    let nmOssl = "OpenSSL TLS 1.3 (net ssl)"
+    echo fmt"  {nmOssl:<30}{hsOssl:>8}{msOssl:>8}"
   echo ""
 
   # ---- C. bulk record throughput, 16 KiB ----
-  echo "## C. bulk record throughput, 16 KiB messages"
+  echo "C. bulk record throughput, 16 KiB messages"
   echo ""
-  echo "| suite | nimcypher seal | nimcypher open | OpenSSL seal | OpenSSL open |"
-  echo "| --- | ---: | ---: | ---: | ---: |"
+  echo "  " & alignLeft("suite", 28) & align("nimcypher seal", 16) &
+    align("nimcypher open", 16) & align("OpenSSL seal", 14) &
+    align("OpenSSL open", 14)
   var big = newSeq[byte](16384)
   for i in 0 ..< big.len: big[i] = byte(i and 0xFF)
   let ciphers = [("AES-128-GCM", TlsAes128GcmSha256, EVP_aes_128_gcm(), 16),
@@ -372,28 +381,34 @@ when isMainModule:
       let pt = osslOpen(evp, k, n, osslCt, osslTag, ad)
       sink = sink xor pt[0])
     let bytes = iters * big.len
-    echo fmt"| {name} | {mbPerSec(tSeal, bytes)} | {mbPerSec(tOpen, bytes)} | " &
-      fmt"{mbPerSec(tOsslSeal, bytes)} | {mbPerSec(tOsslOpen, bytes)} |"
+    let sSeal = mbPerSec(tSeal, bytes)
+    let sOpen = mbPerSec(tOpen, bytes)
+    let sOsslSeal = mbPerSec(tOsslSeal, bytes)
+    let sOsslOpen = mbPerSec(tOsslOpen, bytes)
+    echo fmt"  {name:<28}{sSeal:>16}{sOpen:>16}{sOsslSeal:>14}{sOsslOpen:>14}"
   echo ""
 
   # ---- D. nimcypher component ops ----
-  echo "## D. nimcypher handshake component ops"
+  echo "D. nimcypher handshake component ops"
   echo ""
-  echo "| op | ms/op | rate |"
-  echo "| --- | ---: | ---: |"
+  echo "  " & alignLeft("op", 30) & align("ms/op (rate)", 28)
   block:
     var sk = randomBytes[32]()
     let pk = x25519Algo.x25519PublicKey(sk)
     let t = timeIt(200, proc() =
       let z = x25519Algo.x25519(sk, pk)
       sink = sink xor z[0])
-    echo fmt"| ECDHE X25519 | {msPerOp(t, 200)} |"
+    let s = msPerOp(t, 200)
+    let nm = "ECDHE X25519"
+    echo fmt"  {nm:<30}{s:>28}"
   block:
     let (priv, pub) = ecdsaAlgo.generateKeyPair(ecdsaAlgo.P256)
     let t = timeIt(50, proc() =
       let z = ecdsaAlgo.ecdh(priv, pub)
       sink = sink xor z[0])
-    echo fmt"| ECDH P-256 | {msPerOp(t, 50)} |"
+    let s = msPerOp(t, 50)
+    let nm = "ECDH P-256"
+    echo fmt"  {nm:<30}{s:>28}"
   block:
     let (priv, pub) = ecdsaAlgo.generateKeyPair(ecdsaAlgo.P256)
     let msg = toBytes("bench")
@@ -404,8 +419,12 @@ when isMainModule:
     let tV = timeIt(20, proc() =
       let ok = ecdsaAlgo.verify(pub, msg, sig)
       sink = sink xor byte(ord(ok)))
-    echo fmt"| ECDSA P-256 sign | {msPerOp(tS, 20)} |"
-    echo fmt"| ECDSA P-256 verify | {msPerOp(tV, 20)} |"
+    let ss = msPerOp(tS, 20)
+    let sv = msPerOp(tV, 20)
+    let nmS = "ECDSA P-256 sign"
+    let nmV = "ECDSA P-256 verify"
+    echo fmt"  {nmS:<30}{ss:>28}"
+    echo fmt"  {nmV:<30}{sv:>28}"
   block:
     let msg = toBytes("bench")
     let sig = rsaAlgo.pssSign(rsaKey.rsa, rsaAlgo.rhSha256, msg)
@@ -416,8 +435,12 @@ when isMainModule:
       let ok = rsaAlgo.pssVerify(rsaAlgo.publicKey(rsaKey.rsa),
                                  rsaAlgo.rhSha256, msg, sig)
       sink = sink xor byte(ord(ok)))
-    echo fmt"| RSA-2048 PSS sign | {msPerOp(tS, 3)} |"
-    echo fmt"| RSA-2048 PSS verify | {msPerOp(tV, 30)} |"
+    let ss = msPerOp(tS, 3)
+    let sv = msPerOp(tV, 30)
+    let nmS = "RSA-2048 PSS sign"
+    let nmV = "RSA-2048 PSS verify"
+    echo fmt"  {nmS:<30}{ss:>28}"
+    echo fmt"  {nmV:<30}{sv:>28}"
   block:
     let h = thSha256
     let es = earlySecretNoPsk(h)
@@ -426,12 +449,16 @@ when isMainModule:
     let t = timeIt(200, proc() =
       let (a, b) = handshakeTrafficSecrets(h, hs, th)
       sink = sink xor a[0] xor b[0])
-    echo fmt"| key schedule hs secrets | {msPerOp(t, 200)} |"
+    let s = msPerOp(t, 200)
+    let nm = "key schedule hs secrets"
+    echo fmt"  {nm:<30}{s:>28}"
   block:
     let leaf = pemBlocks(readFile(dir / "ec.pem"))[0]
     let t = timeIt(20, proc() =
       let ok = verifyChain(leaf, @[], store, "localhost")
       sink = sink xor byte(ord(ok)))
-    echo fmt"| chain verify (leaf+root) | {msPerOp(t, 20)} |"
+    let s = msPerOp(t, 20)
+    let nm = "chain verify (leaf+root)"
+    echo fmt"  {nm:<30}{s:>28}"
   echo ""
   echo fmt"checksum: {sink}"
