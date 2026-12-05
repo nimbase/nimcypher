@@ -28,11 +28,11 @@ proc lockAuth(authKey: array[32, byte], ad, cipherText: openArray[byte]):
   update(polyCtx, ad)
   let adGap = gap(ad.len, 16)
   if adGap > 0:
-    update(polyCtx, newSeq[byte](adGap))
+    update(polyCtx, zeroBuf.toOpenArray(0, adGap - 1))
   update(polyCtx, cipherText)
   let ctGap = gap(cipherText.len, 16)
   if ctGap > 0:
-    update(polyCtx, newSeq[byte](ctGap))
+    update(polyCtx, zeroBuf.toOpenArray(0, ctGap - 1))
   update(polyCtx, sizes)
   result = final(polyCtx)
 

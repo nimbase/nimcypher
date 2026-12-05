@@ -15,6 +15,7 @@
 import std/monotimes
 import std/times
 import std/strformat
+import std/strutils
 import std/options
 
 import nimcypher/algos/common
@@ -121,9 +122,16 @@ proc aeadUnlockScalar(key: array[32, byte], nonce: array[24, byte],
 
 proc bench(label: string, iterations: int, c, n: proc() {.closure.},
            ns: proc() {.closure.} = nil,
+           nj: proc() {.closure.} = nil,
            nc: proc() {.closure.} = nil) =
   # `c` may be nil for primitives the C Monocypher library does not have.
-  # `nc` is the nimcrypto baseline (requires nimcrypto installed).
+  # `n` is the scalar reference (always scalar-only, never accelerated).
+  # `ns` is the nimsimd kernel (nil unless built with nimsimd and without
+  # nimdynasm, or an explicit SIMD entry point), `nj` the dynasm JIT kernel
+  # (nil unless built with nimdynasm). `nc` is the nimcrypto baseline.
+  # In a combined-flags build both `ns` and `nj` can be populated when
+  # explicit SIMD entry points exist; otherwise `ns` stays nil there and the
+  # README merge takes `+SIMD` from the nimsimd-only run.
   let nt = timeIt(iterations, n)
   var ct = 0.0
   var haveC = false
@@ -135,6 +143,11 @@ proc bench(label: string, iterations: int, c, n: proc() {.closure.},
   if not ns.isNil:
     st = timeIt(iterations, ns)
     haveS = true
+  var jt = 0.0
+  var haveJ = false
+  if not nj.isNil:
+    jt = timeIt(iterations, nj)
+    haveJ = true
   var nct = 0.0
   var haveNc = false
   if not nc.isNil:
@@ -142,14 +155,22 @@ proc bench(label: string, iterations: int, c, n: proc() {.closure.},
     haveNc = true
   let cs = if haveC: fmt"{ct:.4f}s" else: "-"
   let ss = if haveS: fmt"{st:.4f}s" else: "-"
+  let js = if haveJ: fmt"{jt:.4f}s" else: "-"
   let ncs = if haveNc: fmt"{nct:.4f}s" else: "-"
   let cr = if haveC: fmt"{ct / nt:.2f}x" else: "-"
   let sr = if haveC and haveS: fmt"{ct / st:.2f}x"
            elif haveS: fmt"{nt / st:.2f}x"
            else: "-"
+  let jr = if haveC and haveJ: fmt"{ct / jt:.2f}x"
+           elif haveJ: fmt"{nt / jt:.2f}x"
+           else: "-"
   let ncr = if haveNc: fmt"{nct / nt:.2f}x" else: "-"
   let ncsr = if haveNc and haveS: fmt"{nct / st:.2f}x" else: "-"
-  echo fmt"| {label} | {iterations} | {cs} | {nt:.4f}s | {ss} | {ncs} | {cr} | {sr} | {ncr} | {ncsr} |"
+  let ncjr = if haveNc and haveJ: fmt"{nct / jt:.2f}x" else: "-"
+  # ASCII plain, space-aligned, no markdown pipes. Fixed widths keep the
+  # README tables aligned when pasted into a code block.
+  let nts = fmt"{nt:.4f}s"
+  echo fmt"  {label:<34}{iterations:>8}{cs:>11}{nts:>11}{ss:>11}{js:>11}{ncs:>11}{cr:>7}{sr:>8}{jr:>8}{ncr:>8}{ncsr:>8}{ncjr:>8}"
 
 proc makeMsg(n: int): seq[byte] =
   result = newSeq[byte](n)
@@ -175,9 +196,9 @@ proc benchBlake2b() =
       proc() =
         let h = blake2b(msg)
         sink = sink xor h[0],
-      nil, ncProc)
+      nil, nil, ncProc)
 
-when defined(features.nimcypher.nimsimd):
+when defined(features.nimcypher.nimsimd) or defined(features.nimcypher.nimdynasm):
   proc benchBlake2bParallel() =
     # `blake2bParallel` hashes four messages at once; the C and scalar-Nim
     # columns run four independent one-shot hashes for the same total work.
@@ -188,19 +209,38 @@ when defined(features.nimcypher.nimsimd):
       for k in 0 ..< 4:
         msgs[k] = makeMsg(size + k)
       var hashC: array[64, uint8]
-      bench("blake2b 4x " & $size & "B", iters,
-        proc() =
-          for k in 0 ..< 4:
-            crypto_blake2b(addr hashC[0], 64, toPtr(msgs[k]),
-                           csize_t(msgs[k].len))
-          sink = sink xor hashC[0],
-        proc() =
-          for k in 0 ..< 4:
-            let h = blake2b(msgs[k])
-            sink = sink xor h[0],
-        proc() =
-          let out4 = blake2bParallel(msgs)
-          sink = sink xor out4[0][0])
+      # In a combined-flags build dispatch prefers JIT, so `ns` stays nil
+      # there (README merges `+SIMD` from the nimsimd-only run); `nj`
+      # carries the JIT time. In nimsimd-only, `ns` is SIMD.
+      when defined(features.nimcypher.nimsimd) and not defined(features.nimcypher.nimdynasm):
+        bench("blake2b 4x " & $size & "B", iters,
+          proc() =
+            for k in 0 ..< 4:
+              crypto_blake2b(addr hashC[0], 64, toPtr(msgs[k]),
+                             csize_t(msgs[k].len))
+            sink = sink xor hashC[0],
+          proc() =
+            for k in 0 ..< 4:
+              let h = blake2b(msgs[k])
+              sink = sink xor h[0],
+          proc() =
+            let out4 = blake2bParallel(msgs)
+            sink = sink xor out4[0][0])
+      elif defined(features.nimcypher.nimdynasm):
+        bench("blake2b 4x " & $size & "B", iters,
+          proc() =
+            for k in 0 ..< 4:
+              crypto_blake2b(addr hashC[0], 64, toPtr(msgs[k]),
+                             csize_t(msgs[k].len))
+            sink = sink xor hashC[0],
+          proc() =
+            for k in 0 ..< 4:
+              let h = blake2b(msgs[k])
+              sink = sink xor h[0],
+          nil,
+          proc() =
+            let out4 = blake2bParallel(msgs)
+            sink = sink xor out4[0][0])
 
 proc benchSha512() =
   for sz in [64, 1024, 65536]:
@@ -214,18 +254,45 @@ proc benchSha512() =
       proc() =
         let d = nc_hash.digest(sha2.sha512, msg)
         sink = sink xor d.data[0]
-    bench("sha512 " & $size & "B", iters,
-      proc() =
-        crypto_sha512(addr hashC[0], toPtr(msg), csize_t(msg.len))
-        sink = sink xor hashC[0],
-      proc() =
-        let h = sha512(msg)
-        sink = sink xor h[0],
-      nil, ncProc)
+    # `n` is scalar-only; `ns` is the x86 AVX/AVX2 SIMD (nimsimd+amd64),
+    # `nj` the ARM SHA512 JIT (nil on amd64: x86 has SIMD, not JIT).
+    when defined(features.nimcypher.nimsimd) and defined(amd64):
+      bench("sha512 " & $size & "B", iters,
+        proc() =
+          crypto_sha512(addr hashC[0], toPtr(msg), csize_t(msg.len))
+          sink = sink xor hashC[0],
+        proc() =
+          let h = sha512Scalar(msg)
+          sink = sink xor h[0],
+        proc() =
+          let h = sha512(msg)
+          sink = sink xor h[0],
+        nil, ncProc)
+    elif defined(features.nimcypher.nimdynasm) and not defined(amd64):
+      bench("sha512 " & $size & "B", iters,
+        proc() =
+          crypto_sha512(addr hashC[0], toPtr(msg), csize_t(msg.len))
+          sink = sink xor hashC[0],
+        proc() =
+          let h = sha512Scalar(msg)
+          sink = sink xor h[0],
+        nil,
+        proc() =
+          let h = sha512(msg)
+          sink = sink xor h[0],
+        ncProc)
+    else:
+      bench("sha512 " & $size & "B", iters,
+        proc() =
+          crypto_sha512(addr hashC[0], toPtr(msg), csize_t(msg.len))
+          sink = sink xor hashC[0],
+        proc() =
+          let h = sha512Scalar(msg)
+          sink = sink xor h[0],
+        nil, nil, ncProc)
 
 proc benchSha256() =
-  ## SHA-256: nimcypher (scalar, or SHA-NI with the nimdynasm feature)
-  ## vs nimcrypto (hardware-accelerated where available).
+  ## SHA-256: scalar-only `n`, SHA-NI JIT `nj`, nimcrypto HW baseline.
   for sz in [64, 1024, 65536]:
     let size = sz
     let iters = if size == 64: 50_000
@@ -236,12 +303,24 @@ proc benchSha256() =
       proc() =
         let d = nc_hash.digest(sha2.sha256, msg)
         sink = sink xor d.data[0]
-    bench("sha256 " & $size & "B", iters,
-      nil,
-      proc() =
-        let h = sha256Algo.sha256(msg)
-        sink = sink xor h[0],
-      nil, ncProc)
+    when defined(features.nimcypher.nimdynasm):
+      bench("sha256 " & $size & "B", iters,
+        nil,
+        proc() =
+          let h = sha256Algo.sha256Scalar(msg)
+          sink = sink xor h[0],
+        nil,
+        proc() =
+          let h = sha256Algo.sha256(msg)
+          sink = sink xor h[0],
+        ncProc)
+    else:
+      bench("sha256 " & $size & "B", iters,
+        nil,
+        proc() =
+          let h = sha256Algo.sha256Scalar(msg)
+          sink = sink xor h[0],
+        nil, nil, ncProc)
 
 proc benchChacha20() =
   for sz in [64, 1024, 65536]:
@@ -256,18 +335,45 @@ proc benchChacha20() =
     for i in 0 ..< 32: key[i] = byte(i)
     var ctC = newSeq[uint8](size)
     var ctS = newSeq[uint8](size)
-    bench("chacha20 " & $size & "B", iters,
-      proc() =
-        discard crypto_chacha20_djb(addr ctC[0], toPtr(msg), csize_t(msg.len),
-                                    addr key[0], addr nonce[0], 0)
-        sink = sink xor ctC[0],
-      proc() =
-        discard chacha20DjbScalar(cast[BytePtr](unsafeAddr ctS[0]),
-                                  cast[BytePtr](toPtr(msg)), nbytes, key, nonce, 0)
-        sink = sink xor ctS[0],
-      proc() =
-        let c = chacha20(msg, key, nonce)
-        sink = sink xor c[0])
+    # `n` is explicit scalar; `ns`/`nj` split by build flags. In combined
+    # builds dispatch prefers JIT, so `ns` stays nil there.
+    when defined(features.nimcypher.nimsimd) and not defined(features.nimcypher.nimdynasm):
+      bench("chacha20 " & $size & "B", iters,
+        proc() =
+          discard crypto_chacha20_djb(addr ctC[0], toPtr(msg), csize_t(msg.len),
+                                      addr key[0], addr nonce[0], 0)
+          sink = sink xor ctC[0],
+        proc() =
+          discard chacha20DjbScalar(cast[BytePtr](unsafeAddr ctS[0]),
+                                    cast[BytePtr](toPtr(msg)), nbytes, key, nonce, 0)
+          sink = sink xor ctS[0],
+        proc() =
+          let c = chacha20(msg, key, nonce)
+          sink = sink xor c[0])
+    elif defined(features.nimcypher.nimdynasm):
+      bench("chacha20 " & $size & "B", iters,
+        proc() =
+          discard crypto_chacha20_djb(addr ctC[0], toPtr(msg), csize_t(msg.len),
+                                      addr key[0], addr nonce[0], 0)
+          sink = sink xor ctC[0],
+        proc() =
+          discard chacha20DjbScalar(cast[BytePtr](unsafeAddr ctS[0]),
+                                    cast[BytePtr](toPtr(msg)), nbytes, key, nonce, 0)
+          sink = sink xor ctS[0],
+        nil,
+        proc() =
+          let c = chacha20(msg, key, nonce)
+          sink = sink xor c[0])
+    else:
+      bench("chacha20 " & $size & "B", iters,
+        proc() =
+          discard crypto_chacha20_djb(addr ctC[0], toPtr(msg), csize_t(msg.len),
+                                      addr key[0], addr nonce[0], 0)
+          sink = sink xor ctC[0],
+        proc() =
+          discard chacha20DjbScalar(cast[BytePtr](unsafeAddr ctS[0]),
+                                    cast[BytePtr](toPtr(msg)), nbytes, key, nonce, 0)
+          sink = sink xor ctS[0])
 
 proc benchPoly1305() =
   for sz in [1024, 65536]:
@@ -297,22 +403,54 @@ proc benchAead() =
     var ctC = newSeq[uint8](size)
     var ptC = newSeq[uint8](size)
     var macC: array[16, uint8]
-    bench("aead lock+unlock " & $size & "B", iters,
-      proc() =
-        crypto_aead_lock(addr ctC[0], addr macC[0], addr key[0], addr nonce[0],
-                         nil, 0, toPtr(msg), csize_t(msg.len))
-        discard crypto_aead_unlock(addr ptC[0], addr macC[0], addr key[0],
-                                   addr nonce[0], nil, 0,
-                                   addr ctC[0], csize_t(msg.len))
-        sink = sink xor ctC[0],
-      proc() =
-        let (c, t) = aeadLockScalar(key, nonce, msg)
-        discard aeadUnlockScalar(key, nonce, c, t)
-        sink = sink xor c[0],
-      proc() =
-        let (c, t) = aeadLock(key, nonce, msg)
-        discard aeadUnlock(key, nonce, c, t)
-        sink = sink xor c[0])
+    when defined(features.nimcypher.nimsimd) and not defined(features.nimcypher.nimdynasm):
+      bench("aead lock+unlock " & $size & "B", iters,
+        proc() =
+          crypto_aead_lock(addr ctC[0], addr macC[0], addr key[0], addr nonce[0],
+                           nil, 0, toPtr(msg), csize_t(msg.len))
+          discard crypto_aead_unlock(addr ptC[0], addr macC[0], addr key[0],
+                                     addr nonce[0], nil, 0,
+                                     addr ctC[0], csize_t(msg.len))
+          sink = sink xor ctC[0],
+        proc() =
+          let (c, t) = aeadLockScalar(key, nonce, msg)
+          discard aeadUnlockScalar(key, nonce, c, t)
+          sink = sink xor c[0],
+        proc() =
+          let (c, t) = aeadLock(key, nonce, msg)
+          discard aeadUnlock(key, nonce, c, t)
+          sink = sink xor c[0])
+    elif defined(features.nimcypher.nimdynasm) or defined(features.nimcypher.nimsimd):
+      bench("aead lock+unlock " & $size & "B", iters,
+        proc() =
+          crypto_aead_lock(addr ctC[0], addr macC[0], addr key[0], addr nonce[0],
+                           nil, 0, toPtr(msg), csize_t(msg.len))
+          discard crypto_aead_unlock(addr ptC[0], addr macC[0], addr key[0],
+                                     addr nonce[0], nil, 0,
+                                     addr ctC[0], csize_t(msg.len))
+          sink = sink xor ctC[0],
+        proc() =
+          let (c, t) = aeadLockScalar(key, nonce, msg)
+          discard aeadUnlockScalar(key, nonce, c, t)
+          sink = sink xor c[0],
+        nil,
+        proc() =
+          let (c, t) = aeadLock(key, nonce, msg)
+          discard aeadUnlock(key, nonce, c, t)
+          sink = sink xor c[0])
+    else:
+      bench("aead lock+unlock " & $size & "B", iters,
+        proc() =
+          crypto_aead_lock(addr ctC[0], addr macC[0], addr key[0], addr nonce[0],
+                           nil, 0, toPtr(msg), csize_t(msg.len))
+          discard crypto_aead_unlock(addr ptC[0], addr macC[0], addr key[0],
+                                     addr nonce[0], nil, 0,
+                                     addr ctC[0], csize_t(msg.len))
+          sink = sink xor ctC[0],
+        proc() =
+          let (c, t) = aeadLockScalar(key, nonce, msg)
+          discard aeadUnlockScalar(key, nonce, c, t)
+          sink = sink xor c[0])
 
 proc benchX25519() =
   var skA: array[32, uint8]
@@ -477,13 +615,30 @@ proc benchAesCtr() =
         cctx.encrypt(msg, outp)
         cctx.clear()
         sink = sink xor outp[0]
-    bench("aes-ctr " & $size & "B", iters,
-      nil,
-      ctrScalar,
-      proc() =
-        outS = ctrCryptOne(ctx, counter, msg)
-        sink = sink xor outS[0],
-      ncProc)
+    # scalar `n`, SIMD `ns`, JIT `nj`; combined builds carry JIT only
+    # (`ns` nil, merged from the nimsimd run).
+    when defined(features.nimcypher.nimsimd) and not defined(features.nimcypher.nimdynasm):
+      bench("aes-ctr " & $size & "B", iters,
+        nil,
+        ctrScalar,
+        proc() =
+          outS = ctrCryptOne(ctx, counter, msg)
+          sink = sink xor outS[0],
+        nil, ncProc)
+    elif defined(features.nimcypher.nimdynasm) or defined(features.nimcypher.nimsimd):
+      bench("aes-ctr " & $size & "B", iters,
+        nil,
+        ctrScalar,
+        nil,
+        proc() =
+          outS = ctrCryptOne(ctx, counter, msg)
+          sink = sink xor outS[0],
+        ncProc)
+    else:
+      bench("aes-ctr " & $size & "B", iters,
+        nil,
+        ctrScalar,
+        nil, nil, ncProc)
 
 proc benchAesGcm() =
   for sz in [1024, 65536]:
@@ -513,52 +668,125 @@ proc benchAesGcm() =
         dctx.getTag(tag2)
         dctx.clear()
         sink = sink xor ct[0]
-    bench("aes-gcm lock+unlock " & $size & "B", iters,
-      nil,
-      proc() =
-        (ctS, tagS) = gcmLockScalar(key, nonce, msg)
-        discard gcmUnlockScalar(key, nonce, ctS, tagS)
-        sink = sink xor ctS[0],
-      proc() =
-        let (c, t) = gcmLock(key, nonce, msg)
-        discard gcmUnlock(key, nonce, c, t)
-        sink = sink xor c[0],
-      ncProc)
+    when defined(features.nimcypher.nimsimd) and not defined(features.nimcypher.nimdynasm):
+      bench("aes-gcm lock+unlock " & $size & "B", iters,
+        nil,
+        proc() =
+          (ctS, tagS) = gcmLockScalar(key, nonce, msg)
+          discard gcmUnlockScalar(key, nonce, ctS, tagS)
+          sink = sink xor ctS[0],
+        proc() =
+          let (c, t) = gcmLock(key, nonce, msg)
+          discard gcmUnlock(key, nonce, c, t)
+          sink = sink xor c[0],
+        nil, ncProc)
+    elif defined(features.nimcypher.nimdynasm) or defined(features.nimcypher.nimsimd):
+      bench("aes-gcm lock+unlock " & $size & "B", iters,
+        nil,
+        proc() =
+          (ctS, tagS) = gcmLockScalar(key, nonce, msg)
+          discard gcmUnlockScalar(key, nonce, ctS, tagS)
+          sink = sink xor ctS[0],
+        nil,
+        proc() =
+          let (c, t) = gcmLock(key, nonce, msg)
+          discard gcmUnlock(key, nonce, c, t)
+          sink = sink xor c[0],
+        ncProc)
+    else:
+      bench("aes-gcm lock+unlock " & $size & "B", iters,
+        nil,
+        proc() =
+          (ctS, tagS) = gcmLockScalar(key, nonce, msg)
+          discard gcmUnlockScalar(key, nonce, ctS, tagS)
+          sink = sink xor ctS[0],
+        nil, nil, ncProc)
     # Phase-0 methodology split: seal vs open separately, so a fused
     # kernel covering only one direction cannot hide behind lock+unlock.
     # Precompute valid ct/tag pairs outside the timed closures.
     let (ctSc, tagSc) = gcmLockScalar(key, nonce, msg)
     let (ctAc, tagAc) = gcmLock(key, nonce, msg)
-    bench("aes-gcm seal " & $size & "B", iters,
-      nil,
-      proc() =
-        let (c, t) = gcmLockScalar(key, nonce, msg)
-        sink = sink xor c[0] xor t[0],
-      proc() =
-        let (c, t) = gcmLock(key, nonce, msg)
-        sink = sink xor c[0] xor t[0])
-    bench("aes-gcm open " & $size & "B", iters,
-      nil,
-      proc() =
-        discard gcmUnlockScalar(key, nonce, ctSc, tagSc)
-        sink = sink xor ctSc[0],
-      proc() =
-        discard gcmUnlock(key, nonce, ctAc, tagAc)
-        sink = sink xor ctAc[0])
+    when defined(features.nimcypher.nimsimd) and not defined(features.nimcypher.nimdynasm):
+      bench("aes-gcm seal " & $size & "B", iters,
+        nil,
+        proc() =
+          let (c, t) = gcmLockScalar(key, nonce, msg)
+          sink = sink xor c[0] xor t[0],
+        proc() =
+          let (c, t) = gcmLock(key, nonce, msg)
+          sink = sink xor c[0] xor t[0])
+      bench("aes-gcm open " & $size & "B", iters,
+        nil,
+        proc() =
+          discard gcmUnlockScalar(key, nonce, ctSc, tagSc)
+          sink = sink xor ctSc[0],
+        proc() =
+          discard gcmUnlock(key, nonce, ctAc, tagAc)
+          sink = sink xor ctAc[0])
+    elif defined(features.nimcypher.nimdynasm) or defined(features.nimcypher.nimsimd):
+      bench("aes-gcm seal " & $size & "B", iters,
+        nil,
+        proc() =
+          let (c, t) = gcmLockScalar(key, nonce, msg)
+          sink = sink xor c[0] xor t[0],
+        nil,
+        proc() =
+          let (c, t) = gcmLock(key, nonce, msg)
+          sink = sink xor c[0] xor t[0])
+      bench("aes-gcm open " & $size & "B", iters,
+        nil,
+        proc() =
+          discard gcmUnlockScalar(key, nonce, ctSc, tagSc)
+          sink = sink xor ctSc[0],
+        nil,
+        proc() =
+          discard gcmUnlock(key, nonce, ctAc, tagAc)
+          sink = sink xor ctAc[0])
+    else:
+      bench("aes-gcm seal " & $size & "B", iters,
+        nil,
+        proc() =
+          let (c, t) = gcmLockScalar(key, nonce, msg)
+          sink = sink xor c[0] xor t[0])
+      bench("aes-gcm open " & $size & "B", iters,
+        nil,
+        proc() =
+          discard gcmUnlockScalar(key, nonce, ctSc, tagSc)
+          sink = sink xor ctSc[0])
     # Session-reuse row: key schedule + H^1..H^8 hoisted (cached
     # GcmSession, same mechanism the TLS record layer uses). Isolates
     # per-record cost from per-key setup;
     let sess = initGcmSession(key)
-    bench("aes-gcm session lock+unlock " & $size & "B", iters,
-      nil,
-      proc() =
-        (ctS, tagS) = gcmLockScalar(key, nonce, msg)
-        discard gcmUnlockScalar(key, nonce, ctS, tagS)
-        sink = sink xor ctS[0],
-      proc() =
-        let (c, t) = gcmLockWithSession(sess, nonce, msg)
-        discard gcmUnlockWithSession(sess, nonce, c, t)
-        sink = sink xor c[0])
+    when defined(features.nimcypher.nimsimd) and not defined(features.nimcypher.nimdynasm):
+      bench("aes-gcm session lock+unlock " & $size & "B", iters,
+        nil,
+        proc() =
+          (ctS, tagS) = gcmLockScalar(key, nonce, msg)
+          discard gcmUnlockScalar(key, nonce, ctS, tagS)
+          sink = sink xor ctS[0],
+        proc() =
+          let (c, t) = gcmLockWithSession(sess, nonce, msg)
+          discard gcmUnlockWithSession(sess, nonce, c, t)
+          sink = sink xor c[0])
+    elif defined(features.nimcypher.nimdynasm) or defined(features.nimcypher.nimsimd):
+      bench("aes-gcm session lock+unlock " & $size & "B", iters,
+        nil,
+        proc() =
+          (ctS, tagS) = gcmLockScalar(key, nonce, msg)
+          discard gcmUnlockScalar(key, nonce, ctS, tagS)
+          sink = sink xor ctS[0],
+        nil,
+        proc() =
+          let (c, t) = gcmLockWithSession(sess, nonce, msg)
+          discard gcmUnlockWithSession(sess, nonce, c, t)
+          sink = sink xor c[0])
+    else:
+      bench("aes-gcm session lock+unlock " & $size & "B", iters,
+        nil,
+        proc() =
+          (ctS, tagS) = gcmLockScalar(key, nonce, msg)
+          discard gcmUnlockScalar(key, nonce, ctS, tagS)
+          sink = sink xor ctS[0])
 
 proc benchRsa() =
   # RSA has no C Monocypher counterpart (nil C column). The public API auto-dispatches (MULX-64 limbs under
@@ -604,12 +832,16 @@ when isMainModule:
   echo "nimcrypto column requires nimcrypto installed (nimble install nimcrypto)"
   echo "Ratio = Monocypher time / NimCypher time (< 1 means NimCypher slower, > 1 means NimCypher faster)"
   echo "NimCypher+SIMD uses the SIMD-accelerated kernels ('-' = no SIMD kernel for this primitive)"
+  echo "NimCypher+JIT uses the dynasm JIT kernels ('-' = no JIT kernel for this primitive)"
   echo "nimcrypto uses HW acceleration where available (AES-NI, SHA-NI, AVX)"
   echo ""
-  echo "| operation | iters | Monocypher | NimCypher | NimCypher+SIMD | nimcrypto | M/Nim | M/SIMD | Nc/Nim | Nc/SIMD |"
-  echo "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
+  echo "  " & alignLeft("operation", 34) & align("iters", 8) &
+    align("Monocypher", 11) & align("NimCypher", 11) & align("+SIMD", 11) &
+    align("+JIT", 11) & align("nimcrypto", 11) & align("M/Nim", 7) &
+    align("M/SIMD", 8) & align("M/JIT", 8) & align("Nc/Nim", 8) &
+    align("Nc/SIMD", 8) & align("Nc/JIT", 8)
   benchBlake2b()
-  when defined(features.nimcypher.nimsimd):
+  when defined(features.nimcypher.nimsimd) or defined(features.nimcypher.nimdynasm):
     benchBlake2bParallel()
   benchSha256()
   benchSha512()

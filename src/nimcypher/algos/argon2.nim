@@ -31,12 +31,8 @@ proc blakeUpdate32(ctx: var Blake2bContext, input: uint32) {.inline.} =
   wipe(buf)
 
 proc blakeUpdatePtr(ctx: var Blake2bContext, p: BytePtr, size: int) =
-  if size > 0:
-    var tmp = newSeq[byte](size)
-    for i in 0 ..< size:
-      tmp[i] = p[i]
-    update(ctx, tmp)
-    wipe(tmp)
+  if size > 0 and p != nil:
+    updatePtr(ctx, p, size)
 
 proc blakeUpdate32Buf(ctx: var Blake2bContext, p: BytePtr, size: uint32) =
   blakeUpdate32(ctx, size)

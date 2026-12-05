@@ -319,6 +319,154 @@ when defined(amd64):
   # Everything below is a cached read.
   gShaNiState.store(if detectShaNi(): 1 else: 0, moRelease)
 
+  # x86 SHA512 (VSHA512MSG1/MSG2/RNDS2, VEX.256.F2.0F38.CC/CD/CB).
+  # CPUID.(EAX=7,ECX=1):EAX[0] per Intel SDM, plus a fork-isolated
+  # functional vsha512msg1 probe (like SHA-NI: CPUID alone is not
+  # trusted on broken VM passthrough), with NIMCYPHER_NO_SHA_NI=1 as
+  # the deterministic fallback-test escape (same env as SHA-NI/ARM
+  # SHA512: one switch for all SHA HW). No throughput rule (unlike
+  # VAES): VEX.256 integer ALU is full-rate even where double-pumped
+  # (same uops as 2x XMM, plus VEX saves moves), so any HW is a win.
+  # Zen 3 lacks the bit entirely (very new HW: Zen 5+/Arrow Lake+),
+  # so this stays scalar/SIMD there; goldens in dynasm prove encoders.
+  var gSha512x86State: Atomic[int] # -1 unknown, 0 no, 1 yes
+  gSha512x86State.store(-1, moRelaxed)
+
+  func rotrSha64(x: uint64, n: int): uint64 {.inline.} =
+    (x shr n) or (x shl (64 - n))
+
+  func s0Sha512(x: uint64): uint64 {.inline.} =
+    rotrSha64(x, 1) xor rotrSha64(x, 8) xor (x shr 7)
+
+  proc sha512x86Probe(): bool =
+    ## Executes one `vsha512msg1` and checks dst[3] against scalar s0.
+    ## MUST run isolated: faults where CPUID advertises SHA512 but the
+    ## CPU cannot execute it. VEX.256: dst ymm, src1 ymm, src2 xmm/m128.
+    ## Layout (Intel pseudocode): W[0..3]=A[0..3], W[4]=B[0];
+    ## dst[3]=W[3]+s0(W[4]), so with A=[0,0,0,7], B=[5,0] (=W[4]=5),
+    ## dst[3]=7+s0(5). Check low lane? Actually dst is ymm (4 words):
+    ## dst[0]=W[0]+s0(W[1]), dst[1]=W[1]+s0(W[2]), dst[2]=W[2]+s0(W[3]),
+    ## dst[3]=W[3]+s0(W[4]). With A=[1,2,3,4] (W0..3), B=[5,0] (W4=5):
+    ## dst[0]=1+s0(2), dst[1]=2+s0(3), dst[2]=3+s0(4), dst[3]=4+s0(5).
+    var aa: array[4, uint64] = [1'u64, 2'u64, 3'u64, 4'u64]
+    var bb: array[2, uint64] = [5'u64, 0'u64]
+    var oo: array[4, uint64]
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      alias aptr, rdi, rcx
+      alias bptr, rsi, rdx
+      alias outptr, rdx, r8
+      vmovdqu ymm0, [aptr]
+      vmovdqu xmm1, [bptr]
+      vsha512msg1 ymm0, ymm0, xmm1
+      vmovdqu [outptr], ymm0
+      ret()
+    var buf = a.finalize()
+    type Fn = proc(a, b, o: pointer) {.cdecl.}
+    cast[Fn](buf.ptrAt(AssemblyOffset(0)))(
+      addr aa[0], addr bb[0], addr oo[0])
+    buf.destroy()
+    oo[0] == aa[0] + s0Sha512(aa[1]) and
+      oo[1] == aa[1] + s0Sha512(aa[2]) and
+      oo[2] == aa[2] + s0Sha512(aa[3]) and
+      oo[3] == aa[3] + s0Sha512(bb[0])
+
+  when defined(posix):
+    # Reuse posix fork helpers from SHA-NI above? They are already
+    # defined (posixExit, etc.). Define isolated probe here (same pattern).
+    proc sha512x86ProbeIsolated(): bool =
+      var fds: array[2, cint]
+      if pipe(fds) != 0:
+        return false
+      let pid = fork()
+      if pid < 0:
+        discard close(fds[0])
+        discard close(fds[1])
+        return false
+      if pid == 0:
+        discard close(fds[0])
+        discard signal(SIGILL, SIG_DFL)
+        discard signal(SIGSEGV, SIG_DFL)
+        let ok = sha512x86Probe()
+        var b = if ok: '1' else: '0'
+        discard write(fds[1], addr b, 1)
+        posixExit(0)
+      discard close(fds[1])
+      var b = '0'
+      let n = read(fds[0], addr b, 1)
+      discard close(fds[0])
+      var status: cint
+      discard waitpid(pid, status, 0)
+      n == 1 and b == '1'
+
+  elif defined(windows):
+    proc sha512x86ProbeIsolated(): bool =
+      let h = addVeh(1, cast[pointer](probeHandler))
+      if h == nil:
+        return false
+      gProbeArmed = true
+      if cSetjmp(gProbeEnv) == 0:
+        result = sha512x86Probe()
+      else:
+        result = false
+      gProbeArmed = false
+      discard removeVeh(h)
+
+  proc detectSha512x86(): bool =
+    if getEnv("NIMCYPHER_NO_SHA_NI") == "1":
+      return false
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      push rbx
+      mov eax, 7
+      mov ecx, 1
+      cpuid()
+      mov edx, 1 # EAX[0] = SHA512
+      test eax, edx
+      setnz al
+      movzx eax, al
+      pop rbx
+      ret()
+    var buf = a.finalize()
+    type Fn = proc(): int32 {.cdecl.}
+    let r = cast[Fn](buf.ptrAt(AssemblyOffset(0)))()
+    buf.destroy()
+    if r == 0:
+      return false
+    when defined(posix) or defined(windows):
+      if not sha512x86ProbeIsolated():
+        echo "nimcypher: CPUID advertises x86 SHA512 but it faults on this " &
+          "host (broken VM passthrough?); using SIMD/scalar SHA-512 path"
+        return false
+      true
+    else:
+      true
+
+  proc cpuHasSha512x86*(): bool =
+    ## x86 SHA512 HW usable (VSHA512MSG1/MSG2/RNDS2): CPUID 7.1 EAX[0],
+    ## functional probe, no NIMCYPHER_NO_SHA_NI=1. False everywhere today
+    ## (Zen 5+/Arrow Lake+ only); SIMD/scalar fallback otherwise.
+    if gSha512x86State.load(moAcquire) >= 0:
+      return gSha512x86State.load(moRelaxed) == 1
+    var ok = false
+    try:
+      acquire(gCpuLock)
+      try:
+        if gSha512x86State.load(moRelaxed) < 0:
+          ok = detectSha512x86()
+          gSha512x86State.store(if ok: 1 else: 0, moRelease)
+        else:
+          ok = gSha512x86State.load(moRelaxed) == 1
+      finally:
+        release(gCpuLock)
+    except CatchableError:
+      ok = false
+    ok
+
+  gSha512x86State.store(if detectSha512x86(): 1 else: 0, moRelease)
+
   # VAES + VPCLMULQDQ (VEX bulk AES/GCM path, one combined gate: the
   # fused kernel needs both). CPUID.07H:ECX[9] (VAES) and ECX[10]
   # (VPCLMULQDQ) per the Intel SDM, plus AVX with OS YMM support

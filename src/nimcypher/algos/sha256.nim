@@ -64,6 +64,34 @@ proc store32Be(outp: BytePtr, v: uint32) {.inline.} =
   outp[2] = byte(v shr 8)
   outp[3] = byte(v)
 
+proc sha256CompressScalar(h: var array[8, uint32], blk: BytePtr) {.inline.} =
+  # 16-word circular schedule (no 256-byte stack window): W[i] lives in
+  # w[i and 15], updated in place for i >= 16. Byte-identical to the
+  # reference 64-word expansion, 192 B less stack per block.
+  var w: array[16, uint32]
+  for i in 0 ..< 16:
+    w[i] = load32Be(blk + i * 4)
+  var a = h[0]; var b = h[1]; var c = h[2]; var d = h[3]
+  var e = h[4]; var f = h[5]; var g = h[6]; var hh = h[7]
+  for i in 0 ..< 64:
+    if i >= 16:
+      let s0 = rotr(w[(i - 15) and 15], 7) xor rotr(w[(i - 15) and 15], 18) xor
+               (w[(i - 15) and 15] shr 3)
+      let s1 = rotr(w[(i - 2) and 15], 17) xor rotr(w[(i - 2) and 15], 19) xor
+               (w[(i - 2) and 15] shr 10)
+      w[i and 15] = w[(i - 16) and 15] + s0 + w[(i - 7) and 15] + s1
+    let s1 = rotr(e, 6) xor rotr(e, 11) xor rotr(e, 25)
+    let ch = (e and f) xor ((not e) and g)
+    let t1 = hh + s1 + ch + K256[i] + w[i and 15]
+    let s0 = rotr(a, 2) xor rotr(a, 13) xor rotr(a, 22)
+    let maj = (a and b) xor (a and c) xor (b and c)
+    let t2 = s0 + maj
+    hh = g; g = f; f = e; e = d + t1
+    d = c; c = b; b = a; a = t1 + t2
+
+  h[0] += a; h[1] += b; h[2] += c; h[3] += d
+  h[4] += e; h[5] += f; h[6] += g; h[7] += hh
+
 proc sha256Compress(h: var array[8, uint32], blk: BytePtr) {.inline.} =
   when defined(features.nimcypher.nimdynasm) and
       (defined(amd64) or defined(arm64)):
@@ -73,28 +101,7 @@ proc sha256Compress(h: var array[8, uint32], blk: BytePtr) {.inline.} =
       sha256CompressJit(cast[pointer](addr h[0]), cast[pointer](blk),
                         cast[pointer](unsafeAddr K256[0]))
       return
-  var w: array[64, uint32]
-  for i in 0 ..< 16:
-    w[i] = load32Be(blk + i * 4)
-  for i in 16 ..< 64:
-    let s0 = rotr(w[i-15], 7) xor rotr(w[i-15], 18) xor (w[i-15] shr 3)
-    let s1 = rotr(w[i-2], 17) xor rotr(w[i-2], 19) xor (w[i-2] shr 10)
-    w[i] = w[i-16] + s0 + w[i-7] + s1
-
-  var a = h[0]; var b = h[1]; var c = h[2]; var d = h[3]
-  var e = h[4]; var f = h[5]; var g = h[6]; var hh = h[7]
-  for i in 0 ..< 64:
-    let s1 = rotr(e, 6) xor rotr(e, 11) xor rotr(e, 25)
-    let ch = (e and f) xor ((not e) and g)
-    let t1 = hh + s1 + ch + K256[i] + w[i]
-    let s0 = rotr(a, 2) xor rotr(a, 13) xor rotr(a, 22)
-    let maj = (a and b) xor (a and c) xor (b and c)
-    let t2 = s0 + maj
-    hh = g; g = f; f = e; e = d + t1
-    d = c; c = b; b = a; a = t1 + t2
-
-  h[0] += a; h[1] += b; h[2] += c; h[3] += d
-  h[4] += e; h[5] += f; h[6] += g; h[7] += hh
+  sha256CompressScalar(h, blk)
 
 proc init*(ctx: var Sha256Context) =
   ctx.h[0] = 0x6a09e667'u32
@@ -114,6 +121,38 @@ proc update*(ctx: var Sha256Context, message: openArray[byte]) =
     return
   var off = 0
   var left = message.len
+  when defined(features.nimcypher.nimdynasm) and
+      (defined(amd64) or defined(arm64)):
+    # Hoist the JIT gate out of the per-block loop: one atomic + assemble
+    # check per update() instead of one per 64-byte block (1024 checks on
+    # the 64 KiB row). Mirrors the ARM bulk path in sha512.nim.
+    let useJit = sha256JitAvailable()
+    if useJit:
+      if ctx.bufLen > 0:
+        let need = 64 - ctx.bufLen
+        let take = min(need, left)
+        copyMem(addr ctx.buf[ctx.bufLen], unsafeAddr message[off], take)
+        ctx.bufLen += take
+        off += take
+        left -= take
+        ctx.totalLen += uint64(take)
+        if ctx.bufLen == 64:
+          sha256CompressJit(cast[pointer](addr ctx.h[0]),
+                            cast[pointer](addr ctx.buf[0]),
+                            cast[pointer](unsafeAddr K256[0]))
+          ctx.bufLen = 0
+      while left >= 64:
+        sha256CompressJit(cast[pointer](addr ctx.h[0]),
+                          cast[pointer](unsafeAddr message[off]),
+                          cast[pointer](unsafeAddr K256[0]))
+        off += 64
+        left -= 64
+        ctx.totalLen += 64
+      if left > 0:
+        copyMem(addr ctx.buf[0], unsafeAddr message[off], left)
+        ctx.bufLen = left
+        ctx.totalLen += uint64(left)
+      return
   # fill pending buffer to a full block
   if ctx.bufLen > 0:
     let need = 64 - ctx.bufLen
@@ -134,6 +173,35 @@ proc update*(ctx: var Sha256Context, message: openArray[byte]) =
     left -= 64
     ctx.totalLen += 64
   # tail
+  if left > 0:
+    copyMem(addr ctx.buf[0], unsafeAddr message[off], left)
+    ctx.bufLen = left
+    ctx.totalLen += uint64(left)
+
+proc updateScalar*(ctx: var Sha256Context, message: openArray[byte]) =
+  ## Streaming update forced onto the scalar compressor (benchmarking
+  ## reference; byte-identical to `update` without SHA-NI).
+  if message.len == 0:
+    return
+  var off = 0
+  var left = message.len
+  if ctx.bufLen > 0:
+    let need = 64 - ctx.bufLen
+    let take = min(need, left)
+    copyMem(addr ctx.buf[ctx.bufLen], unsafeAddr message[off], take)
+    ctx.bufLen += take
+    off += take
+    left -= take
+    ctx.totalLen += uint64(take)
+    if ctx.bufLen == 64:
+      sha256CompressScalar(ctx.h, cast[BytePtr](addr ctx.buf[0]))
+      ctx.bufLen = 0
+  while left >= 64:
+    sha256CompressScalar(ctx.h,
+      cast[BytePtr](unsafeAddr message[off]))
+    off += 64
+    left -= 64
+    ctx.totalLen += 64
   if left > 0:
     copyMem(addr ctx.buf[0], unsafeAddr message[off], left)
     ctx.bufLen = left
@@ -166,12 +234,43 @@ proc final*(ctx: var Sha256Context): array[32, byte] =
     store32Be(cast[BytePtr](addr result[i * 4]), ctx.h[i])
   wipe(ctx)
 
+proc finalScalar*(ctx: var Sha256Context): array[32, byte] =
+  ## Final forced onto the scalar compressor (benchmarking reference).
+  let bitLen = ctx.totalLen * 8
+  var pad: array[72, byte]
+  var padLen = 1
+  while (ctx.bufLen + padLen) mod 64 != 56:
+    inc padLen
+  assert padLen <= 64
+  pad[0] = 0x80
+  let o = padLen
+  pad[o+0] = byte(bitLen shr 56)
+  pad[o+1] = byte(bitLen shr 48)
+  pad[o+2] = byte(bitLen shr 40)
+  pad[o+3] = byte(bitLen shr 32)
+  pad[o+4] = byte(bitLen shr 24)
+  pad[o+5] = byte(bitLen shr 16)
+  pad[o+6] = byte(bitLen shr 8)
+  pad[o+7] = byte(bitLen)
+  updateScalar(ctx, pad.toOpenArray(0, padLen + 7))
+  wipe(pad)
+  for i in 0 ..< 8:
+    store32Be(cast[BytePtr](addr result[i * 4]), ctx.h[i])
+  wipe(ctx)
+
 proc sha256*(message: openArray[byte]): array[32, byte] =
   ## Compute the SHA-256 hash of `message`.
   var ctx: Sha256Context
   init(ctx)
   update(ctx, message)
   result = final(ctx)
+
+proc sha256Scalar*(message: openArray[byte]): array[32, byte] =
+  ## Scalar-only SHA-256 (never SHA-NI; benchmarking reference).
+  var ctx: Sha256Context
+  init(ctx)
+  updateScalar(ctx, message)
+  result = finalScalar(ctx)
 
 # HMAC-SHA-256 (streaming, mirrors sha512.nim)
 

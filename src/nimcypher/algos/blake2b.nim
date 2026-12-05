@@ -34,7 +34,7 @@ template g(a, b, c, d, x, y: untyped) =
   c += d
   b = rotr64(b xor c, 63)
 
-proc compress(ctx: var Blake2bContext, isLastBlock: int) =
+proc compress(ctx: var Blake2bContext, isLastBlock: int) {.inline.} =
   # increment input offset
   let y = ctx.inputIdx
   ctx.inputOffset[0] += uint64(y)
@@ -175,6 +175,60 @@ proc update*(ctx: var Blake2bContext, message: openArray[byte]) =
     msg = msg + (nbWords shl 3)
     msgSize -= nbWords shl 3
     # fill remaining bytes
+    for i in 0 ..< msgSize:
+      let word = ctx.inputIdx shr 3
+      let byte = ctx.inputIdx and 7
+      ctx.input[word] = ctx.input[word] or
+                        (uint64(msg[i]) shl (byte shl 3))
+      ctx.inputIdx += 1
+
+proc updatePtr*(ctx: var Blake2bContext, p: BytePtr, size: int) =
+  ## Update directly from a raw pointer (no heap copy). Used by Argon2 to
+  ## avoid the per-call `newSeq` in `blakeUpdatePtr`; byte-identical to
+  ## `update` over the same bytes.
+  if size <= 0 or p == nil:
+    return
+  var msg = p
+  var msgSize = size
+  if (ctx.inputIdx and 7) != 0:
+    let nbBytes = min(gap(ctx.inputIdx, 8), msgSize)
+    let word = ctx.inputIdx shr 3
+    let byte = ctx.inputIdx and 7
+    for i in 0 ..< nbBytes:
+      ctx.input[word] = ctx.input[word] or
+                        (uint64(msg[i]) shl ((byte + i) shl 3))
+    ctx.inputIdx += nbBytes
+    msg = msg + nbBytes
+    msgSize -= nbBytes
+  if (ctx.inputIdx and 127) != 0:
+    let nbWords = min(gap(ctx.inputIdx, 128), msgSize) shr 3
+    if nbWords > 0:
+      load64LeBuf(ctx.input.toOpenArray(ctx.inputIdx shr 3,
+                                        ctx.inputIdx shr 3 + nbWords - 1),
+                  msg, nbWords)
+      ctx.inputIdx += nbWords shl 3
+      msg = msg + (nbWords shl 3)
+      msgSize -= nbWords shl 3
+  let nbBlocks = msgSize shr 7
+  for i in 0 ..< nbBlocks:
+    if ctx.inputIdx == 128:
+      compress(ctx, 0)
+    load64LeBuf(ctx.input.toOpenArray(0, 15), msg, 16)
+    msg = msg + 128
+    ctx.inputIdx = 128
+  msgSize = msgSize and 127
+  if msgSize != 0:
+    if ctx.inputIdx == 128:
+      compress(ctx, 0)
+      ctx.inputIdx = 0
+    if ctx.inputIdx == 0:
+      ctx.input = default(array[16, uint64])
+    let nbWords = msgSize shr 3
+    if nbWords > 0:
+      load64LeBuf(ctx.input.toOpenArray(0, nbWords - 1), msg, nbWords)
+      ctx.inputIdx += nbWords shl 3
+      msg = msg + (nbWords shl 3)
+      msgSize -= nbWords shl 3
     for i in 0 ..< msgSize:
       let word = ctx.inputIdx shr 3
       let byte = ctx.inputIdx and 7

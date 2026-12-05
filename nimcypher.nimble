@@ -54,6 +54,12 @@ task bench, "Benchmark NimCypher (scalar vs SIMD) against C Monocypher and nimcr
   exec "nim c -r --hints:off -d:danger --opt:speed --mm:arc " &
        "-d:features.nimcypher.nimsimd tests/bench.nim"
 
+task bench_jit, "Benchmark with SIMD + JIT (needs dynasm with VAES/SHA-NI encoders)":
+  exec "nimble install -y nimsimd nimcrypto dynasm"
+  exec "nim c -r --hints:off -d:danger --opt:speed --mm:arc --threads:on " &
+       "-d:nimNoLentIterators -d:features.nimcypher.nimsimd " &
+       "-d:features.nimcypher.nimdynasm tests/bench.nim"
+
 task bench_tls, "Benchmark TLS handshakes + records: nimcypher vs OpenSSL":
   exec "nim c -r --hints:off -d:ssl -d:danger --opt:speed " &
        "--threads:on --mm:arc tests/bench_tls.nim"

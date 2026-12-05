@@ -111,6 +111,25 @@ when defined(features.nimcypher.nimsimd) and defined(amd64):
                        ctr: uint64): uint64 =
     ## ChaCha20-DJB using the AVX2 two-block kernel (amd64 SIMD builds only).
     ## `din` holds two interleaved blocks (see `simdRounds2`).
+    if textSize <= 0:
+      return ctr
+    if textSize <= 64:
+      # Small-message fast path (see JitAvx2): skip pair-template setup.
+      var inputBuf: array[16, uint32]
+      chacha20BuildInput(inputBuf, key, nonce, ctr)
+      var pool1: array[16, uint32]
+      chacha20Rounds(pool1, inputBuf)
+      if plainText != nil:
+        for j in 0 ..< textSize:
+          let ks = pool1[j shr 2] + inputBuf[j shr 2]
+          cipherText[j] = byte(ks shr (8 * (j and 3))) xor plainText[j]
+      else:
+        for j in 0 ..< textSize:
+          let ks = pool1[j shr 2] + inputBuf[j shr 2]
+          cipherText[j] = byte(ks shr (8 * (j and 3)))
+      wipe(pool1)
+      wipe(inputBuf)
+      return ctr + 1
     var din: array[32, uint32]
     for i in 0 ..< 4: # row 0: constants
       let c = load32Le(cast[BytePtr](unsafeAddr chacha20Constant[i * 4]))
@@ -209,6 +228,28 @@ when defined(features.nimcypher.nimdynasm) and defined(amd64):
     ## `din` holds two interleaved blocks (see `simdRounds2`). Rows 0-2
     ## never change within a message, so they are built once into a
     ## template; each pair copies it and patches the four counter words.
+    if textSize <= 0:
+      return ctr
+    if textSize <= 64:
+      # Small-message fast path: one block or less. Skip the 96-word
+      # quad/pair template setup (which dominates 64 B cost) and the
+      # pair/quad dispatch; single-block rounds + xor directly.
+      var inputBuf: array[16, uint32]
+      chacha20BuildInput(inputBuf, key, nonce, ctr)
+      var pool1: array[16, uint32]
+      chacha20Rounds(pool1, inputBuf)
+      if plainText != nil:
+        for j in 0 ..< textSize:
+          # tail-safe: only `textSize` bytes (<=64) via keystream block
+          let ks = pool1[j shr 2] + inputBuf[j shr 2]
+          cipherText[j] = byte(ks shr (8 * (j and 3))) xor plainText[j]
+      else:
+        for j in 0 ..< textSize:
+          let ks = pool1[j shr 2] + inputBuf[j shr 2]
+          cipherText[j] = byte(ks shr (8 * (j and 3)))
+      wipe(pool1)
+      wipe(inputBuf)
+      return ctr + 1
     var dinTmpl: array[32, uint32]
     for i in 0 ..< 4: # row 0: constants
       let c = load32Le(cast[BytePtr](unsafeAddr chacha20Constant[i * 4]))

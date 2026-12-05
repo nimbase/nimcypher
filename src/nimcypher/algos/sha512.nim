@@ -9,6 +9,9 @@ import ./common
 when defined(features.nimcypher.nimdynasm) and defined(arm64):
   import ./internal/sha512_jit
 
+when defined(features.nimcypher.nimsimd) and defined(amd64):
+  import ./internal/sha512_simd
+
 {.push checks: off.}
 
 type
@@ -57,12 +60,19 @@ const
   ]
 
 proc sha512Compress(ctx: var Sha512Context) {.inline.} =
+  # Keep the message schedule in locals, not RMW to ctx.input: the context
+  # array is only the load buffer (zeroed after each block in update), so
+  # mutating it in place costs aliasing/store traffic. Copy once, schedule
+  # in registers/stack, feed-forward to hash.
+  var w: array[16, uint64]
+  for i in 0 ..< 16:
+    w[i] = ctx.input[i]
   var a = ctx.hash[0]; var b = ctx.hash[1]
   var c = ctx.hash[2]; var d = ctx.hash[3]
   var e = ctx.hash[4]; var f = ctx.hash[5]
   var g = ctx.hash[6]; var h = ctx.hash[7]
   for j in 0 ..< 16:
-    let input = K[j] + ctx.input[j]
+    let input = K[j] + w[j]
     let t1 = bigSigma1(e) + ch(e, f, g) + h + input
     let t2 = bigSigma0(a) + maj(a, b, c)
     h = g; g = f; f = e; e = d + t1
@@ -71,10 +81,10 @@ proc sha512Compress(ctx: var Sha512Context) {.inline.} =
   for i in 1 ..< 5:
     i16 += 16
     for j in 0 ..< 16:
-      ctx.input[j] += litSigma1(ctx.input[(j - 2) and 15])
-      ctx.input[j] += litSigma0(ctx.input[(j - 15) and 15])
-      ctx.input[j] += ctx.input[(j - 7) and 15]
-      let input = K[i16 + j] + ctx.input[j]
+      w[j] += litSigma1(w[(j - 2) and 15])
+      w[j] += litSigma0(w[(j - 15) and 15])
+      w[j] += w[(j - 7) and 15]
+      let input = K[i16 + j] + w[j]
       let t1 = bigSigma1(e) + ch(e, f, g) + h + input
       let t2 = bigSigma0(a) + maj(a, b, c)
       h = g; g = f; f = e; e = d + t1
@@ -165,10 +175,28 @@ proc update*(ctx: var Sha512Context, message: openArray[byte]) =
 
   # process the message block by block; whole blocks go straight
   # from the message through the ARM SHA512 kernel when available
-  # (it loads and byte-swaps itself), otherwise through ctx.input
-  # and the scalar compressor.
+  # (it loads and byte-swaps itself), through the AVX/AVX2 SIMD kernels
+  # on amd64 (nimsimd), otherwise through ctx.input and the scalar
+  # compressor.
   let nbBlocks = msgSize shr 7
-  when defined(features.nimcypher.nimdynasm) and defined(arm64):
+  when defined(features.nimcypher.nimsimd) and defined(amd64):
+    # AVX2 2-block pairs, then AVX single-block tail. SIMD kernels load
+    # BE themselves and bypass ctx.input (which stays zeroed for the
+    # partial tail below).
+    var bi = 0
+    while bi + 1 < nbBlocks:
+      sha512Compress2xSimd(ctx.hash, msg + bi * 128,
+        cast[ptr UncheckedArray[uint64]](unsafeAddr K[0]))
+      incr(ctx.inputSize, 2048)
+      bi += 2
+    if bi < nbBlocks:
+      sha512CompressSimd(ctx.hash, msg + bi * 128,
+        cast[ptr UncheckedArray[uint64]](unsafeAddr K[0]))
+      incr(ctx.inputSize, 1024)
+    msg = msg + (nbBlocks shl 7)
+    msgSize = msgSize and 127
+    # ctx.input untouched (still zeroed); no zero needed before partial.
+  elif defined(features.nimcypher.nimdynasm) and defined(arm64):
     if nbBlocks > 0 and sha512JitAvailable():
       for i in 0 ..< nbBlocks:
         sha512CompressJit(cast[pointer](addr ctx.hash[0]),
@@ -183,18 +211,23 @@ proc update*(ctx: var Sha512Context, message: openArray[byte]) =
         incr(ctx.inputSize, 1024) # size is in bits
         sha512Compress(ctx)
         ctx.inputIdx = 0
-        ctx.input = default(array[16, uint64])
+        # No per-block zero: the next full block overwrites all 16 words;
+        # a single zero before a partial tail (below) covers the tail case.
         msg = msg + 128
       msgSize = msgSize and 127
+      if msgSize != 0 and ctx.inputIdx == 0:
+        ctx.input = default(array[16, uint64])
   else:
     for i in 0 ..< nbBlocks:
       load64BeBuf(ctx.input.toOpenArray(0, 15), msg, 16)
       incr(ctx.inputSize, 1024) # size is in bits
       sha512Compress(ctx)
       ctx.inputIdx = 0
-      ctx.input = default(array[16, uint64])
+      # No per-block zero (see above).
       msg = msg + 128
     msgSize = msgSize and 127
+    if msgSize != 0 and ctx.inputIdx == 0:
+      ctx.input = default(array[16, uint64])
 
   if msgSize != 0:
     # remaining words
@@ -249,6 +282,60 @@ proc sha512*(message: openArray[byte]): array[64, byte] =
   var ctx: Sha512Context
   init(ctx)
   update(ctx, message)
+  result = final(ctx)
+
+proc updateScalar*(ctx: var Sha512Context, message: openArray[byte]) =
+  ## Streaming update forced onto the scalar compressor (benchmarking
+  ## reference; byte-identical to `update` without ARM SHA512).
+  if message.len == 0:
+    return
+  var msg = cast[BytePtr](unsafeAddr message[0])
+  var msgSize = message.len
+  if (ctx.inputIdx and 7) != 0:
+    let nbBytes = min(gap(ctx.inputIdx, 8), msgSize)
+    for i in 0 ..< nbBytes:
+      setInput(ctx, msg[i])
+      ctx.inputIdx += 1
+    msg = msg + nbBytes
+    msgSize -= nbBytes
+  if (ctx.inputIdx and 127) != 0:
+    let nbWords = min(gap(ctx.inputIdx, 128), msgSize) shr 3
+    load64BeBuf(ctx.input.toOpenArray(ctx.inputIdx shr 3,
+                                      ctx.inputIdx shr 3 + nbWords - 1),
+                msg, nbWords)
+    ctx.inputIdx += nbWords shl 3
+    msg = msg + (nbWords shl 3)
+    msgSize -= nbWords shl 3
+  if ctx.inputIdx == 128:
+    incr(ctx.inputSize, 1024)
+    sha512Compress(ctx)
+    ctx.inputIdx = 0
+    ctx.input = default(array[16, uint64])
+  let nbBlocks = msgSize shr 7
+  for i in 0 ..< nbBlocks:
+    load64BeBuf(ctx.input.toOpenArray(0, 15), msg, 16)
+    incr(ctx.inputSize, 1024)
+    sha512Compress(ctx)
+    ctx.inputIdx = 0
+    msg = msg + 128
+  msgSize = msgSize and 127
+  if msgSize != 0 and ctx.inputIdx == 0:
+    ctx.input = default(array[16, uint64])
+  if msgSize != 0:
+    let nbWords = msgSize shr 3
+    load64BeBuf(ctx.input.toOpenArray(0, nbWords - 1), msg, nbWords)
+    ctx.inputIdx += nbWords shl 3
+    msg = msg + (nbWords shl 3)
+    msgSize -= nbWords shl 3
+    for i in 0 ..< msgSize:
+      setInput(ctx, msg[i])
+      ctx.inputIdx += 1
+
+proc sha512Scalar*(message: openArray[byte]): array[64, byte] =
+  ## Scalar-only SHA-512 (never ARM SHA512; benchmarking reference).
+  var ctx: Sha512Context
+  init(ctx)
+  updateScalar(ctx, message)
   result = final(ctx)
 
 # HMAC SHA-512
