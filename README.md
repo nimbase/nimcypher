@@ -598,8 +598,11 @@ and bit tricks as the reference C code, secret-dependent comparisons go through
 - RSA private operations use CRT + RSA blinding to mitigate the variable-time
   `powmod` (`pkg/bigints`); OAEP/PKCS1-v1_5 decoders use a single `decryption error`
   message. Prefer OAEP over PKCS1-v1_5 for new uses. Use keys `>= 2048` bits.
-- ECDSA scalar multiplication is a variable-time double-and-add (affine/Jacobian
-  coordinates with `invmod`); signatures use deterministic RFC 6979 nonces (no
+- ECDSA scalar multiplication on P-256 uses constant-time Solinas-prime
+  field arithmetic (`algos/internal/p256`, fixed 32-bit limbs, no
+  divisions); P-384/P-521/secp256k1 keep the variable-time
+  double-and-add over `pkg/bigints` (affine/Jacobian coordinates with
+  `invmod`). Signatures use deterministic RFC 6979 nonces (no
   RNG failure mode), but do not rely on timing side-channel resistance for
   ECDSA/RSA private ops in hostile shared-CPU environments.
 - RSA private ops run on an internal Montgomery sliding-window exponentiation
@@ -643,8 +646,11 @@ reference vectors and OpenSSL interop before they are documented here.
   `tls/key_schedule`.
 
 **Hardening (no new algos):**
-- Constant-time EC field arithmetic to replace the current variable-time
-  double-and-add (ECDSA) and blinded `powmod` (RSA) paths.
+- Constant-time EC field arithmetic to replace the remaining variable-time
+  double-and-add (ECDSA P-384/P-521/secp256k1) and blinded `powmod`
+  (RSA) paths. P-256 landed with a Solinas-prime field
+  (`algos/internal/p256`, ~0.8ms sign vs ~38ms generic); secp256k1,
+  whose prime also admits a fast reduction, is the natural follow-up.
 - SHA-512 hardware kernels (SHA-NI) behind the existing `nimdynasm`
   feature flag. SHA-256 landed 2026-12-01 (`algos/internal/sha256_jit`,
   CPUID gate + `NIMCYPHER_NO_SHA_NI` escape); SHA-384/512 is the

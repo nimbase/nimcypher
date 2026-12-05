@@ -22,6 +22,7 @@ import bigints
 
 import ./common
 import ./bigint_ext
+import ./internal/p256
 import ./sha256 as sha256Algo
 import ./sha384 as sha384Algo
 import ./sha512 as sha512Algo
@@ -240,9 +241,9 @@ proc bitAt(x: BigInt, i, nbits: int): bool =
   if i < 0 or i >= nbits: return false
   ((x shr Natural(i)) mod initBigInt(2)) != initBigInt(0)
 
-proc pointMul*(cp: CurveParams, scalar: BigInt, pt: EcPoint): EcPoint =
-  ## Scalar multiplication over a Jacobian accumulator, MSB first, with
-  ## a uniform double-and-always-add chain (ladder structure).
+proc pointMulGeneric*(cp: CurveParams, scalar: BigInt, pt: EcPoint): EcPoint =
+  ## Portable `pkg/bigints` ladder (all curves). Doubles as the P-256
+  ## reference for differential tests against the Solinas field path.
   ##
   ## Side-channel design (secret scalars: private keys, nonces, ECDH
   ## secrets):
@@ -269,6 +270,18 @@ proc pointMul*(cp: CurveParams, scalar: BigInt, pt: EcPoint): EcPoint =
     let pair = [acc, t]
     acc = pair[ord(bit)]
   jacToAffine(cp, acc)
+
+proc pointMul*(cp: CurveParams, scalar: BigInt, pt: EcPoint): EcPoint =
+  ## Tier dispatch: P-256 runs the Solinas-field ladder
+  ## (`internal/p256`, identical chain and blinding, no divisions);
+  ## all other curves use the portable `pkg/bigints` ladder.
+  if cp.p == P256_P and not pt.inf and scalar != initBigInt(0):
+    let af = feFromBig(cp.a)
+    let qf = P256Point(x: feFromBig(pt.x), y: feFromBig(pt.y),
+                       inf: false)
+    let r = p256Mul(af, cp.n, scalar, qf)
+    return EcPoint(x: feToBig(r.x), y: feToBig(r.y), inf: r.inf)
+  pointMulGeneric(cp, scalar, pt)
 
 proc generator*(cp: CurveParams): EcPoint =
   EcPoint(x: cp.gx, y: cp.gy, inf: false)
@@ -309,10 +322,10 @@ proc validatePublicKey*(pub: EcPublicKey): bool =
     if not chk.inf: return false
   result = true
 
-proc pointMulJoint*(cp: CurveParams, k1: BigInt, p1: EcPoint,
-                    k2: BigInt, p2: EcPoint): EcPoint =
-  ## Shamir's trick: k1*P1 + k2*P2 in a single double-and-add chain.
-  ## Used by verify (u1*G + u2*Q); ~40% cheaper than two `pointMul`s.
+proc pointMulJointGeneric*(cp: CurveParams, k1: BigInt, p1: EcPoint,
+                           k2: BigInt, p2: EcPoint): EcPoint =
+  ## Portable Shamir's trick (all curves); the P-256 reference for
+  ## differential tests against the Solinas field path.
   ## Timing: both scalars here are PUBLIC (derived from the signature
   ## and message hash), so no blinding or uniform chain is needed; the
   ## secret-key paths all go through blinded `pointMul`. Do NOT reuse
@@ -332,6 +345,21 @@ proc pointMulJoint*(cp: CurveParams, k1: BigInt, p1: EcPoint,
     if bitAt(k2, i, n2):
       acc = jacAddMixed(cp, acc, p2)
   jacToAffine(cp, acc)
+
+proc pointMulJoint*(cp: CurveParams, k1: BigInt, p1: EcPoint,
+                    k2: BigInt, p2: EcPoint): EcPoint =
+  ## Tier dispatch: P-256 runs the Solinas-field Shamir chain;
+  ## all other curves use the portable `pkg/bigints` chain.
+  if cp.p == P256_P and not (p1.inf and p2.inf) and
+      k1 != initBigInt(0) and k2 != initBigInt(0):
+    let af = feFromBig(cp.a)
+    let a1 = P256Point(x: feFromBig(p1.x), y: feFromBig(p1.y),
+                       inf: p1.inf)
+    let a2 = P256Point(x: feFromBig(p2.x), y: feFromBig(p2.y),
+                       inf: p2.inf)
+    let r = p256MulJoint(af, cp.n, k1, a1, k2, a2)
+    return EcPoint(x: feToBig(r.x), y: feToBig(r.y), inf: r.inf)
+  pointMulJointGeneric(cp, k1, p1, k2, p2)
 
 # ---------------------------------------------------------------------------
 # Hashing + RFC 6979 deterministic nonce

@@ -43,6 +43,7 @@ task test_jit, "Run the dynasm JIT differential tests":
   ## suites self-skip where the host arch lacks a backend.
   for t in ["taes_jit", "tchacha_jit", "tblake2b_jit", "tghash_jit",
             "tmulwide_jit", "tsha256_jit", "tsha512_jit", "tgcm_fused",
+            "tp256", "tecdsa",
             "topenssl_aead",
             "taes", "tgcm"]:
     exec "nim c -r --hints:off -d:danger " &
