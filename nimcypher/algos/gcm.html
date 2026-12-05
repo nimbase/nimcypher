@@ -69,9 +69,11 @@
     <ul class="simple simple-toc-section">
       <li><a class="reference" href="#GcmContext" title="GcmContext = object
   acc*: array[16, byte]
+  when false:
   aadLen*: uint64
   ctLen*: uint64">GcmContext</a></li>
-<li><a class="reference" href="#GcmSession" title="GcmSession = object">GcmSession</a></li>
+<li><a class="reference" href="#GcmSession" title="GcmSession = object
+  when false:">GcmSession</a></li>
 
     </ul>
   </details>
@@ -191,6 +193,7 @@
     <div id="GcmContext">
   <dt><pre><a href="#GcmContext"><span class="Identifier">GcmContext</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
   <span class="Identifier">acc</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">16</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span>
+  <span class="Keyword">when</span> <span class="Identifier">false</span><span class="Other">:</span>
   <span class="Identifier">aadLen</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">uint64</span>
   <span class="Identifier">ctLen</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">uint64</span></pre></dt>
   <dd>
@@ -200,7 +203,8 @@
   </dd>
 </div>
 <div id="GcmSession">
-  <dt><pre><a href="#GcmSession"><span class="Identifier">GcmSession</span></a> <span class="Other">=</span> <span class="Keyword">object</span></pre></dt>
+  <dt><pre><a href="#GcmSession"><span class="Identifier">GcmSession</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
+  <span class="Keyword">when</span> <span class="Identifier">false</span><span class="Other">:</span></pre></dt>
   <dd>
     
     
@@ -423,7 +427,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-02 19:28:16 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-05 13:57:53 UTC</small>
       </div>
     </div>
   </div>

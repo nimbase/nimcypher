@@ -1,19 +1,19 @@
 nimTitle	gcm	nimcypher/algos/gcm.html	module nimcypher/algos/gcm		0
-nim	ghashFoldScalar	nimcypher/algos/gcm.html#ghashFoldScalar,array[,byte],array[,byte],BytePtr	proc ghashFoldScalar(acc: var array[16, byte]; hBlock: array[16, byte]; src: BytePtr)		94
-nim	ghashFold	nimcypher/algos/gcm.html#ghashFold,array[,byte],array[,byte],BytePtr	proc ghashFold(acc: var array[16, byte]; h: array[16, byte]; src: BytePtr)		157
-nim	GcmContext	nimcypher/algos/gcm.html#GcmContext	object GcmContext		166
-nim	initGcm	nimcypher/algos/gcm.html#initGcm,GcmContext,openArray[byte],openArray[byte]	proc initGcm(ctx: var GcmContext; key: openArray[byte]; iv: openArray[byte];\n        forceScalar = false)		414
-nim	GcmSession	nimcypher/algos/gcm.html#GcmSession	object GcmSession		469
-nim	initGcmSession	nimcypher/algos/gcm.html#initGcmSession,openArray[byte]	proc initGcmSession(key: openArray[byte]): GcmSession		474
-nim	initGcmWithSession	nimcypher/algos/gcm.html#initGcmWithSession,GcmContext,GcmSession,openArray[byte]	proc initGcmWithSession(ctx: var GcmContext; s: GcmSession; iv: openArray[byte];\n                   forceScalar = false)		495
-nim	gcmAddAad	nimcypher/algos/gcm.html#gcmAddAad,GcmContext,openArray[byte]	proc gcmAddAad(ctx: var GcmContext; ad: openArray[byte])		522
-nim	gcmEncryptUpdate	nimcypher/algos/gcm.html#gcmEncryptUpdate,GcmContext,openArray[byte]	proc gcmEncryptUpdate(ctx: var GcmContext; plaintext: openArray[byte]): seq[byte]		582
-nim	gcmDecryptUpdate	nimcypher/algos/gcm.html#gcmDecryptUpdate,GcmContext,openArray[byte]	proc gcmDecryptUpdate(ctx: var GcmContext; ciphertext: openArray[byte]): seq[byte]		612
-nim	gcmFinishEnc	nimcypher/algos/gcm.html#gcmFinishEnc,GcmContext	proc gcmFinishEnc(ctx: var GcmContext): array[16, byte]		656
-nim	gcmFinishDec	nimcypher/algos/gcm.html#gcmFinishDec,GcmContext,openArray[byte]	proc gcmFinishDec(ctx: var GcmContext; tag: openArray[byte]): bool		668
-nim	gcmLock	nimcypher/algos/gcm.html#gcmLock,openArray[byte],openArray[byte],openArray[byte],openArray[byte]	proc gcmLock(key, iv: openArray[byte]; plaintext: openArray[byte];\n        ad: openArray[byte] = []): (seq[byte], array[16, byte])		691
-nim	gcmLockWithSession	nimcypher/algos/gcm.html#gcmLockWithSession,GcmSession,openArray[byte],openArray[byte],openArray[byte]	proc gcmLockWithSession(s: GcmSession; iv: openArray[byte];\n                   plaintext: openArray[byte]; ad: openArray[byte] = []): (\n    seq[byte], array[16, byte])		700
-nim	gcmUnlock	nimcypher/algos/gcm.html#gcmUnlock,openArray[byte],openArray[byte],openArray[byte],openArray[byte],openArray[byte]	proc gcmUnlock(key, iv: openArray[byte]; ciphertext: openArray[byte];\n          tag: openArray[byte]; ad: openArray[byte] = []): Option[seq[byte]]		712
-nim	gcmUnlockWithSession	nimcypher/algos/gcm.html#gcmUnlockWithSession,GcmSession,openArray[byte],openArray[byte],openArray[byte],openArray[byte]	proc gcmUnlockWithSession(s: GcmSession; iv: openArray[byte];\n                     ciphertext: openArray[byte]; tag: openArray[byte];\n                     ad: openArray[byte] = []): Option[seq[byte]]		728
-nim	gcmLockScalar	nimcypher/algos/gcm.html#gcmLockScalar,openArray[byte],openArray[byte],openArray[byte],openArray[byte]	proc gcmLockScalar(key, iv: openArray[byte]; plaintext: openArray[byte];\n              ad: openArray[byte] = []): (seq[byte], array[16, byte])		745
-nim	gcmUnlockScalar	nimcypher/algos/gcm.html#gcmUnlockScalar,openArray[byte],openArray[byte],openArray[byte],openArray[byte],openArray[byte]	proc gcmUnlockScalar(key, iv: openArray[byte]; ciphertext: openArray[byte];\n                tag: openArray[byte]; ad: openArray[byte] = []): Option[\n    seq[byte]]		755
+nim	ghashFoldScalar	nimcypher/algos/gcm.html#ghashFoldScalar,array[,byte],array[,byte],BytePtr	proc ghashFoldScalar(acc: var array[16, byte]; hBlock: array[16, byte]; src: BytePtr)		99
+nim	ghashFold	nimcypher/algos/gcm.html#ghashFold,array[,byte],array[,byte],BytePtr	proc ghashFold(acc: var array[16, byte]; h: array[16, byte]; src: BytePtr)		162
+nim	GcmContext	nimcypher/algos/gcm.html#GcmContext	object GcmContext		171
+nim	initGcm	nimcypher/algos/gcm.html#initGcm,GcmContext,openArray[byte],openArray[byte]	proc initGcm(ctx: var GcmContext; key: openArray[byte]; iv: openArray[byte];\n        forceScalar = false)		470
+nim	GcmSession	nimcypher/algos/gcm.html#GcmSession	object GcmSession		541
+nim	initGcmSession	nimcypher/algos/gcm.html#initGcmSession,openArray[byte]	proc initGcmSession(key: openArray[byte]): GcmSession		548
+nim	initGcmWithSession	nimcypher/algos/gcm.html#initGcmWithSession,GcmContext,GcmSession,openArray[byte]	proc initGcmWithSession(ctx: var GcmContext; s: GcmSession; iv: openArray[byte];\n                   forceScalar = false)		581
+nim	gcmAddAad	nimcypher/algos/gcm.html#gcmAddAad,GcmContext,openArray[byte]	proc gcmAddAad(ctx: var GcmContext; ad: openArray[byte])		610
+nim	gcmEncryptUpdate	nimcypher/algos/gcm.html#gcmEncryptUpdate,GcmContext,openArray[byte]	proc gcmEncryptUpdate(ctx: var GcmContext; plaintext: openArray[byte]): seq[byte]		670
+nim	gcmDecryptUpdate	nimcypher/algos/gcm.html#gcmDecryptUpdate,GcmContext,openArray[byte]	proc gcmDecryptUpdate(ctx: var GcmContext; ciphertext: openArray[byte]): seq[byte]		700
+nim	gcmFinishEnc	nimcypher/algos/gcm.html#gcmFinishEnc,GcmContext	proc gcmFinishEnc(ctx: var GcmContext): array[16, byte]		744
+nim	gcmFinishDec	nimcypher/algos/gcm.html#gcmFinishDec,GcmContext,openArray[byte]	proc gcmFinishDec(ctx: var GcmContext; tag: openArray[byte]): bool		756
+nim	gcmLock	nimcypher/algos/gcm.html#gcmLock,openArray[byte],openArray[byte],openArray[byte],openArray[byte]	proc gcmLock(key, iv: openArray[byte]; plaintext: openArray[byte];\n        ad: openArray[byte] = []): (seq[byte], array[16, byte])		779
+nim	gcmLockWithSession	nimcypher/algos/gcm.html#gcmLockWithSession,GcmSession,openArray[byte],openArray[byte],openArray[byte]	proc gcmLockWithSession(s: GcmSession; iv: openArray[byte];\n                   plaintext: openArray[byte]; ad: openArray[byte] = []): (\n    seq[byte], array[16, byte])		788
+nim	gcmUnlock	nimcypher/algos/gcm.html#gcmUnlock,openArray[byte],openArray[byte],openArray[byte],openArray[byte],openArray[byte]	proc gcmUnlock(key, iv: openArray[byte]; ciphertext: openArray[byte];\n          tag: openArray[byte]; ad: openArray[byte] = []): Option[seq[byte]]		800
+nim	gcmUnlockWithSession	nimcypher/algos/gcm.html#gcmUnlockWithSession,GcmSession,openArray[byte],openArray[byte],openArray[byte],openArray[byte]	proc gcmUnlockWithSession(s: GcmSession; iv: openArray[byte];\n                     ciphertext: openArray[byte]; tag: openArray[byte];\n                     ad: openArray[byte] = []): Option[seq[byte]]		816
+nim	gcmLockScalar	nimcypher/algos/gcm.html#gcmLockScalar,openArray[byte],openArray[byte],openArray[byte],openArray[byte]	proc gcmLockScalar(key, iv: openArray[byte]; plaintext: openArray[byte];\n              ad: openArray[byte] = []): (seq[byte], array[16, byte])		833
+nim	gcmUnlockScalar	nimcypher/algos/gcm.html#gcmUnlockScalar,openArray[byte],openArray[byte],openArray[byte],openArray[byte],openArray[byte]	proc gcmUnlockScalar(key, iv: openArray[byte]; ciphertext: openArray[byte];\n                tag: openArray[byte]; ad: openArray[byte] = []): Option[\n    seq[byte]]		843
