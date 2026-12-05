@@ -50,9 +50,10 @@ Older tags receive no backports.
 
 ## Reporting a vulnerability
 
-No private disclosure channel is published for this project. Please
-open a GitHub issue titled `[security]` with the affected version,
-a minimal reproducer, and the impact, but without weaponized exploit
-detail. Do not disclose the issue publicly elsewhere until a fix or
-mitigation is available. Expect acknowledgement as time permits;
+GitHub Private vulnerability reporting is enabled for this project.
+Please report security issues via the repository Security tab
+(Report a vulnerability) with the affected version, a minimal
+reproducer, and the impact, but without weaponized exploit detail.
+Do not open a public issue for the vulnerability itself until a fix
+or mitigation is available. Expect acknowledgement as time permits;
 this is a volunteer project with no SLA.
