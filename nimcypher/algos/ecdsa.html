@@ -128,8 +128,18 @@
   <li><a class="reference" href="#pointMul%2CCurveParams%2CBigInt%2CEcPoint" title="pointMul(cp: CurveParams; scalar: BigInt; pt: EcPoint): EcPoint">pointMul(cp: CurveParams; scalar: BigInt; pt: EcPoint): EcPoint</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">pointMulGeneric
+  <li><a class="reference" href="#pointMulGeneric%2CCurveParams%2CBigInt%2CEcPoint" title="pointMulGeneric(cp: CurveParams; scalar: BigInt; pt: EcPoint): EcPoint">pointMulGeneric(cp: CurveParams; scalar: BigInt; pt: EcPoint): EcPoint</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">pointMulJoint
   <li><a class="reference" href="#pointMulJoint%2CCurveParams%2CBigInt%2CEcPoint%2CBigInt%2CEcPoint" title="pointMulJoint(cp: CurveParams; k1: BigInt; p1: EcPoint; k2: BigInt; p2: EcPoint): EcPoint">pointMulJoint(cp: CurveParams; k1: BigInt; p1: EcPoint; k2: BigInt; p2: EcPoint): EcPoint</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pointMulJointGeneric
+  <li><a class="reference" href="#pointMulJointGeneric%2CCurveParams%2CBigInt%2CEcPoint%2CBigInt%2CEcPoint" title="pointMulJointGeneric(cp: CurveParams; k1: BigInt; p1: EcPoint; k2: BigInt;
+                     p2: EcPoint): EcPoint">pointMulJointGeneric(cp: CurveParams; k1: BigInt; p1: EcPoint; k2: BigInt;
+                     p2: EcPoint): EcPoint</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">publicKeyFromPrivate
@@ -168,7 +178,7 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="common.html">common</a>, <a class="reference external" href="bigint_ext.html">bigint_ext</a>, <a class="reference external" href="sha256.html">sha256</a>, <a class="reference external" href="sha384.html">sha384</a>, <a class="reference external" href="sha512.html">sha512</a>
+    <a class="reference external" href="common.html">common</a>, <a class="reference external" href="bigint_ext.html">bigint_ext</a>, <a class="reference external" href="internal/p256.html">internal/p256</a>, <a class="reference external" href="sha256.html">sha256</a>, <a class="reference external" href="sha384.html">sha384</a>, <a class="reference external" href="sha512.html">sha512</a>
   </dl>
 </div>
 <div class="section" id="7">
@@ -330,10 +340,22 @@ Raises on curve mismatch, invalid peer, or infinity result.</pre>
 <div id="pointMul-procs-all">
   <div id="pointMul,CurveParams,BigInt,EcPoint">
   <dt><pre><span class="Keyword">proc</span> <a href="#pointMul%2CCurveParams%2CBigInt%2CEcPoint"><span class="Identifier">pointMul</span></a><span class="Other">(</span><span class="Identifier">cp</span><span class="Other">:</span> <a href="#CurveParams"><span class="Identifier">CurveParams</span></a><span class="Other">;</span> <span class="Identifier">scalar</span><span class="Other">:</span> <span class="Identifier">BigInt</span><span class="Other">;</span> <span class="Identifier">pt</span><span class="Other">:</span> <a href="#EcPoint"><span class="Identifier">EcPoint</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#EcPoint"><span class="Identifier">EcPoint</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">,</span> <span class="Identifier">OSError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Tier dispatch: P-256 runs the Solinas-field ladder (<tt class="docutils literal"><span class="pre"><span class="Identifier">internal</span><span class="Operator">/</span><span class="Identifier">p256</span></span></tt>, identical chain and blinding, no divisions); all other curves use the portable <tt class="docutils literal"><span class="pre"><span class="Identifier">pkg</span><span class="Operator">/</span><span class="Identifier">bigints</span></span></tt> ladder.
+    
+  </dd>
+</div>
+
+</div>
+<div id="pointMulGeneric-procs-all">
+  <div id="pointMulGeneric,CurveParams,BigInt,EcPoint">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pointMulGeneric%2CCurveParams%2CBigInt%2CEcPoint"><span class="Identifier">pointMulGeneric</span></a><span class="Other">(</span><span class="Identifier">cp</span><span class="Other">:</span> <a href="#CurveParams"><span class="Identifier">CurveParams</span></a><span class="Other">;</span> <span class="Identifier">scalar</span><span class="Other">:</span> <span class="Identifier">BigInt</span><span class="Other">;</span> <span class="Identifier">pt</span><span class="Other">:</span> <a href="#EcPoint"><span class="Identifier">EcPoint</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#EcPoint"><span class="Identifier">EcPoint</span></a> {.
     <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OSError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    <p>Scalar multiplication over a Jacobian accumulator, MSB first, with a uniform double-and-always-add chain (ladder structure).</p>
+    <p>Portable <tt class="docutils literal"><span class="pre"><span class="Identifier">pkg</span><span class="Operator">/</span><span class="Identifier">bigints</span></span></tt> ladder (all curves). Doubles as the P-256 reference for differential tests against the Solinas field path.</p>
 <p>Side-channel design (secret scalars: private keys, nonces, ECDH secrets):</p>
 <ul class="simple"><li>Scalar blinding: the chain runs on <tt class="docutils literal"><span class="pre"><span class="Identifier">scalar</span> <span class="Operator">+</span> <span class="Identifier">r</span><span class="Operator">*</span><span class="Identifier">n</span></span></tt> with a fresh 64-bit random <tt class="docutils literal"><span class="pre"><span class="Identifier">r</span></span></tt>. Since <tt class="docutils literal"><span class="pre"><span class="Identifier">n</span><span class="Operator">*</span><span class="Identifier">Q</span></span></tt> is infinity for every on-curve point on our (prime-order) curves, the result is unchanged while single-trace operation patterns track only the blinded scalar.</li>
 <li>Every bit performs exactly one doubling and one addition; the per-bit choice is an indexed select (<tt class="docutils literal"><span class="pre"><span class="Identifier">pair</span><span class="Punctuation">[</span><span class="Identifier">ord</span><span class="Punctuation">(</span><span class="Identifier">bit</span><span class="Punctuation">)</span><span class="Punctuation">]</span></span></tt>, no heavy operation inside either arm), so there is no add/skip pattern.</li>
@@ -349,10 +371,23 @@ Raises on curve mismatch, invalid peer, or infinity result.</pre>
   <div id="pointMulJoint,CurveParams,BigInt,EcPoint,BigInt,EcPoint">
   <dt><pre><span class="Keyword">proc</span> <a href="#pointMulJoint%2CCurveParams%2CBigInt%2CEcPoint%2CBigInt%2CEcPoint"><span class="Identifier">pointMulJoint</span></a><span class="Other">(</span><span class="Identifier">cp</span><span class="Other">:</span> <a href="#CurveParams"><span class="Identifier">CurveParams</span></a><span class="Other">;</span> <span class="Identifier">k1</span><span class="Other">:</span> <span class="Identifier">BigInt</span><span class="Other">;</span> <span class="Identifier">p1</span><span class="Other">:</span> <a href="#EcPoint"><span class="Identifier">EcPoint</span></a><span class="Other">;</span> <span class="Identifier">k2</span><span class="Other">:</span> <span class="Identifier">BigInt</span><span class="Other">;</span>
                    <span class="Identifier">p2</span><span class="Other">:</span> <a href="#EcPoint"><span class="Identifier">EcPoint</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#EcPoint"><span class="Identifier">EcPoint</span></a> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OSError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">,</span> <span class="Identifier">OSError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Shamir's trick: k1<em>P1 + k2</em>P2 in a single double-and-add chain. Used by verify (u1<em>G + u2</em>Q); ~40% cheaper than two <tt class="docutils literal"><span class="pre"><span class="Identifier">pointMul</span></span></tt>s. Timing: both scalars here are PUBLIC (derived from the signature and message hash), so no blinding or uniform chain is needed; the secret-key paths all go through blinded <tt class="docutils literal"><span class="pre"><span class="Identifier">pointMul</span></span></tt>. Do NOT reuse this proc with secret scalars.
+    Tier dispatch: P-256 runs the Solinas-field Shamir chain; all other curves use the portable <tt class="docutils literal"><span class="pre"><span class="Identifier">pkg</span><span class="Operator">/</span><span class="Identifier">bigints</span></span></tt> chain.
+    
+  </dd>
+</div>
+
+</div>
+<div id="pointMulJointGeneric-procs-all">
+  <div id="pointMulJointGeneric,CurveParams,BigInt,EcPoint,BigInt,EcPoint">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pointMulJointGeneric%2CCurveParams%2CBigInt%2CEcPoint%2CBigInt%2CEcPoint"><span class="Identifier">pointMulJointGeneric</span></a><span class="Other">(</span><span class="Identifier">cp</span><span class="Other">:</span> <a href="#CurveParams"><span class="Identifier">CurveParams</span></a><span class="Other">;</span> <span class="Identifier">k1</span><span class="Other">:</span> <span class="Identifier">BigInt</span><span class="Other">;</span> <span class="Identifier">p1</span><span class="Other">:</span> <a href="#EcPoint"><span class="Identifier">EcPoint</span></a><span class="Other">;</span> <span class="Identifier">k2</span><span class="Other">:</span> <span class="Identifier">BigInt</span><span class="Other">;</span>
+                          <span class="Identifier">p2</span><span class="Other">:</span> <a href="#EcPoint"><span class="Identifier">EcPoint</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#EcPoint"><span class="Identifier">EcPoint</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">,</span> <span class="Identifier">OSError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Portable Shamir's trick (all curves); the P-256 reference for differential tests against the Solinas field path. Timing: both scalars here are PUBLIC (derived from the signature and message hash), so no blinding or uniform chain is needed; the secret-key paths all go through blinded <tt class="docutils literal"><span class="pre"><span class="Identifier">pointMul</span></span></tt>. Do NOT reuse this proc with secret scalars.
     
   </dd>
 </div>
@@ -361,7 +396,7 @@ Raises on curve mismatch, invalid peer, or infinity result.</pre>
 <div id="publicKeyFromPrivate-procs-all">
   <div id="publicKeyFromPrivate,EcPrivateKey">
   <dt><pre><span class="Keyword">proc</span> <a href="#publicKeyFromPrivate%2CEcPrivateKey"><span class="Identifier">publicKeyFromPrivate</span></a><span class="Other">(</span><span class="Identifier">priv</span><span class="Other">:</span> <a href="#EcPrivateKey"><span class="Identifier">EcPrivateKey</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#EcPublicKey"><span class="Identifier">EcPublicKey</span></a> {.
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">OSError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">,</span> <span class="Identifier">OSError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -428,7 +463,7 @@ Raises on curve mismatch, invalid peer, or infinity result.</pre>
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-05 13:57:53 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-05 15:27:27 UTC</small>
       </div>
     </div>
   </div>

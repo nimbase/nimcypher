@@ -106,6 +106,10 @@
   <li><a class="reference" href="#update%2CBlake2bContext%2CopenArray%5Bbyte%5D" title="update(ctx: var Blake2bContext; message: openArray[byte])">update(ctx: var Blake2bContext; message: openArray[byte])</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">updatePtr
+  <li><a class="reference" href="#updatePtr%2CBlake2bContext%2CBytePtr%2Cint" title="updatePtr(ctx: var Blake2bContext; p: BytePtr; size: int)">updatePtr(ctx: var Blake2bContext; p: BytePtr; size: int)</a></li>
+
+</ul>
 
     </ul>
   </details>
@@ -228,6 +232,18 @@
 </div>
 
 </div>
+<div id="updatePtr-procs-all">
+  <div id="updatePtr,Blake2bContext,BytePtr,int">
+  <dt><pre><span class="Keyword">proc</span> <a href="#updatePtr%2CBlake2bContext%2CBytePtr%2Cint"><span class="Identifier">updatePtr</span></a><span class="Other">(</span><span class="Identifier">ctx</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Blake2bContext"><span class="Identifier">Blake2bContext</span></a><span class="Other">;</span> <span class="Identifier">p</span><span class="Other">:</span> <a href="common.html#BytePtr"><span class="Identifier">BytePtr</span></a><span class="Other">;</span> <span class="Identifier">size</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Update directly from a raw pointer (no heap copy). Used by Argon2 to avoid the per-call <tt class="docutils literal"><span class="pre"><span class="Identifier">newSeq</span></span></tt> in <tt class="docutils literal"><span class="pre"><span class="Identifier">blakeUpdatePtr</span></span></tt>; byte-identical to <tt class="docutils literal"><span class="pre"><span class="Identifier">update</span></span></tt> over the same bytes.
+    
+  </dd>
+</div>
+
+</div>
 
   </dl>
 </div>
@@ -238,7 +254,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-05 13:57:52 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-05 15:27:25 UTC</small>
       </div>
     </div>
   </div>

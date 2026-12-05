@@ -1,0 +1,27 @@
+nimTitle	p256	nimcypher/algos/internal/p256.html	module nimcypher/algos/internal/p256		0
+nim	P256Fe	nimcypher/algos/internal/p256.html#P256Fe	type P256Fe		35
+nim	p256Words	nimcypher/algos/internal/p256.html#p256Words	const p256Words		38
+nim	P256_P	nimcypher/algos/internal/p256.html#P256_P	let P256_P		42
+nim	feZero	nimcypher/algos/internal/p256.html#feZero	proc feZero(): P256Fe		51
+nim	feOne	nimcypher/algos/internal/p256.html#feOne	proc feOne(): P256Fe		53
+nim	feIsZero	nimcypher/algos/internal/p256.html#feIsZero,P256Fe	proc feIsZero(a: P256Fe): bool		57
+nim	feEqual	nimcypher/algos/internal/p256.html#feEqual,P256Fe,P256Fe	proc feEqual(a, b: P256Fe): bool		62
+nim	feSelect	nimcypher/algos/internal/p256.html#feSelect,P256Fe,P256Fe,bool	proc feSelect(a, b: P256Fe; bit: bool): P256Fe		67
+nim	feFromBytes	nimcypher/algos/internal/p256.html#feFromBytes,openArray[byte]	proc feFromBytes(b: openArray[byte]): P256Fe		73
+nim	feToBytes	nimcypher/algos/internal/p256.html#feToBytes,P256Fe	proc feToBytes(a: P256Fe): array[32, byte]		82
+nim	feFromBig	nimcypher/algos/internal/p256.html#feFromBig,BigInt	proc feFromBig(x: BigInt): P256Fe		90
+nim	feToBig	nimcypher/algos/internal/p256.html#feToBig,P256Fe	proc feToBig(a: P256Fe): BigInt		96
+nim	feAdd	nimcypher/algos/internal/p256.html#feAdd,P256Fe,P256Fe	proc feAdd(a, b: P256Fe): P256Fe		103
+nim	feSub	nimcypher/algos/internal/p256.html#feSub,P256Fe,P256Fe	proc feSub(a, b: P256Fe): P256Fe		126
+nim	feNeg	nimcypher/algos/internal/p256.html#feNeg,P256Fe	proc feNeg(a: P256Fe): P256Fe		140
+nim	feMul	nimcypher/algos/internal/p256.html#feMul,P256Fe,P256Fe	proc feMul(a, b: P256Fe): P256Fe		162
+nim	feSqr	nimcypher/algos/internal/p256.html#feSqr,P256Fe	proc feSqr(a: P256Fe): P256Fe		256
+nim	feSmall	nimcypher/algos/internal/p256.html#feSmall,uint32	proc feSmall(v: uint32): P256Fe		261
+nim	P256Point	nimcypher/algos/internal/p256.html#P256Point	object P256Point		270
+nim	P256Jac	nimcypher/algos/internal/p256.html#P256Jac	object P256Jac		273
+nim	p256ToJac	nimcypher/algos/internal/p256.html#p256ToJac,P256Point	proc p256ToJac(p: P256Point): P256Jac		276
+nim	p256JacDouble	nimcypher/algos/internal/p256.html#p256JacDouble,P256Fe,P256Jac	proc p256JacDouble(a: P256Fe; p: P256Jac): P256Jac		282
+nim	p256JacAddMixed	nimcypher/algos/internal/p256.html#p256JacAddMixed,P256Fe,P256Jac,P256Point	proc p256JacAddMixed(a: P256Fe; j: P256Jac; q: P256Point): P256Jac		298
+nim	p256JacToAffine	nimcypher/algos/internal/p256.html#p256JacToAffine,P256Jac	proc p256JacToAffine(p: P256Jac): P256Point		319
+nim	p256Mul	nimcypher/algos/internal/p256.html#p256Mul,P256Fe,BigInt,BigInt,P256Point	proc p256Mul(a: P256Fe; n: BigInt; scalar: BigInt; q: P256Point): P256Point		334
+nim	p256MulJoint	nimcypher/algos/internal/p256.html#p256MulJoint,P256Fe,BigInt,BigInt,P256Point,BigInt,P256Point	proc p256MulJoint(a: P256Fe; n: BigInt; k1: BigInt; p1: P256Point; k2: BigInt;\n             p2: P256Point): P256Point		354

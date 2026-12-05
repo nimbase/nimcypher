@@ -4,7 +4,8 @@ nim	init	nimcypher/algos/blake2b.html#init,Blake2bContext,int,openArray[byte]	pr
 nim	initBlake2b	nimcypher/algos/blake2b.html#initBlake2b,int	proc initBlake2b(hashSize: int = 64): Blake2bContext		120
 nim	initBlake2b	nimcypher/algos/blake2b.html#initBlake2b,openArray[byte],int	proc initBlake2b(key: openArray[byte]; hashSize: int = 64): Blake2bContext		123
 nim	update	nimcypher/algos/blake2b.html#update,Blake2bContext,openArray[byte]	proc update(ctx: var Blake2bContext; message: openArray[byte])		126
-nim	final	nimcypher/algos/blake2b.html#final,Blake2bContext	proc final(ctx: var Blake2bContext): seq[byte]		185
-nim	blake2b	nimcypher/algos/blake2b.html#blake2b,openArray[byte],int	proc blake2b(message: openArray[byte]; hashSize: int = 64): seq[byte]		196
-nim	keyedBlake2b	nimcypher/algos/blake2b.html#keyedBlake2b,openArray[byte],openArray[byte],int	proc keyedBlake2b(message, key: openArray[byte]; hashSize: int = 64): seq[byte]		203
+nim	updatePtr	nimcypher/algos/blake2b.html#updatePtr,Blake2bContext,BytePtr,int	proc updatePtr(ctx: var Blake2bContext; p: BytePtr; size: int)		185
+nim	final	nimcypher/algos/blake2b.html#final,Blake2bContext	proc final(ctx: var Blake2bContext): seq[byte]		239
+nim	blake2b	nimcypher/algos/blake2b.html#blake2b,openArray[byte],int	proc blake2b(message: openArray[byte]; hashSize: int = 64): seq[byte]		250
+nim	keyedBlake2b	nimcypher/algos/blake2b.html#keyedBlake2b,openArray[byte],openArray[byte],int	proc keyedBlake2b(message, key: openArray[byte]; hashSize: int = 64): seq[byte]		257
 nimgrp	initblake2b	nimcypher/algos/blake2b.html#initBlake2b-procs-all	proc		120

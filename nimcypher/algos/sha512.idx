@@ -1,13 +1,15 @@
 nimTitle	sha512	nimcypher/algos/sha512.html	module nimcypher/algos/sha512		0
-nim	Sha512Context	nimcypher/algos/sha512.html#Sha512Context	object Sha512Context		15
-nim	Sha512HmacContext	nimcypher/algos/sha512.html#Sha512HmacContext	object Sha512HmacContext		21
-nim	init	nimcypher/algos/sha512.html#init,Sha512Context	proc init(ctx: var Sha512Context)		120
-nim	update	nimcypher/algos/sha512.html#update,Sha512Context,openArray[byte]	proc update(ctx: var Sha512Context; message: openArray[byte])		134
-nim	final	nimcypher/algos/sha512.html#final,Sha512Context	proc final(ctx: var Sha512Context): array[64, byte]		211
-nim	sha512	nimcypher/algos/sha512.html#sha512,openArray[byte]	proc sha512(message: openArray[byte]): array[64, byte]		247
-nim	initHmac	nimcypher/algos/sha512.html#initHmac,Sha512HmacContext,openArray[byte]	proc initHmac(ctx: var Sha512HmacContext; key: openArray[byte])		256
-nim	update	nimcypher/algos/sha512.html#update,Sha512HmacContext,openArray[byte]	proc update(ctx: var Sha512HmacContext; message: openArray[byte])		281
-nim	final	nimcypher/algos/sha512.html#final,Sha512HmacContext	proc final(ctx: var Sha512HmacContext): array[64, byte]		284
-nim	sha512Hmac	nimcypher/algos/sha512.html#sha512Hmac,openArray[byte],openArray[byte]	proc sha512Hmac(key, message: openArray[byte]): array[64, byte]		297
-nimgrp	final	nimcypher/algos/sha512.html#final-procs-all	proc		211
-nimgrp	update	nimcypher/algos/sha512.html#update-procs-all	proc		134
+nim	Sha512Context	nimcypher/algos/sha512.html#Sha512Context	object Sha512Context		18
+nim	Sha512HmacContext	nimcypher/algos/sha512.html#Sha512HmacContext	object Sha512HmacContext		24
+nim	init	nimcypher/algos/sha512.html#init,Sha512Context	proc init(ctx: var Sha512Context)		130
+nim	update	nimcypher/algos/sha512.html#update,Sha512Context,openArray[byte]	proc update(ctx: var Sha512Context; message: openArray[byte])		144
+nim	final	nimcypher/algos/sha512.html#final,Sha512Context	proc final(ctx: var Sha512Context): array[64, byte]		244
+nim	sha512	nimcypher/algos/sha512.html#sha512,openArray[byte]	proc sha512(message: openArray[byte]): array[64, byte]		280
+nim	updateScalar	nimcypher/algos/sha512.html#updateScalar,Sha512Context,openArray[byte]	proc updateScalar(ctx: var Sha512Context; message: openArray[byte])		287
+nim	sha512Scalar	nimcypher/algos/sha512.html#sha512Scalar,openArray[byte]	proc sha512Scalar(message: openArray[byte]): array[64, byte]		334
+nim	initHmac	nimcypher/algos/sha512.html#initHmac,Sha512HmacContext,openArray[byte]	proc initHmac(ctx: var Sha512HmacContext; key: openArray[byte])		343
+nim	update	nimcypher/algos/sha512.html#update,Sha512HmacContext,openArray[byte]	proc update(ctx: var Sha512HmacContext; message: openArray[byte])		368
+nim	final	nimcypher/algos/sha512.html#final,Sha512HmacContext	proc final(ctx: var Sha512HmacContext): array[64, byte]		371
+nim	sha512Hmac	nimcypher/algos/sha512.html#sha512Hmac,openArray[byte],openArray[byte]	proc sha512Hmac(key, message: openArray[byte]): array[64, byte]		384
+nimgrp	final	nimcypher/algos/sha512.html#final-procs-all	proc		244
+nimgrp	update	nimcypher/algos/sha512.html#update-procs-all	proc		144

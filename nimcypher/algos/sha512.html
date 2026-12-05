@@ -102,9 +102,17 @@
   <li><a class="reference" href="#sha512Hmac%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D" title="sha512Hmac(key, message: openArray[byte]): array[64, byte]">sha512Hmac(key, message: openArray[byte]): array[64, byte]</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">sha512Scalar
+  <li><a class="reference" href="#sha512Scalar%2CopenArray%5Bbyte%5D" title="sha512Scalar(message: openArray[byte]): array[64, byte]">sha512Scalar(message: openArray[byte]): array[64, byte]</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">update
   <li><a class="reference" href="#update%2CSha512Context%2CopenArray%5Bbyte%5D" title="update(ctx: var Sha512Context; message: openArray[byte])">update(ctx: var Sha512Context; message: openArray[byte])</a></li>
 <li><a class="reference" href="#update%2CSha512HmacContext%2CopenArray%5Bbyte%5D" title="update(ctx: var Sha512HmacContext; message: openArray[byte])">update(ctx: var Sha512HmacContext; message: openArray[byte])</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">updateScalar
+  <li><a class="reference" href="#updateScalar%2CSha512Context%2CopenArray%5Bbyte%5D" title="updateScalar(ctx: var Sha512Context; message: openArray[byte])">updateScalar(ctx: var Sha512Context; message: openArray[byte])</a></li>
 
 </ul>
 
@@ -223,6 +231,18 @@
 </div>
 
 </div>
+<div id="sha512Scalar-procs-all">
+  <div id="sha512Scalar,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha512Scalar%2CopenArray%5Bbyte%5D"><span class="Identifier">sha512Scalar</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">64</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Scalar-only SHA-512 (never ARM SHA512; benchmarking reference).
+    
+  </dd>
+</div>
+
+</div>
 <div id="update-procs-all">
   <div id="update,Sha512Context,openArray[byte]">
   <dt><pre><span class="Keyword">proc</span> <a href="#update%2CSha512Context%2CopenArray%5Bbyte%5D"><span class="Identifier">update</span></a><span class="Other">(</span><span class="Identifier">ctx</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha512Context"><span class="Identifier">Sha512Context</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
@@ -244,6 +264,18 @@
 </div>
 
 </div>
+<div id="updateScalar-procs-all">
+  <div id="updateScalar,Sha512Context,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#updateScalar%2CSha512Context%2CopenArray%5Bbyte%5D"><span class="Identifier">updateScalar</span></a><span class="Other">(</span><span class="Identifier">ctx</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha512Context"><span class="Identifier">Sha512Context</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Streaming update forced onto the scalar compressor (benchmarking reference; byte-identical to <tt class="docutils literal"><span class="pre"><span class="Identifier">update</span></span></tt> without ARM SHA512).
+    
+  </dd>
+</div>
+
+</div>
 
   </dl>
 </div>
@@ -254,7 +286,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-05 13:57:52 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-05 15:27:25 UTC</small>
       </div>
     </div>
   </div>

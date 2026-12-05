@@ -97,6 +97,10 @@
 <li><a class="reference" href="#final%2CSha256HmacContext" title="final(ctx: var Sha256HmacContext): array[32, byte]">final(ctx: var Sha256HmacContext): array[32, byte]</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">finalScalar
+  <li><a class="reference" href="#finalScalar%2CSha256Context" title="finalScalar(ctx: var Sha256Context): array[32, byte]">finalScalar(ctx: var Sha256Context): array[32, byte]</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">init
   <li><a class="reference" href="#init%2CSha256Context" title="init(ctx: var Sha256Context)">init(ctx: var Sha256Context)</a></li>
 
@@ -113,9 +117,17 @@
   <li><a class="reference" href="#sha256Hmac%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D" title="sha256Hmac(key, message: openArray[byte]): array[32, byte]">sha256Hmac(key, message: openArray[byte]): array[32, byte]</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">sha256Scalar
+  <li><a class="reference" href="#sha256Scalar%2CopenArray%5Bbyte%5D" title="sha256Scalar(message: openArray[byte]): array[32, byte]">sha256Scalar(message: openArray[byte]): array[32, byte]</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">update
   <li><a class="reference" href="#update%2CSha256Context%2CopenArray%5Bbyte%5D" title="update(ctx: var Sha256Context; message: openArray[byte])">update(ctx: var Sha256Context; message: openArray[byte])</a></li>
 <li><a class="reference" href="#update%2CSha256HmacContext%2CopenArray%5Bbyte%5D" title="update(ctx: var Sha256HmacContext; message: openArray[byte])">update(ctx: var Sha256HmacContext; message: openArray[byte])</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">updateScalar
+  <li><a class="reference" href="#updateScalar%2CSha256Context%2CopenArray%5Bbyte%5D" title="updateScalar(ctx: var Sha256Context; message: openArray[byte])">updateScalar(ctx: var Sha256Context; message: openArray[byte])</a></li>
 
 </ul>
 
@@ -217,6 +229,18 @@
 </div>
 
 </div>
+<div id="finalScalar-procs-all">
+  <div id="finalScalar,Sha256Context">
+  <dt><pre><span class="Keyword">proc</span> <a href="#finalScalar%2CSha256Context"><span class="Identifier">finalScalar</span></a><span class="Other">(</span><span class="Identifier">ctx</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha256Context"><span class="Identifier">Sha256Context</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Final forced onto the scalar compressor (benchmarking reference).
+    
+  </dd>
+</div>
+
+</div>
 <div id="init-procs-all">
   <div id="init,Sha256Context">
   <dt><pre><span class="Keyword">proc</span> <a href="#init%2CSha256Context"><span class="Identifier">init</span></a><span class="Other">(</span><span class="Identifier">ctx</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha256Context"><span class="Identifier">Sha256Context</span></a><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
@@ -264,6 +288,18 @@
 </div>
 
 </div>
+<div id="sha256Scalar-procs-all">
+  <div id="sha256Scalar,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha256Scalar%2CopenArray%5Bbyte%5D"><span class="Identifier">sha256Scalar</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Scalar-only SHA-256 (never SHA-NI; benchmarking reference).
+    
+  </dd>
+</div>
+
+</div>
 <div id="update-procs-all">
   <div id="update,Sha256Context,openArray[byte]">
   <dt><pre><span class="Keyword">proc</span> <a href="#update%2CSha256Context%2CopenArray%5Bbyte%5D"><span class="Identifier">update</span></a><span class="Other">(</span><span class="Identifier">ctx</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha256Context"><span class="Identifier">Sha256Context</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
@@ -285,6 +321,18 @@
 </div>
 
 </div>
+<div id="updateScalar-procs-all">
+  <div id="updateScalar,Sha256Context,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#updateScalar%2CSha256Context%2CopenArray%5Bbyte%5D"><span class="Identifier">updateScalar</span></a><span class="Other">(</span><span class="Identifier">ctx</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha256Context"><span class="Identifier">Sha256Context</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Streaming update forced onto the scalar compressor (benchmarking reference; byte-identical to <tt class="docutils literal"><span class="pre"><span class="Identifier">update</span></span></tt> without SHA-NI).
+    
+  </dd>
+</div>
+
+</div>
 
   </dl>
 </div>
@@ -295,7 +343,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-05 13:57:53 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-05 15:27:25 UTC</small>
       </div>
     </div>
   </div>
