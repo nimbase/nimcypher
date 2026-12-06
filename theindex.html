@@ -61,6 +61,10 @@
 <li><a class="reference external"
           data-doc-search-tag="enums: AlertDescription.adCloseNotify" href="nimcypher/tls/enums.html#adCloseNotify">enums: AlertDescription.adCloseNotify</a></li>
           </ul></dd>
+<dt><a name="add26" href="#add26"><span>add26:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="poly1305: proc add26(a, b: array[5, uint32]): array[5, uint32]" href="nimcypher/algos/poly1305.html#add26%2Carray%5B%2Cuint32%5D%2Carray%5B%2Cuint32%5D">poly1305: proc add26(a, b: array[5, uint32]): array[5, uint32]</a></li>
+          </ul></dd>
 <dt><a name="addDer" href="#addDer"><span>addDer:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="verify: proc addDer(store: var TrustStore; der: openArray[byte])" href="nimcypher/tls/verify.html#addDer%2CTrustStore%2CopenArray%5Bbyte%5D">verify: proc addDer(store: var TrustStore; der: openArray[byte])</a></li>
@@ -1429,6 +1433,8 @@
           </ul></dd>
 <dt><a name="finalScalar" href="#finalScalar"><span>finalScalar:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
+          data-doc-search-tag="poly1305: proc finalScalar(ctx: var Poly1305Context): array[16, byte]" href="nimcypher/algos/poly1305.html#finalScalar%2CPoly1305Context">poly1305: proc finalScalar(ctx: var Poly1305Context): array[16, byte]</a></li>
+          <li><a class="reference external"
           data-doc-search-tag="sha256: proc finalScalar(ctx: var Sha256Context): array[32, byte]" href="nimcypher/algos/sha256.html#finalScalar%2CSha256Context">sha256: proc finalScalar(ctx: var Sha256Context): array[32, byte]</a></li>
           </ul></dd>
 <dt><a name="findIssuer" href="#findIssuer"><span>findIssuer:</span></a></dt><dd><ul class="simple">
@@ -1532,6 +1538,10 @@
           data-doc-search-tag="hash: proc finishHex(state: var Xxh3_64): string" href="nimcypher/hash.html#finishHex%2CXxh3_64">hash: proc finishHex(state: var Xxh3_64): string</a></li>
           <li><a class="reference external"
           data-doc-search-tag="hash: proc finishHex(state: var Xxh64): string" href="nimcypher/hash.html#finishHex%2CXxh64">hash: proc finishHex(state: var Xxh64): string</a></li>
+          </ul></dd>
+<dt><a name="from26" href="#from26"><span>from26:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="poly1305: proc from26(a: array[5, uint32]): array[5, uint32]" href="nimcypher/algos/poly1305.html#from26%2Carray%5B%2Cuint32%5D">poly1305: proc from26(a: array[5, uint32]): array[5, uint32]</a></li>
           </ul></dd>
 <dt><a name="fromBytesBE" href="#fromBytesBE"><span>fromBytesBE:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -2383,6 +2393,10 @@
 <li><a class="reference external"
           data-doc-search-tag="montgomery64: proc montN0_64(n: openArray[uint64]): uint64" href="nimcypher/algos/internal/montgomery64.html#montN0_64%2CopenArray%5Buint64%5D">montgomery64: proc montN0_64(n: openArray[uint64]): uint64</a></li>
           </ul></dd>
+<dt><a name="mul26" href="#mul26"><span>mul26:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="poly1305: proc mul26(a, b: array[5, uint32]): array[5, uint32]" href="nimcypher/algos/poly1305.html#mul26%2Carray%5B%2Cuint32%5D%2Carray%5B%2Cuint32%5D">poly1305: proc mul26(a, b: array[5, uint32]): array[5, uint32]</a></li>
+          </ul></dd>
 <dt><a name="mulAdd" href="#mulAdd"><span>mulAdd:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="eddsa: proc mulAdd(a, b, c: openArray[byte]): array[32, byte]" href="nimcypher/algos/eddsa.html#mulAdd%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D">eddsa: proc mulAdd(a, b, c: openArray[byte]): array[32, byte]</a></li>
@@ -2672,6 +2686,14 @@
 <dt><a name="Poly1305Context" href="#Poly1305Context"><span>Poly1305Context:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="poly1305: object Poly1305Context" href="nimcypher/algos/poly1305.html#Poly1305Context">poly1305: object Poly1305Context</a></li>
+          </ul></dd>
+<dt><a name="poly1305Scalar" href="#poly1305Scalar"><span>poly1305Scalar:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="poly1305: proc poly1305Scalar(message: openArray[byte]; key: array[32, byte]): array[16, byte]" href="nimcypher/algos/poly1305.html#poly1305Scalar%2CopenArray%5Bbyte%5D%2Carray%5B%2Cbyte%5D">poly1305: proc poly1305Scalar(message: openArray[byte]; key: array[32, byte]): array[16, byte]</a></li>
+          </ul></dd>
+<dt><a name="polyPow26" href="#polyPow26"><span>polyPow26:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="poly1305: proc polyPow26(r26: array[5, uint32]; exp: int): array[5, uint32]" href="nimcypher/algos/poly1305.html#polyPow26%2Carray%5B%2Cuint32%5D%2Cint">poly1305: proc polyPow26(r26: array[5, uint32]; exp: int): array[5, uint32]</a></li>
           </ul></dd>
 <dt><a name="popMessage" href="#popMessage"><span>popMessage:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -3933,6 +3955,10 @@
 <li><a class="reference external"
           data-doc-search-tag="asn1: Asn1Tag.tNull" href="nimcypher/tls/asn1.html#tNull">asn1: Asn1Tag.tNull</a></li>
           </ul></dd>
+<dt><a name="to26" href="#to26"><span>to26:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="poly1305: proc to26(a: array[5, uint32]): array[5, uint32]" href="nimcypher/algos/poly1305.html#to26%2Carray%5B%2Cuint32%5D">poly1305: proc to26(a: array[5, uint32]): array[5, uint32]</a></li>
+          </ul></dd>
 <dt><a name="toArray" href="#toArray"><span>toArray:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="utils: proc toArray[N: static int](b: openArray[byte]): array[N, uint8]" href="nimcypher/utils.html#toArray%2CopenArray%5Bbyte%5D">utils: proc toArray[N: static int](b: openArray[byte]): array[N, uint8]</a></li>
@@ -4151,6 +4177,8 @@
           </ul></dd>
 <dt><a name="updateScalar" href="#updateScalar"><span>updateScalar:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
+          data-doc-search-tag="poly1305: proc updateScalar(ctx: var Poly1305Context; message: openArray[byte])" href="nimcypher/algos/poly1305.html#updateScalar%2CPoly1305Context%2CopenArray%5Bbyte%5D">poly1305: proc updateScalar(ctx: var Poly1305Context; message: openArray[byte])</a></li>
+          <li><a class="reference external"
           data-doc-search-tag="sha256: proc updateScalar(ctx: var Sha256Context; message: openArray[byte])" href="nimcypher/algos/sha256.html#updateScalar%2CSha256Context%2CopenArray%5Bbyte%5D">sha256: proc updateScalar(ctx: var Sha256Context; message: openArray[byte])</a></li>
           <li><a class="reference external"
           data-doc-search-tag="sha512: proc updateScalar(ctx: var Sha512Context; message: openArray[byte])" href="nimcypher/algos/sha512.html#updateScalar%2CSha512Context%2CopenArray%5Bbyte%5D">sha512: proc updateScalar(ctx: var Sha512Context; message: openArray[byte])</a></li>
@@ -4481,7 +4509,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-06 17:19:14 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-06 18:48:26 UTC</small>
       </div>
     </div>
   </div>

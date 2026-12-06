@@ -3,31 +3,31 @@ nim	chacha20RoundsScalar	nimcypher/algos/chacha20.html#chacha20RoundsScalar,arra
 nim	chacha20Rounds	nimcypher/algos/chacha20.html#chacha20Rounds,array[,uint32],array[,uint32]	proc chacha20Rounds(outp: var array[16, uint32]; inp: array[16, uint32])		56
 nim	chacha20H	nimcypher/algos/chacha20.html#chacha20H,BytePtr,array[,byte],array[,byte]	proc chacha20H(outp: BytePtr; key: array[32, byte]; inp: array[16, byte])		74
 nim	chacha20HScalar	nimcypher/algos/chacha20.html#chacha20HScalar,BytePtr,array[,byte],array[,byte]	proc chacha20HScalar(outp: BytePtr; key: array[32, byte]; inp: array[16, byte])		87
-nim	chacha20DjbScalar	nimcypher/algos/chacha20.html#chacha20DjbScalar,BytePtr,BytePtr,int,array[,byte],array[,byte],uint64	proc chacha20DjbScalar(cipherText: BytePtr; plainText: BytePtr; textSize: int;\n                  key: array[32, byte]; nonce: array[8, byte]; ctr: uint64): uint64		411
-nim	chacha20Djb	nimcypher/algos/chacha20.html#chacha20Djb,BytePtr,BytePtr,int,array[,byte],array[,byte],uint64	proc chacha20Djb(cipherText: BytePtr; plainText: BytePtr; textSize: int;\n            key: array[32, byte]; nonce: array[8, byte]; ctr: uint64): uint64		415
-nim	chacha20Ietf	nimcypher/algos/chacha20.html#chacha20Ietf,BytePtr,BytePtr,int,array[,byte],array[,byte],uint32	proc chacha20Ietf(cipherText: BytePtr; plainText: BytePtr; textSize: int;\n             key: array[32, byte]; nonce: array[12, byte]; ctr: uint32): uint32		526
-nim	chacha20X	nimcypher/algos/chacha20.html#chacha20X,BytePtr,BytePtr,int,array[,byte],array[,byte],uint64	proc chacha20X(cipherText: BytePtr; plainText: BytePtr; textSize: int;\n          key: array[32, byte]; nonce: array[24, byte]; ctr: uint64): uint64		536
-nim	chacha20	nimcypher/algos/chacha20.html#chacha20,openArray[byte],array[,byte],array[,byte],uint64	proc chacha20(data: openArray[byte]; key: array[32, byte]; nonce: array[8, byte];\n         counter: uint64 = 0): seq[byte]		551
-nim	chacha20Ietf	nimcypher/algos/chacha20.html#chacha20Ietf,openArray[byte],array[,byte],array[,byte],uint32	proc chacha20Ietf(data: openArray[byte]; key: array[32, byte];\n             nonce: array[12, byte]; counter: uint32 = 0): seq[byte]		560
-nim	chacha20X	nimcypher/algos/chacha20.html#chacha20X,openArray[byte],array[,byte],array[,byte],uint64	proc chacha20X(data: openArray[byte]; key: array[32, byte]; nonce: array[24, byte];\n          counter: uint64 = 0): seq[byte]		569
-nim	chacha20H	nimcypher/algos/chacha20.html#chacha20H,array[,byte],array[,byte]	proc chacha20H(key: array[32, byte]; input: array[16, byte]): array[32, byte]		577
-nim	chacha20HScalar	nimcypher/algos/chacha20.html#chacha20HScalar,array[,byte],array[,byte]	proc chacha20HScalar(key: array[32, byte]; input: array[16, byte]): array[32, byte]		582
-nim	chacha20DjbMode	nimcypher/algos/chacha20.html#chacha20DjbMode	Chacha20Mode.chacha20DjbMode		589
-nim	chacha20IetfMode	nimcypher/algos/chacha20.html#chacha20IetfMode	Chacha20Mode.chacha20IetfMode		589
-nim	chacha20XMode	nimcypher/algos/chacha20.html#chacha20XMode	Chacha20Mode.chacha20XMode		589
-nim	Chacha20Mode	nimcypher/algos/chacha20.html#Chacha20Mode	enum Chacha20Mode		589
-nim	Chacha20Context	nimcypher/algos/chacha20.html#Chacha20Context	object Chacha20Context		592
-nim	initChacha20Djb	nimcypher/algos/chacha20.html#initChacha20Djb,Chacha20Context,array[,byte],array[,byte],uint64	proc initChacha20Djb(ctx: var Chacha20Context; key: array[32, byte];\n                nonce: array[8, byte]; counter: uint64 = 0)		604
-nim	initChacha20Ietf	nimcypher/algos/chacha20.html#initChacha20Ietf,Chacha20Context,array[,byte],array[,byte],uint32	proc initChacha20Ietf(ctx: var Chacha20Context; key: array[32, byte];\n                 nonce: array[12, byte]; counter: uint32 = 0)		613
-nim	initChacha20X	nimcypher/algos/chacha20.html#initChacha20X,Chacha20Context,array[,byte],array[,byte],uint64	proc initChacha20X(ctx: var Chacha20Context; key: array[32, byte];\n              nonce: array[24, byte]; counter: uint64 = 0)		625
-nim	wipeChacha20Context	nimcypher/algos/chacha20.html#wipeChacha20Context,Chacha20Context	proc wipeChacha20Context(ctx: var Chacha20Context)		639
-nim	chacha20Encrypt	nimcypher/algos/chacha20.html#chacha20Encrypt,Chacha20Context,BytePtr,BytePtr,int	proc chacha20Encrypt(ctx: var Chacha20Context; dst, src: BytePtr; size: int): int		647
-nim	chacha20Encrypt	nimcypher/algos/chacha20.html#chacha20Encrypt,Chacha20Context,openArray[byte]	proc chacha20Encrypt(ctx: var Chacha20Context; data: openArray[byte]): seq[byte]		697
-nim	chacha20Final	nimcypher/algos/chacha20.html#chacha20Final,Chacha20Context,BytePtr	proc chacha20Final(ctx: var Chacha20Context; dst: BytePtr): int		707
-nim	chacha20Final	nimcypher/algos/chacha20.html#chacha20Final,Chacha20Context	proc chacha20Final(ctx: var Chacha20Context): seq[byte]		723
-nimgrp	chacha20encrypt	nimcypher/algos/chacha20.html#chacha20Encrypt-procs-all	proc		647
+nim	chacha20DjbScalar	nimcypher/algos/chacha20.html#chacha20DjbScalar,BytePtr,BytePtr,int,array[,byte],array[,byte],uint64	proc chacha20DjbScalar(cipherText: BytePtr; plainText: BytePtr; textSize: int;\n                  key: array[32, byte]; nonce: array[8, byte]; ctr: uint64): uint64		441
+nim	chacha20Djb	nimcypher/algos/chacha20.html#chacha20Djb,BytePtr,BytePtr,int,array[,byte],array[,byte],uint64	proc chacha20Djb(cipherText: BytePtr; plainText: BytePtr; textSize: int;\n            key: array[32, byte]; nonce: array[8, byte]; ctr: uint64): uint64		445
+nim	chacha20Ietf	nimcypher/algos/chacha20.html#chacha20Ietf,BytePtr,BytePtr,int,array[,byte],array[,byte],uint32	proc chacha20Ietf(cipherText: BytePtr; plainText: BytePtr; textSize: int;\n             key: array[32, byte]; nonce: array[12, byte]; ctr: uint32): uint32		556
+nim	chacha20X	nimcypher/algos/chacha20.html#chacha20X,BytePtr,BytePtr,int,array[,byte],array[,byte],uint64	proc chacha20X(cipherText: BytePtr; plainText: BytePtr; textSize: int;\n          key: array[32, byte]; nonce: array[24, byte]; ctr: uint64): uint64		566
+nim	chacha20	nimcypher/algos/chacha20.html#chacha20,openArray[byte],array[,byte],array[,byte],uint64	proc chacha20(data: openArray[byte]; key: array[32, byte]; nonce: array[8, byte];\n         counter: uint64 = 0): seq[byte]		581
+nim	chacha20Ietf	nimcypher/algos/chacha20.html#chacha20Ietf,openArray[byte],array[,byte],array[,byte],uint32	proc chacha20Ietf(data: openArray[byte]; key: array[32, byte];\n             nonce: array[12, byte]; counter: uint32 = 0): seq[byte]		590
+nim	chacha20X	nimcypher/algos/chacha20.html#chacha20X,openArray[byte],array[,byte],array[,byte],uint64	proc chacha20X(data: openArray[byte]; key: array[32, byte]; nonce: array[24, byte];\n          counter: uint64 = 0): seq[byte]		599
+nim	chacha20H	nimcypher/algos/chacha20.html#chacha20H,array[,byte],array[,byte]	proc chacha20H(key: array[32, byte]; input: array[16, byte]): array[32, byte]		607
+nim	chacha20HScalar	nimcypher/algos/chacha20.html#chacha20HScalar,array[,byte],array[,byte]	proc chacha20HScalar(key: array[32, byte]; input: array[16, byte]): array[32, byte]		612
+nim	chacha20DjbMode	nimcypher/algos/chacha20.html#chacha20DjbMode	Chacha20Mode.chacha20DjbMode		619
+nim	chacha20IetfMode	nimcypher/algos/chacha20.html#chacha20IetfMode	Chacha20Mode.chacha20IetfMode		619
+nim	chacha20XMode	nimcypher/algos/chacha20.html#chacha20XMode	Chacha20Mode.chacha20XMode		619
+nim	Chacha20Mode	nimcypher/algos/chacha20.html#Chacha20Mode	enum Chacha20Mode		619
+nim	Chacha20Context	nimcypher/algos/chacha20.html#Chacha20Context	object Chacha20Context		622
+nim	initChacha20Djb	nimcypher/algos/chacha20.html#initChacha20Djb,Chacha20Context,array[,byte],array[,byte],uint64	proc initChacha20Djb(ctx: var Chacha20Context; key: array[32, byte];\n                nonce: array[8, byte]; counter: uint64 = 0)		634
+nim	initChacha20Ietf	nimcypher/algos/chacha20.html#initChacha20Ietf,Chacha20Context,array[,byte],array[,byte],uint32	proc initChacha20Ietf(ctx: var Chacha20Context; key: array[32, byte];\n                 nonce: array[12, byte]; counter: uint32 = 0)		643
+nim	initChacha20X	nimcypher/algos/chacha20.html#initChacha20X,Chacha20Context,array[,byte],array[,byte],uint64	proc initChacha20X(ctx: var Chacha20Context; key: array[32, byte];\n              nonce: array[24, byte]; counter: uint64 = 0)		655
+nim	wipeChacha20Context	nimcypher/algos/chacha20.html#wipeChacha20Context,Chacha20Context	proc wipeChacha20Context(ctx: var Chacha20Context)		669
+nim	chacha20Encrypt	nimcypher/algos/chacha20.html#chacha20Encrypt,Chacha20Context,BytePtr,BytePtr,int	proc chacha20Encrypt(ctx: var Chacha20Context; dst, src: BytePtr; size: int): int		677
+nim	chacha20Encrypt	nimcypher/algos/chacha20.html#chacha20Encrypt,Chacha20Context,openArray[byte]	proc chacha20Encrypt(ctx: var Chacha20Context; data: openArray[byte]): seq[byte]		727
+nim	chacha20Final	nimcypher/algos/chacha20.html#chacha20Final,Chacha20Context,BytePtr	proc chacha20Final(ctx: var Chacha20Context; dst: BytePtr): int		737
+nim	chacha20Final	nimcypher/algos/chacha20.html#chacha20Final,Chacha20Context	proc chacha20Final(ctx: var Chacha20Context): seq[byte]		753
+nimgrp	chacha20encrypt	nimcypher/algos/chacha20.html#chacha20Encrypt-procs-all	proc		677
 nimgrp	chacha20hscalar	nimcypher/algos/chacha20.html#chacha20HScalar-procs-all	proc		87
-nimgrp	chacha20final	nimcypher/algos/chacha20.html#chacha20Final-procs-all	proc		707
+nimgrp	chacha20final	nimcypher/algos/chacha20.html#chacha20Final-procs-all	proc		737
 nimgrp	chacha20h	nimcypher/algos/chacha20.html#chacha20H-procs-all	proc		74
-nimgrp	chacha20ietf	nimcypher/algos/chacha20.html#chacha20Ietf-procs-all	proc		526
-nimgrp	chacha20x	nimcypher/algos/chacha20.html#chacha20X-procs-all	proc		536
+nimgrp	chacha20ietf	nimcypher/algos/chacha20.html#chacha20Ietf-procs-all	proc		556
+nimgrp	chacha20x	nimcypher/algos/chacha20.html#chacha20X-procs-all	proc		566

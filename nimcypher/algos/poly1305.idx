@@ -1,6 +1,14 @@
 nimTitle	poly1305	nimcypher/algos/poly1305.html	module nimcypher/algos/poly1305		0
-nim	Poly1305Context	nimcypher/algos/poly1305.html#Poly1305Context	object Poly1305Context		12
-nim	initPoly1305	nimcypher/algos/poly1305.html#initPoly1305,Poly1305Context,array[,byte]	proc initPoly1305(ctx: var Poly1305Context; key: array[32, byte])		77
-nim	update	nimcypher/algos/poly1305.html#update,Poly1305Context,openArray[byte]	proc update(ctx: var Poly1305Context; message: openArray[byte])		89
-nim	final	nimcypher/algos/poly1305.html#final,Poly1305Context	proc final(ctx: var Poly1305Context): array[16, byte]		120
-nim	poly1305	nimcypher/algos/poly1305.html#poly1305,openArray[byte],array[,byte]	proc poly1305(message: openArray[byte]; key: array[32, byte]): array[16, byte]		144
+nim	Poly1305Context	nimcypher/algos/poly1305.html#Poly1305Context	object Poly1305Context		15
+nim	to26	nimcypher/algos/poly1305.html#to26,array[,uint32]	proc to26(a: array[5, uint32]): array[5, uint32]		23
+nim	from26	nimcypher/algos/poly1305.html#from26,array[,uint32]	proc from26(a: array[5, uint32]): array[5, uint32]		37
+nim	mul26	nimcypher/algos/poly1305.html#mul26,array[,uint32],array[,uint32]	proc mul26(a, b: array[5, uint32]): array[5, uint32]		50
+nim	polyPow26	nimcypher/algos/poly1305.html#polyPow26,array[,uint32],int	proc polyPow26(r26: array[5, uint32]; exp: int): array[5, uint32]		85
+nim	add26	nimcypher/algos/poly1305.html#add26,array[,uint32],array[,uint32]	proc add26(a, b: array[5, uint32]): array[5, uint32]		96
+nim	initPoly1305	nimcypher/algos/poly1305.html#initPoly1305,Poly1305Context,array[,byte]	proc initPoly1305(ctx: var Poly1305Context; key: array[32, byte])		289
+nim	update	nimcypher/algos/poly1305.html#update,Poly1305Context,openArray[byte]	proc update(ctx: var Poly1305Context; message: openArray[byte])		301
+nim	final	nimcypher/algos/poly1305.html#final,Poly1305Context	proc final(ctx: var Poly1305Context): array[16, byte]		332
+nim	updateScalar	nimcypher/algos/poly1305.html#updateScalar,Poly1305Context,openArray[byte]	proc updateScalar(ctx: var Poly1305Context; message: openArray[byte])		356
+nim	finalScalar	nimcypher/algos/poly1305.html#finalScalar,Poly1305Context	proc finalScalar(ctx: var Poly1305Context): array[16, byte]		381
+nim	poly1305	nimcypher/algos/poly1305.html#poly1305,openArray[byte],array[,byte]	proc poly1305(message: openArray[byte]; key: array[32, byte]): array[16, byte]		400
+nim	poly1305Scalar	nimcypher/algos/poly1305.html#poly1305Scalar,openArray[byte],array[,byte]	proc poly1305Scalar(message: openArray[byte]; key: array[32, byte]): array[16, byte]		407
