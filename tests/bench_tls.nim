@@ -36,6 +36,8 @@ import nimcypher/tls/server
 import nimcypher/algos/ecdsa as ecdsaAlgo
 import nimcypher/algos/rsa as rsaAlgo
 import nimcypher/algos/x25519 as x25519Algo
+import nimcypher/algos/chacha20 as chachaAlgo
+import nimcypher/algos/common as commonAlgo
 
 import std/openssl
 
@@ -386,6 +388,30 @@ when isMainModule:
     let sOsslSeal = mbPerSec(tOsslSeal, bytes)
     let sOsslOpen = mbPerSec(tOsslOpen, bytes)
     echo fmt"  {name:<28}{sSeal:>16}{sOpen:>16}{sOsslSeal:>14}{sOsslOpen:>14}"
+  # Raw ChaCha20 (vertical 8-block JIT) so the cipher cost is visible apart
+  # from the Poly1305 seal in the ChaCha20-Poly1305 row above.
+  block:
+    var rk: array[32, byte]
+    var rn: array[12, byte]
+    for i in 0 ..< 32: rk[i] = byte i
+    for i in 0 ..< 12: rn[i] = byte(i + 1)
+    var rout = newSeq[byte](big.len)
+    let rp = cast[commonAlgo.BytePtr](addr rout[0])
+    let sp = cast[commonAlgo.BytePtr](addr big[0])
+    let rawIters = 300
+    let rawBytes = rawIters * big.len
+    let tRaw = timeIt(rawIters, proc() =
+      discard chachaAlgo.chacha20Ietf(rp, sp, big.len, rk, rn, 1)
+      sink = sink xor rout[0])
+    let nm = when defined(features.nimcypher.nimdynasm):
+               "ChaCha20 raw (8blk JIT)"
+             elif defined(features.nimcypher.nimsimd):
+               "ChaCha20 raw (SIMD)"
+             else:
+               "ChaCha20 raw (scalar)"
+    let sRaw = mbPerSec(tRaw, rawBytes)
+    echo "  " & alignLeft(nm, 28) & align(sRaw, 16) & align("-", 16) &
+      align("-", 14) & align("-", 14)
   echo ""
 
   # ---- D. nimcypher component ops ----

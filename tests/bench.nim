@@ -323,10 +323,11 @@ proc benchSha256() =
         nil, nil, ncProc)
 
 proc benchChacha20() =
-  for sz in [64, 1024, 65536]:
+  for sz in [64, 1024, 16384, 65536]:
     let size = sz
     let iters = if size == 64: 50_000
                 elif size == 1024: 20_000
+                elif size == 16384: 2_000
                 else: 1_000
     let msg = makeMsg(size)
     let nbytes = size
