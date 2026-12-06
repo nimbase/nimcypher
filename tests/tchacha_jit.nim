@@ -123,6 +123,32 @@ when defined(features.nimcypher.nimdynasm) and
                 check poolJit[aIdx] == e[k][w]
         else:
           skip()
+
+      test "eight-block oct path equals scalar djb":
+        ## End-to-end: bulk encryption routes full 8-block octs through the
+        ## vertical kernel; sizes straddle the oct boundary and the 4/2/1
+        ## remainder kernels.
+        if cpuHasAvx2():
+          randomize(0x8B10)
+          for nb in [0, 1, 63, 64, 65, 127, 128, 129, 511, 512, 513, 576,
+                     1023, 1024, 1025, 1536, 4096, 16384, 16391]:
+            var key: array[32, byte]
+            var nonce: array[8, byte]
+            for i in 0 ..< 32: key[i] = byte(rand(255))
+            for i in 0 ..< 8: nonce[i] = byte(rand(255))
+            var pt = newSeq[byte](max(nb, 1))
+            for i in 0 ..< nb: pt[i] = byte(rand(255))
+            let ctr = uint64(rand(high(int)))
+            var a = newSeq[byte](max(nb, 1))
+            var b = newSeq[byte](max(nb, 1))
+            discard chacha20Djb(cast[BytePtr](addr a[0]),
+                                cast[BytePtr](addr pt[0]), nb, key, nonce, ctr)
+            discard chacha20DjbScalar(cast[BytePtr](addr b[0]),
+                                      cast[BytePtr](addr pt[0]), nb, key,
+                                      nonce, ctr)
+            check a[0 ..< nb] == b[0 ..< nb]
+        else:
+          skip()
 else:
   suite "chacha jit vs scalar (requires nimdynasm)":
     test "skipped (no JIT)":

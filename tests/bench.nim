@@ -63,16 +63,16 @@ proc lockAuthScalar(key: array[32, byte], ad, cipherText: openArray[byte]):
   store64Le(cast[BytePtr](unsafeAddr sizes[8]), uint64(cipherText.len))
   var polyCtx: Poly1305Context
   initPoly1305(polyCtx, key)
-  update(polyCtx, ad)
+  updateScalar(polyCtx, ad)
   let adGap = gap(ad.len, 16)
   if adGap > 0:
-    update(polyCtx, newSeq[byte](adGap))
-  update(polyCtx, cipherText)
+    updateScalar(polyCtx, newSeq[byte](adGap))
+  updateScalar(polyCtx, cipherText)
   let ctGap = gap(cipherText.len, 16)
   if ctGap > 0:
-    update(polyCtx, newSeq[byte](ctGap))
-  update(polyCtx, sizes)
-  result = final(polyCtx)
+    updateScalar(polyCtx, newSeq[byte](ctGap))
+  updateScalar(polyCtx, sizes)
+  result = finalScalar(polyCtx)
 
 proc aeadLockScalar(key: array[32, byte], nonce: array[24, byte],
                     plaintext: openArray[byte]):
@@ -383,13 +383,29 @@ proc benchPoly1305() =
     var key: array[32, uint8]
     for i in 0 ..< 32: key[i] = byte(i)
     var macC: array[16, uint8]
-    bench("poly1305 " & $size & "B", iters,
-      proc() =
-        crypto_poly1305(macC, toPtr(msg), csize_t(msg.len), key)
-        sink = sink xor macC[0],
-      proc() =
-        let m = poly1305(msg, key)
-        sink = sink xor m[0])
+    # `n` is the explicit scalar reference; `nj` the JIT bulk kernel
+    # (nil without nimdynasm). No `+SIMD` column: Poly has no nimsimd
+    # kernel, scalar and dispatched coincide there.
+    when defined(features.nimcypher.nimdynasm):
+      bench("poly1305 " & $size & "B", iters,
+        proc() =
+          crypto_poly1305(macC, toPtr(msg), csize_t(msg.len), key)
+          sink = sink xor macC[0],
+        proc() =
+          let m = poly1305Scalar(msg, key)
+          sink = sink xor m[0],
+        nil,
+        proc() =
+          let m = poly1305(msg, key)
+          sink = sink xor m[0])
+    else:
+      bench("poly1305 " & $size & "B", iters,
+        proc() =
+          crypto_poly1305(macC, toPtr(msg), csize_t(msg.len), key)
+          sink = sink xor macC[0],
+        proc() =
+          let m = poly1305(msg, key)
+          sink = sink xor m[0])
 
 proc benchAead() =
   for sz in [1024, 65536]:

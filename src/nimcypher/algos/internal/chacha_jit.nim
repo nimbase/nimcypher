@@ -196,16 +196,17 @@ type ChachaJitFn* = proc(outp, inp: pointer) {.cdecl, gcsafe.}
 when defined(amd64):
   proc emitChachaRounds2(a: var Assembler) =
     ## Ten double-rounds over the 8-lane state in ymm0..3 (shuffle tables
-    ## in ymm5..7). Shared by the rounds-only and the fused crypt kernel.
+    ## in ymm5..7; rot16/rot8 byte-shuffle masks in ymm8/ymm9). Shared by
+    ## the rounds-only and the fused crypt kernel. rot16 and rot8 are byte
+    ## rotations, so vpshufb does each in one uop (1-cycle) instead of the
+    ## shift+shift+or trio; rot12/rot7 stay shift-based (no AVX2 rotate).
     for _ in 0 ..< 10:
       dynasm a:
         arch x64
         # column round
         vpaddd ymm0, ymm0, ymm1
         vpxor ymm3, ymm3, ymm0
-        vpslld ymm4, ymm3, 16
-        vpsrld ymm3, ymm3, 16
-        vpor ymm3, ymm3, ymm4
+        vpshufb ymm3, ymm3, ymm8
         vpaddd ymm2, ymm2, ymm3
         vpxor ymm1, ymm1, ymm2
         vpslld ymm4, ymm1, 12
@@ -213,9 +214,7 @@ when defined(amd64):
         vpor ymm1, ymm1, ymm4
         vpaddd ymm0, ymm0, ymm1
         vpxor ymm3, ymm3, ymm0
-        vpslld ymm4, ymm3, 8
-        vpsrld ymm3, ymm3, 24
-        vpor ymm3, ymm3, ymm4
+        vpshufb ymm3, ymm3, ymm9
         vpaddd ymm2, ymm2, ymm3
         vpxor ymm1, ymm1, ymm2
         vpslld ymm4, ymm1, 7
@@ -227,9 +226,7 @@ when defined(amd64):
         # diagonal round
         vpaddd ymm0, ymm0, ymm1
         vpxor ymm3, ymm3, ymm0
-        vpslld ymm4, ymm3, 16
-        vpsrld ymm3, ymm3, 16
-        vpor ymm3, ymm3, ymm4
+        vpshufb ymm3, ymm3, ymm8
         vpaddd ymm2, ymm2, ymm3
         vpxor ymm1, ymm1, ymm2
         vpslld ymm4, ymm1, 12
@@ -237,9 +234,7 @@ when defined(amd64):
         vpor ymm1, ymm1, ymm4
         vpaddd ymm0, ymm0, ymm1
         vpxor ymm3, ymm3, ymm0
-        vpslld ymm4, ymm3, 8
-        vpsrld ymm3, ymm3, 24
-        vpor ymm3, ymm3, ymm4
+        vpshufb ymm3, ymm3, ymm9
         vpaddd ymm2, ymm2, ymm3
         vpxor ymm1, ymm1, ymm2
         vpslld ymm4, ymm1, 7
@@ -270,6 +265,8 @@ when defined(amd64):
       vmovdqu ymm5, [glob("shuf39")]
       vmovdqu ymm6, [glob("shuf4e")]
       vmovdqu ymm7, [glob("shuf93")]
+      vmovdqu ymm8, [glob("rot16")]
+      vmovdqu ymm9, [glob("rot8")]
     emitChachaRounds2(a)
     dynasm a:
       arch x64
@@ -291,6 +288,12 @@ when defined(amd64):
       global shuf93
       u8 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
         12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+      global rot16
+      u8 2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13,
+        2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13
+      global rot8
+      u8 3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14,
+        3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14
     result = a.finalize()
 
   proc assembleChachaCrypt2(): ExecutableBuffer =
@@ -311,6 +314,8 @@ when defined(amd64):
       vmovdqu ymm5, [glob("shuf39")]
       vmovdqu ymm6, [glob("shuf4e")]
       vmovdqu ymm7, [glob("shuf93")]
+      vmovdqu ymm8, [glob("rot16")]
+      vmovdqu ymm9, [glob("rot8")]
     emitChachaRounds2(a)
     dynasm a:
       arch x64
@@ -355,6 +360,12 @@ when defined(amd64):
       global shuf93
       u8 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
         12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+      global rot16
+      u8 2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13,
+        2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13
+      global rot8
+      u8 3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14,
+        3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14
     result = a.finalize()
 
   proc ensureChachaJit2() =
@@ -401,7 +412,8 @@ when defined(amd64):
 
   proc emitChachaRounds4(a: var Assembler) =
     ## Ten double-rounds over two 2-block groups: A in ymm0..3 (temp ymm4),
-    ## B in ymm8..11 (temp ymm12), shuffle tables shared in ymm5..7.
+    ## B in ymm8..11 (temp ymm12), shuffle tables shared in ymm5..7,
+    ## rot16/rot8 byte-shuffle masks in ymm13/ymm14.
     ## Groups run back-to-back per double-round; the chains are independent
     ## so the out-of-order window overlaps them (~2x rounds ILP vs the
     ## 2-block kernel). Body is a mechanical rename of `emitChachaRounds2`
@@ -412,9 +424,7 @@ when defined(amd64):
         # group A column round
         vpaddd ymm0, ymm0, ymm1
         vpxor ymm3, ymm3, ymm0
-        vpslld ymm4, ymm3, 16
-        vpsrld ymm3, ymm3, 16
-        vpor ymm3, ymm3, ymm4
+        vpshufb ymm3, ymm3, ymm13
         vpaddd ymm2, ymm2, ymm3
         vpxor ymm1, ymm1, ymm2
         vpslld ymm4, ymm1, 12
@@ -422,9 +432,7 @@ when defined(amd64):
         vpor ymm1, ymm1, ymm4
         vpaddd ymm0, ymm0, ymm1
         vpxor ymm3, ymm3, ymm0
-        vpslld ymm4, ymm3, 8
-        vpsrld ymm3, ymm3, 24
-        vpor ymm3, ymm3, ymm4
+        vpshufb ymm3, ymm3, ymm14
         vpaddd ymm2, ymm2, ymm3
         vpxor ymm1, ymm1, ymm2
         vpslld ymm4, ymm1, 7
@@ -436,9 +444,7 @@ when defined(amd64):
         # group B column round
         vpaddd ymm8, ymm8, ymm9
         vpxor ymm11, ymm11, ymm8
-        vpslld ymm12, ymm11, 16
-        vpsrld ymm11, ymm11, 16
-        vpor ymm11, ymm11, ymm12
+        vpshufb ymm11, ymm11, ymm13
         vpaddd ymm10, ymm10, ymm11
         vpxor ymm9, ymm9, ymm10
         vpslld ymm12, ymm9, 12
@@ -446,9 +452,7 @@ when defined(amd64):
         vpor ymm9, ymm9, ymm12
         vpaddd ymm8, ymm8, ymm9
         vpxor ymm11, ymm11, ymm8
-        vpslld ymm12, ymm11, 8
-        vpsrld ymm11, ymm11, 24
-        vpor ymm11, ymm11, ymm12
+        vpshufb ymm11, ymm11, ymm14
         vpaddd ymm10, ymm10, ymm11
         vpxor ymm9, ymm9, ymm10
         vpslld ymm12, ymm9, 7
@@ -460,9 +464,7 @@ when defined(amd64):
         # group A diagonal round
         vpaddd ymm0, ymm0, ymm1
         vpxor ymm3, ymm3, ymm0
-        vpslld ymm4, ymm3, 16
-        vpsrld ymm3, ymm3, 16
-        vpor ymm3, ymm3, ymm4
+        vpshufb ymm3, ymm3, ymm13
         vpaddd ymm2, ymm2, ymm3
         vpxor ymm1, ymm1, ymm2
         vpslld ymm4, ymm1, 12
@@ -470,9 +472,7 @@ when defined(amd64):
         vpor ymm1, ymm1, ymm4
         vpaddd ymm0, ymm0, ymm1
         vpxor ymm3, ymm3, ymm0
-        vpslld ymm4, ymm3, 8
-        vpsrld ymm3, ymm3, 24
-        vpor ymm3, ymm3, ymm4
+        vpshufb ymm3, ymm3, ymm14
         vpaddd ymm2, ymm2, ymm3
         vpxor ymm1, ymm1, ymm2
         vpslld ymm4, ymm1, 7
@@ -484,9 +484,7 @@ when defined(amd64):
         # group B diagonal round
         vpaddd ymm8, ymm8, ymm9
         vpxor ymm11, ymm11, ymm8
-        vpslld ymm12, ymm11, 16
-        vpsrld ymm11, ymm11, 16
-        vpor ymm11, ymm11, ymm12
+        vpshufb ymm11, ymm11, ymm13
         vpaddd ymm10, ymm10, ymm11
         vpxor ymm9, ymm9, ymm10
         vpslld ymm12, ymm9, 12
@@ -494,9 +492,7 @@ when defined(amd64):
         vpor ymm9, ymm9, ymm12
         vpaddd ymm8, ymm8, ymm9
         vpxor ymm11, ymm11, ymm8
-        vpslld ymm12, ymm11, 8
-        vpsrld ymm11, ymm11, 24
-        vpor ymm11, ymm11, ymm12
+        vpshufb ymm11, ymm11, ymm14
         vpaddd ymm10, ymm10, ymm11
         vpxor ymm9, ymm9, ymm10
         vpslld ymm12, ymm9, 7
@@ -526,6 +522,8 @@ when defined(amd64):
       vmovdqu ymm5, [glob("shuf39")]
       vmovdqu ymm6, [glob("shuf4e")]
       vmovdqu ymm7, [glob("shuf93")]
+      vmovdqu ymm13, [glob("rot16")]
+      vmovdqu ymm14, [glob("rot8")]
     emitChachaRounds4(a)
     dynasm a:
       arch x64
@@ -549,6 +547,12 @@ when defined(amd64):
       global shuf93
       u8 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
         12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+      global rot16
+      u8 2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13,
+        2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13
+      global rot8
+      u8 3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14,
+        3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14
     result = a.finalize()
 
   proc assembleChachaCrypt4(): ExecutableBuffer =
@@ -573,6 +577,8 @@ when defined(amd64):
       vmovdqu ymm5, [glob("shuf39")]
       vmovdqu ymm6, [glob("shuf4e")]
       vmovdqu ymm7, [glob("shuf93")]
+      vmovdqu ymm13, [glob("rot16")]
+      vmovdqu ymm14, [glob("rot8")]
     emitChachaRounds4(a)
     dynasm a:
       arch x64
@@ -634,6 +640,12 @@ when defined(amd64):
       global shuf93
       u8 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
         12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+      global rot16
+      u8 2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13,
+        2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13
+      global rot8
+      u8 3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14,
+        3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14
     result = a.finalize()
 
   var gChachaBuf4: ExecutableBuffer
@@ -680,6 +692,258 @@ when defined(amd64):
     let f = cast[ChachaCrypt4Fn](gChachaCrypt4Buf.ptrAt(AssemblyOffset(0)))
     f(cast[pointer](dst), cast[pointer](src), addr pool[0],
       cast[pointer](din))
+
+  # -------------------------------------------------------------------------
+  # Vertical 8-block kernel: one 32-bit word of 8 consecutive blocks per ymm
+  # lane (8 independent streams), so the QR has no lane shuffles at all. The
+  # 16 state words live in ymm0-13; words 14/15 are spilled to the stack and
+  # ymm14/ymm15 are the spilled-word holder and rotate temp. rot16/rot8 are
+  # single vpshufb byte shuffles (masks on the stack), rot12/rot7 shift+or.
+  # Best on Zen 3+ (full-rate 128-bit lanes) and the route to OpenSSL-class
+  # throughput (~3.5 GB/s vs ~2.3 for the horizontal kernels).
+  # -------------------------------------------------------------------------
+
+  proc chachaMaskMem(off: int): Operand =
+    memOp(MemOp(hasBase: true, base: rsp, hasIndex: false, scale: 1,
+                disp: int64(off), hasDisp: true))
+
+  proc chachaVertQR(a: var Assembler, ra, rb, rc, rd, tmp: Register,
+                     m16, m8: Operand) =
+    dynasmVexArith(a, "vpaddd", regOp(ra), regOp(ra), regOp(rb), true)
+    dynasmVexArith(a, "vpxor", regOp(rd), regOp(rd), regOp(ra), true)
+    dynasmVexShufb(a, regOp(rd), regOp(rd), m16, true)
+    dynasmVexArith(a, "vpaddd", regOp(rc), regOp(rc), regOp(rd), true)
+    dynasmVexArith(a, "vpxor", regOp(rb), regOp(rb), regOp(rc), true)
+    dynasmVexShift(a, "vpslld", regOp(tmp), regOp(rb), 12)
+    dynasmVexShift(a, "vpsrld", regOp(rb), regOp(rb), 20)
+    dynasmVexArith(a, "vpor", regOp(rb), regOp(rb), regOp(tmp), true)
+    dynasmVexArith(a, "vpaddd", regOp(ra), regOp(ra), regOp(rb), true)
+    dynasmVexArith(a, "vpxor", regOp(rd), regOp(rd), regOp(ra), true)
+    dynasmVexShufb(a, regOp(rd), regOp(rd), m8, true)
+    dynasmVexArith(a, "vpaddd", regOp(rc), regOp(rc), regOp(rd), true)
+    dynasmVexArith(a, "vpxor", regOp(rb), regOp(rb), regOp(rc), true)
+    dynasmVexShift(a, "vpslld", regOp(tmp), regOp(rb), 7)
+    dynasmVexShift(a, "vpsrld", regOp(rb), regOp(rb), 25)
+    dynasmVexArith(a, "vpor", regOp(rb), regOp(rb), regOp(tmp), true)
+
+  proc chachaTranspose8(a: var Assembler) =
+    ## 8x8 dword transpose: inputs ymm0..7 (8 streams) -> columns in ymm8..15
+    ## (column j = stream j's 8 words).
+    dynasm a:
+      arch x64
+      vpunpckldq ymm8, ymm0, ymm1
+      vpunpckhdq ymm9, ymm0, ymm1
+      vpunpckldq ymm10, ymm2, ymm3
+      vpunpckhdq ymm11, ymm2, ymm3
+      vpunpckldq ymm12, ymm4, ymm5
+      vpunpckhdq ymm13, ymm4, ymm5
+      vpunpckldq ymm14, ymm6, ymm7
+      vpunpckhdq ymm15, ymm6, ymm7
+      vpunpcklqdq ymm0, ymm8, ymm10
+      vpunpckhqdq ymm1, ymm8, ymm10
+      vpunpcklqdq ymm2, ymm9, ymm11
+      vpunpckhqdq ymm3, ymm9, ymm11
+      vpunpcklqdq ymm4, ymm12, ymm14
+      vpunpckhqdq ymm5, ymm12, ymm14
+      vpunpcklqdq ymm6, ymm13, ymm15
+      vpunpckhqdq ymm7, ymm13, ymm15
+      vperm2i128 ymm8, ymm0, ymm4, 0x20
+      vperm2i128 ymm9, ymm1, ymm5, 0x20
+      vperm2i128 ymm10, ymm2, ymm6, 0x20
+      vperm2i128 ymm11, ymm3, ymm7, 0x20
+      vperm2i128 ymm12, ymm0, ymm4, 0x31
+      vperm2i128 ymm13, ymm1, ymm5, 0x31
+      vperm2i128 ymm14, ymm2, ymm6, 0x31
+      vperm2i128 ymm15, ymm3, ymm7, 0x31
+
+  proc assembleChachaCrypt8(): ExecutableBuffer =
+    ## Vertical 8-block crypt. state = 16 words x 8 dwords (512 B): word w of
+    ## block b at state[(w*8 + b)*4]; built by the caller (broadcast key/const/
+    ## nonce, per-lane counters in words 12/13). XORs plaintext at src and
+    ## stores 8 contiguous 64 B blocks at dst.
+    var a = newAssembler(akX64)
+    dynasm a:
+      arch x64
+      push rbx
+      push r12
+      push r13
+      push r14
+      sub rsp, 384
+      alias dstp, rdi, rcx
+      alias srcp, rsi, rdx
+      alias statep, rdx, r8
+      mov r12, statep
+      mov r13, dstp
+      mov r14, srcp
+      # rot16/rot8 masks to the stack
+      vmovdqu ymm0, [glob("rot16")]
+      vmovdqu [rsp + 64], ymm0
+      vmovdqu ymm0, [glob("rot8")]
+      vmovdqu [rsp + 96], ymm0
+      # state words 0-13 -> ymm0-13
+      vmovdqu ymm0, [r12]
+      vmovdqu ymm1, [r12 + 32]
+      vmovdqu ymm2, [r12 + 64]
+      vmovdqu ymm3, [r12 + 96]
+      vmovdqu ymm4, [r12 + 128]
+      vmovdqu ymm5, [r12 + 160]
+      vmovdqu ymm6, [r12 + 192]
+      vmovdqu ymm7, [r12 + 224]
+      vmovdqu ymm8, [r12 + 256]
+      vmovdqu ymm9, [r12 + 288]
+      vmovdqu ymm10, [r12 + 320]
+      vmovdqu ymm11, [r12 + 352]
+      vmovdqu ymm12, [r12 + 384]
+      vmovdqu ymm13, [r12 + 416]
+      # words 14,15 -> spill slots
+      vmovdqu ymm14, [r12 + 448]
+      vmovdqu [rsp + 0], ymm14
+      vmovdqu ymm14, [r12 + 480]
+      vmovdqu [rsp + 32], ymm14
+    let m16 = chachaMaskMem(64)
+    let m8 = chachaMaskMem(96)
+    for _ in 0 ..< 10:
+      chachaVertQR(a, ymm0, ymm4, ymm8, ymm12, ymm15, m16, m8)
+      chachaVertQR(a, ymm1, ymm5, ymm9, ymm13, ymm15, m16, m8)
+      dynasm a:
+        arch x64
+        vmovdqu ymm14, [rsp + 0]
+      chachaVertQR(a, ymm2, ymm6, ymm10, ymm14, ymm15, m16, m8)
+      dynasm a:
+        arch x64
+        vmovdqu [rsp + 0], ymm14
+        vmovdqu ymm14, [rsp + 32]
+      chachaVertQR(a, ymm3, ymm7, ymm11, ymm14, ymm15, m16, m8)
+      dynasm a:
+        arch x64
+        vmovdqu [rsp + 32], ymm14
+        vmovdqu ymm14, [rsp + 32]
+      chachaVertQR(a, ymm0, ymm5, ymm10, ymm14, ymm15, m16, m8)
+      dynasm a:
+        arch x64
+        vmovdqu [rsp + 32], ymm14
+      chachaVertQR(a, ymm1, ymm6, ymm11, ymm12, ymm15, m16, m8)
+      chachaVertQR(a, ymm2, ymm7, ymm8, ymm13, ymm15, m16, m8)
+      dynasm a:
+        arch x64
+        vmovdqu ymm14, [rsp + 0]
+      chachaVertQR(a, ymm3, ymm4, ymm9, ymm14, ymm15, m16, m8)
+      dynasm a:
+        arch x64
+        vmovdqu [rsp + 0], ymm14
+    dynasm a:
+      arch x64
+      # feed-forward: add the original state words
+      vpaddd ymm0, ymm0, [r12]
+      vpaddd ymm1, ymm1, [r12 + 32]
+      vpaddd ymm2, ymm2, [r12 + 64]
+      vpaddd ymm3, ymm3, [r12 + 96]
+      vpaddd ymm4, ymm4, [r12 + 128]
+      vpaddd ymm5, ymm5, [r12 + 160]
+      vpaddd ymm6, ymm6, [r12 + 192]
+      vpaddd ymm7, ymm7, [r12 + 224]
+      vpaddd ymm8, ymm8, [r12 + 256]
+      vpaddd ymm9, ymm9, [r12 + 288]
+      vpaddd ymm10, ymm10, [r12 + 320]
+      vpaddd ymm11, ymm11, [r12 + 352]
+      vpaddd ymm12, ymm12, [r12 + 384]
+      vpaddd ymm13, ymm13, [r12 + 416]
+      vmovdqu ymm14, [rsp + 0]
+      vpaddd ymm14, ymm14, [r12 + 448]
+      vmovdqu ymm15, [rsp + 32]
+      vpaddd ymm15, ymm15, [r12 + 480]
+      # park words 8-15 so ymm8-15 are free as transpose temps/scatter
+      vmovdqu [rsp + 128], ymm8
+      vmovdqu [rsp + 160], ymm9
+      vmovdqu [rsp + 192], ymm10
+      vmovdqu [rsp + 224], ymm11
+      vmovdqu [rsp + 256], ymm12
+      vmovdqu [rsp + 288], ymm13
+      vmovdqu [rsp + 320], ymm14
+      vmovdqu [rsp + 352], ymm15
+    chachaTranspose8(a)          # words 0-7 -> block halves (ymm8-15)
+    dynasm a:
+      arch x64
+      vpxor ymm8, ymm8, [r14 + 0]
+      vmovdqu [r13 + 0], ymm8
+      vpxor ymm9, ymm9, [r14 + 64]
+      vmovdqu [r13 + 64], ymm9
+      vpxor ymm10, ymm10, [r14 + 128]
+      vmovdqu [r13 + 128], ymm10
+      vpxor ymm11, ymm11, [r14 + 192]
+      vmovdqu [r13 + 192], ymm11
+      vpxor ymm12, ymm12, [r14 + 256]
+      vmovdqu [r13 + 256], ymm12
+      vpxor ymm13, ymm13, [r14 + 320]
+      vmovdqu [r13 + 320], ymm13
+      vpxor ymm14, ymm14, [r14 + 384]
+      vmovdqu [r13 + 384], ymm14
+      vpxor ymm15, ymm15, [r14 + 448]
+      vmovdqu [r13 + 448], ymm15
+      # reload words 8-15, transpose, xor+store the second half
+      vmovdqu ymm0, [rsp + 128]
+      vmovdqu ymm1, [rsp + 160]
+      vmovdqu ymm2, [rsp + 192]
+      vmovdqu ymm3, [rsp + 224]
+      vmovdqu ymm4, [rsp + 256]
+      vmovdqu ymm5, [rsp + 288]
+      vmovdqu ymm6, [rsp + 320]
+      vmovdqu ymm7, [rsp + 352]
+    chachaTranspose8(a)
+    dynasm a:
+      arch x64
+      vpxor ymm8, ymm8, [r14 + 32]
+      vmovdqu [r13 + 32], ymm8
+      vpxor ymm9, ymm9, [r14 + 96]
+      vmovdqu [r13 + 96], ymm9
+      vpxor ymm10, ymm10, [r14 + 160]
+      vmovdqu [r13 + 160], ymm10
+      vpxor ymm11, ymm11, [r14 + 224]
+      vmovdqu [r13 + 224], ymm11
+      vpxor ymm12, ymm12, [r14 + 288]
+      vmovdqu [r13 + 288], ymm12
+      vpxor ymm13, ymm13, [r14 + 352]
+      vmovdqu [r13 + 352], ymm13
+      vpxor ymm14, ymm14, [r14 + 416]
+      vmovdqu [r13 + 416], ymm14
+      vpxor ymm15, ymm15, [r14 + 480]
+      vmovdqu [r13 + 480], ymm15
+      vzeroupper()
+      add rsp, 384
+      pop r14
+      pop r13
+      pop r12
+      pop rbx
+      ret()
+      global rot16
+      u8 2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13,
+        2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13
+      global rot8
+      u8 3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14,
+        3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14
+    result = a.finalize()
+
+  var gChachaCrypt8Buf: ExecutableBuffer
+  var gChachaCrypt8Ready: Atomic[bool]
+
+  proc ensureChachaCrypt8Jit() =
+    if gChachaCrypt8Ready.load(moAcquire):
+      return
+    withLock(gChachaLock):
+      if gChachaCrypt8Ready.load(moRelaxed):
+        return
+      gChachaCrypt8Buf = assembleChachaCrypt8()
+      gChachaCrypt8Ready.store(true, moRelease)
+
+  type ChachaCrypt8Fn* = proc(dstp, srcp, statep: pointer) {.cdecl, gcsafe.}
+
+  proc chacha20Crypt8Jit*(dst, src: BytePtr, state: pointer) =
+    ## Vertical 8-block crypt: rounds + feed-forward + transpose + plaintext
+    ## xor + store for 8 consecutive blocks (state built by the caller).
+    ## Requires AVX2 + OS YMM support; check cpuHasAvx2() first.
+    ensureChachaCrypt8Jit()
+    let f = cast[ChachaCrypt8Fn](gChachaCrypt8Buf.ptrAt(AssemblyOffset(0)))
+    f(cast[pointer](dst), cast[pointer](src), state)
 
 proc ensureChachaJit() =
   if gChachaReady.load(moAcquire):

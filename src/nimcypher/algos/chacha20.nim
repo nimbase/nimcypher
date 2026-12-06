@@ -309,9 +309,39 @@ when defined(features.nimcypher.nimdynasm) and defined(amd64):
     var textSize2 = textSize
     var ct = cipherText
     var pt = plainText
+    var c = ctr
+    # Vertical 8-block path (encrypt only) for full octs; the remainder
+    # (< 8 blocks) falls through to the quad/pair/single kernels below.
+    if pt != nil:
+      let nbOcts = (textSize2 shr 6) shr 3
+      if nbOcts > 0:
+        var st8: array[16, array[8, uint32]]
+        # broadcast words 0-3 (constants), 4-11 (key), 14,15 (nonce)
+        for w in 0 ..< 4:
+          let v = load32Le(cast[BytePtr](unsafeAddr chacha20Constant[w * 4]))
+          for b in 0 ..< 8: st8[w][b] = v
+        for w in 0 ..< 8:
+          let v = load32Le(cast[BytePtr](unsafeAddr key[w * 4]))
+          for b in 0 ..< 8: st8[4 + w][b] = v
+        let n0 = load32Le(cast[BytePtr](unsafeAddr nonce[0]))
+        let n1 = load32Le(cast[BytePtr](unsafeAddr nonce[4]))
+        for b in 0 ..< 8:
+          st8[14][b] = n0
+          st8[15][b] = n1
+        var c8 = c
+        for _ in 0 ..< nbOcts:
+          for b in 0 ..< 8:
+            let cc = c8 + uint64(b)
+            st8[12][b] = uint32(cc)
+            st8[13][b] = uint32(cc shr 32)
+          chacha20Crypt8Jit(ct, pt, cast[pointer](addr st8[0][0]))
+          ct = ct + 512
+          pt = pt + 512
+          c8 = c8 + 8
+        c = c8
+        textSize2 = textSize2 - nbOcts * 512
     let nbBlocks = textSize2 shr 6
     let nbQuads = nbBlocks shr 2
-    var c = ctr
     if pt != nil:
       copyMem(addr dinQ[0], addr dinQTmpl[0], 256)
       for _ in 0 ..< nbQuads:

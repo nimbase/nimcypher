@@ -37,7 +37,7 @@ const
 
 type BytePtr* = ptr UncheckedArray[byte]
 
-proc `+`*(p: BytePtr, n: int): BytePtr =
+proc `+`*(p: BytePtr, n: int): BytePtr {.inline.} =
   result = cast[BytePtr](cast[uint](p) + uint(n))
 
 proc load24Le*(s: BytePtr): uint32 {.inline.} =
