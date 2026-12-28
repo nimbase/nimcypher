@@ -545,6 +545,8 @@ proc feed*(c: var TlsServerConn, chunk: openArray[byte]) =
     c.processRecords()
   except ValueError as e:
     c.failConn(adDecodeError, "decode: " & e.msg)
+  except RangeDefect, IndexDefect:
+    c.failConn(adDecodeError, "decode: malformed record")
 
 # --- traffic API ---
 

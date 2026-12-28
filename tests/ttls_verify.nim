@@ -94,3 +94,22 @@ suite "chain validation":
     test "expired leaf fails":
       check not verifyChain(leafDer, @[intDer], store, "service.example",
         now = getTime().toUnix() + 60 * 86400)
+
+    # Self-signed CA cert used directly as a server leaf (dev pattern):
+    # accepted only when the store trusts that exact cert.
+    run(dir, osslBin & " ecparam -name prime256v1 -genkey -noout -out self.key")
+    run(dir, osslBin & " req -x509 -new -key self.key -sha256 -days 30 " &
+      "-subj \"/CN=localhost\" " &
+      "-addext \"basicConstraints=critical,CA:true\" " &
+      "-addext \"subjectAltName=DNS:localhost\" " &
+      "-addext \"keyUsage=critical,digitalSignature,keyCertSign\" " &
+      "-addext \"extendedKeyUsage=serverAuth\" -out self.pem")
+    let selfDer = pemBlocks(readFile(dir / "self.pem"))[0]
+
+    test "directly trusted self-signed CA leaf verifies":
+      var selfStore = TrustStore()
+      selfStore.addDer(selfDer)
+      check verifyChain(selfDer, @[], selfStore, "localhost")
+
+    test "untrusted self-signed CA leaf rejected":
+      check not verifyChain(selfDer, @[], store, "localhost")

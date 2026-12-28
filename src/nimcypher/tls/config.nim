@@ -12,6 +12,10 @@ type
     sigSchemes*: seq[SignatureScheme]
     alpn*: seq[string]
     roots*: TrustStore
+    skipVerify*: bool
+      ## When true, skip certificate chain + hostname validation entirely.
+      ## Insecure: self-signed/dev servers only. Default false (verify),
+      ## so a struct-literal config is secure by construction.
 
 proc defaultClientConfig*(): ClientConfig =
   result.suites = @[TlsAes128GcmSha256, TlsAes256GcmSha384,

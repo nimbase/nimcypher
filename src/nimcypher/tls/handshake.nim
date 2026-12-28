@@ -165,9 +165,30 @@ proc encodeClientHello*(ch: ClientHello): seq[byte] =
   body.writeOpaque16(exts)
   wrapHandshake(htClientHello, body)
 
+proc toNamedGroup(v: uint16): tuple[ok: bool, g: NamedGroup] =
+  ## Wire value -> NamedGroup without a range-checked enum conversion
+  ## (unknown groups like ML-KEM are common in real ClientHellos).
+  case v
+  of uint16(ord(ngSecp256r1)): (true, ngSecp256r1)
+  of uint16(ord(ngSecp384r1)): (true, ngSecp384r1)
+  of uint16(ord(ngSecp521r1)): (true, ngSecp521r1)
+  of uint16(ord(ngX25519)): (true, ngX25519)
+  else: (false, ngX25519)
+
+proc toSignatureScheme(v: uint16): tuple[ok: bool, s: SignatureScheme] =
+  case v
+  of uint16(ord(ssEcdsaSecp256r1Sha256)): (true, ssEcdsaSecp256r1Sha256)
+  of uint16(ord(ssEcdsaSecp384r1Sha384)): (true, ssEcdsaSecp384r1Sha384)
+  of uint16(ord(ssEcdsaSecp521r1Sha512)): (true, ssEcdsaSecp521r1Sha512)
+  of uint16(ord(ssRsaPssRsaeSha256)): (true, ssRsaPssRsaeSha256)
+  of uint16(ord(ssRsaPssRsaeSha384)): (true, ssRsaPssRsaeSha384)
+  of uint16(ord(ssRsaPssRsaeSha512)): (true, ssRsaPssRsaeSha512)
+  of uint16(ord(ssEd25519)): (true, ssEd25519)
+  else: (false, ssEd25519)
+
 proc decodeClientHello*(msg: openArray[byte]): ClientHello =
   var r = initReader(msg)
-  if HandshakeType(r.readByte()) != htClientHello:
+  if r.readByte() != byte(ord(htClientHello)):
     raise newException(ValueError, "not a ClientHello")
   let bodyLen = r.readUint24()
   let body = r.readBytes(bodyLen)
@@ -180,7 +201,17 @@ proc decodeClientHello*(msg: openArray[byte]): ClientHello =
   let csBytes = b.readOpaque16()
   var c = initReader(csBytes)
   while c.remaining > 0:
-    result.cipherSuites.add(CipherSuiteId(c.readUint16()))
+    # Real clients offer TLS 1.2 suites alongside 1.3 ones. Skip anything
+    # this TLS 1.3-only stack cannot negotiate (also avoids a range-checked
+    # enum conversion crash: CipherSuiteId's values are contiguous).
+    case c.readUint16()
+    of uint16(ord(TlsAes128GcmSha256)):
+      result.cipherSuites.add(TlsAes128GcmSha256)
+    of uint16(ord(TlsAes256GcmSha384)):
+      result.cipherSuites.add(TlsAes256GcmSha384)
+    of uint16(ord(TlsChacha20Poly1305Sha256)):
+      result.cipherSuites.add(TlsChacha20Poly1305Sha256)
+    else: discard
   let comp = b.readOpaque8()
   if comp.len != 1 or comp[0] != 0:
     raise newException(ValueError, "ClientHello must offer null compression")
@@ -209,13 +240,17 @@ proc decodeClientHello*(msg: openArray[byte]): ClientHello =
       let lst = er.readOpaque16()
       var lr = initReader(lst)
       while lr.remaining > 0:
-        result.groups.add(NamedGroup(lr.readUint16()))
+        let (ok, g) = toNamedGroup(lr.readUint16())
+        if ok:
+          result.groups.add(g) # unknown groups (ffdhe, ML-KEM...) skipped
     of uint16(ord(extSignatureAlgorithms)):
       var er = initReader(d)
       let lst = er.readOpaque16()
       var lr = initReader(lst)
       while lr.remaining > 0:
-        result.sigSchemes.add(SignatureScheme(lr.readUint16()))
+        let (ok, s) = toSignatureScheme(lr.readUint16())
+        if ok:
+          result.sigSchemes.add(s)
     of uint16(ord(extSupportedVersions)):
       var er = initReader(d)
       let n = int(er.readByte())
@@ -228,9 +263,10 @@ proc decodeClientHello*(msg: openArray[byte]): ClientHello =
       let lst = er.readOpaque16()
       var lr = initReader(lst)
       while lr.remaining > 0:
-        let g = NamedGroup(lr.readUint16())
+        let (ok, g) = toNamedGroup(lr.readUint16())
         let ke = lr.readOpaque16()
-        result.keyShares.add(KeyShareEntry(group: g, keyExchange: ke))
+        if ok:
+          result.keyShares.add(KeyShareEntry(group: g, keyExchange: ke))
     else: discard
 
 proc encodeServerHello*(sh: ServerHello): seq[byte] =
@@ -249,7 +285,7 @@ proc encodeServerHello*(sh: ServerHello): seq[byte] =
 
 proc decodeServerHello*(msg: openArray[byte]): ServerHello =
   var r = initReader(msg)
-  if HandshakeType(r.readByte()) != htServerHello:
+  if r.readByte() != byte(ord(htServerHello)):
     raise newException(ValueError, "not a ServerHello")
   let bodyLen = r.readUint24()
   let body = r.readBytes(bodyLen)
@@ -260,7 +296,13 @@ proc decodeServerHello*(msg: openArray[byte]): ServerHello =
   for i in 0 ..< 32: result.random[i] = b.readByte()
   result.isRetryRequest = result.random == HrrRandom
   result.sessionIdEcho = b.readOpaque8()
-  result.cipherSuite = CipherSuiteId(b.readUint16())
+  case b.readUint16()
+  of uint16(ord(TlsAes128GcmSha256)): result.cipherSuite = TlsAes128GcmSha256
+  of uint16(ord(TlsAes256GcmSha384)): result.cipherSuite = TlsAes256GcmSha384
+  of uint16(ord(TlsChacha20Poly1305Sha256)):
+    result.cipherSuite = TlsChacha20Poly1305Sha256
+  else:
+    raise newException(ValueError, "unknown cipher suite in ServerHello")
   if b.readByte() != 0:
     raise newException(ValueError, "ServerHello compression must be 0")
   let extBytes = b.readOpaque16()
@@ -275,12 +317,18 @@ proc decodeServerHello*(msg: openArray[byte]): ServerHello =
     if t == uint16(ord(extKeyShare)):
       if d.len == 2:
         # HelloRetryRequest form: bare selected_group (RFC 8446 S4.1.4).
-        result.hrrSelectedGroup =
-          NamedGroup((uint16(d[0]) shl 8) or uint16(d[1]))
+        let (okHrr, hrrGroup) =
+          toNamedGroup((uint16(d[0]) shl 8) or uint16(d[1]))
+        if not okHrr:
+          raise newException(ValueError, "unknown HRR selected group")
+        result.hrrSelectedGroup = hrrGroup
         result.hasHrrGroup = true
       else:
         var kr = initReader(d)
-        result.keyShare = KeyShareEntry(group: NamedGroup(kr.readUint16()),
+        let (okShare, shareGroup) = toNamedGroup(kr.readUint16())
+        if not okShare:
+          raise newException(ValueError, "unknown ServerHello key share group")
+        result.keyShare = KeyShareEntry(group: shareGroup,
                                         keyExchange: kr.readOpaque16())
         kr.expectEmpty()
         result.hasKeyShare = true
@@ -298,7 +346,7 @@ proc encodeEncryptedExtensions*(exts: openArray[Extension]): seq[byte] =
 
 proc decodeEncryptedExtensions*(msg: openArray[byte]): seq[Extension] =
   var r = initReader(msg)
-  if HandshakeType(r.readByte()) != htEncryptedExtensions:
+  if r.readByte() != byte(ord(htEncryptedExtensions)):
     raise newException(ValueError, "not EncryptedExtensions")
   let body = r.readBytes(r.readUint24())
   r.expectEmpty()
@@ -323,7 +371,7 @@ proc encodeCertificate*(cert: CertificateMsg): seq[byte] =
 
 proc decodeCertificate*(msg: openArray[byte]): CertificateMsg =
   var r = initReader(msg)
-  if HandshakeType(r.readByte()) != htCertificate:
+  if r.readByte() != byte(ord(htCertificate)):
     raise newException(ValueError, "not a Certificate")
   let body = r.readBytes(r.readUint24())
   r.expectEmpty()
@@ -345,12 +393,15 @@ proc encodeCertificateVerify*(cv: CertificateVerifyMsg): seq[byte] =
 
 proc decodeCertificateVerify*(msg: openArray[byte]): CertificateVerifyMsg =
   var r = initReader(msg)
-  if HandshakeType(r.readByte()) != htCertificateVerify:
+  if r.readByte() != byte(ord(htCertificateVerify)):
     raise newException(ValueError, "not a CertificateVerify")
   let body = r.readBytes(r.readUint24())
   r.expectEmpty()
   var b = initReader(body)
-  result.algorithm = SignatureScheme(b.readUint16())
+  let (okAlg, alg) = toSignatureScheme(b.readUint16())
+  if not okAlg:
+    raise newException(ValueError, "unknown CertificateVerify algorithm")
+  result.algorithm = alg
   result.signature = b.readOpaque16()
   b.expectEmpty()
 
@@ -361,7 +412,7 @@ proc encodeFinished*(verifyData: openArray[byte]): seq[byte] =
 
 proc decodeFinished*(msg: openArray[byte], hashLen: int): seq[byte] =
   var r = initReader(msg)
-  if HandshakeType(r.readByte()) != htFinished:
+  if r.readByte() != byte(ord(htFinished)):
     raise newException(ValueError, "not a Finished")
   let body = r.readBytes(r.readUint24())
   r.expectEmpty()
@@ -392,6 +443,8 @@ proc popMessage*(b: var HandshakeBuffer): tuple[found: bool,
     return (false, htClientHello, @[])
   let raw = b.data[0 ..< 4 + bodyLen]
   b.data = b.data[4 + bodyLen .. ^1]
+  if raw[0] > byte(ord(htMessageHash)):
+    raise newException(ValueError, "unknown handshake message type")
   (true, HandshakeType(raw[0]), raw)
 
 proc wrapMessageHash*(helloHash: openArray[byte]): seq[byte] =

@@ -1,6 +1,7 @@
 # Handshake codec round-trip tests.
 import std/unittest
 import nimcypher/tls/enums
+import nimcypher/tls/codec
 import nimcypher/tls/handshake
 
 suite "tls handshake codec":
@@ -34,6 +35,17 @@ suite "tls handshake codec":
     check back.keyShares[0].group == ngX25519
     check back.keyShares[0].keyExchange == kex
 
+  test "clienthello skips TLS 1.2 suites (mixed offer)":
+    var body: seq[byte]
+    body.writeUint16(uint16(ord(Tls12)))
+    for i in 0 ..< 32: body.add(byte i)
+    body.writeOpaque8(newSeq[byte](0))
+    body.writeOpaque16([byte 0x13, 0x01, 0xC0, 0x2C, 0x13, 0x03, 0x00, 0x2F])
+    body.writeOpaque8([byte 0])
+    body.writeOpaque16(newSeq[byte](0))
+    let ch = decodeClientHello(wrapHandshake(htClientHello, body))
+    check ch.cipherSuites == @[TlsAes128GcmSha256, TlsChacha20Poly1305Sha256]
+
   test "serverhello round trip + hrr":
     var rnd: array[32, byte]
     for i in 0 ..< 32: rnd[i] = byte (0xF0 + i)
@@ -56,6 +68,12 @@ suite "tls handshake codec":
     var hrr = sh
     hrr.random = HrrRandom
     check decodeServerHello(encodeServerHello(hrr)).isRetryRequest
+    # Unknown suite on the wire raises ValueError (never a range crash).
+    var bad = wire
+    bad[40] = 0xC0
+    bad[41] = 0x2C
+    expect(ValueError):
+      discard decodeServerHello(bad)
 
   test "certificate + verify + finished round trip":
     let cert = CertificateMsg(requestContext: @[],

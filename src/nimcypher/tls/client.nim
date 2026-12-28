@@ -201,8 +201,8 @@ proc sendHelloFlight(c: var TlsClientConn) =
   c.outbox.add(sealCcs()) # middlebox compat (RFC 8446 D.4)
 
 proc newClientConn*(config: ClientConfig, hostname: string): TlsClientConn =
-  if hostname == "":
-    raise newException(ValueError, "hostname required")
+  ## `hostname` is used for SNI (omitted when empty or an IP literal) and,
+  ## unless `config.skipVerify`, for certificate hostname validation.
   if config.suites.len == 0 or config.groups.len == 0:
     raise newException(ValueError, "empty suites/groups")
   result = TlsClientConn(config: config, hostname: hostname,
@@ -342,13 +342,15 @@ proc onCertificate(c: var TlsClientConn, raw: seq[byte]) =
   var intermediates: seq[seq[byte]]
   for i in 1 ..< certMsg.entries.len:
     intermediates.add(certMsg.entries[i].certData)
-  let ok =
-    try:
-      verifyChain(certMsg.entries[0].certData, intermediates,
-                  c.config.roots, c.hostname)
-    except ValueError as e:
-      c.failConn(adBadCertificate, "cert parse: " & e.msg)
-      return
+  var ok = true
+  if not c.config.skipVerify:
+    ok =
+      try:
+        verifyChain(certMsg.entries[0].certData, intermediates,
+                    c.config.roots, c.hostname)
+      except ValueError as e:
+        c.failConn(adBadCertificate, "cert parse: " & e.msg)
+        return
   if not ok:
     c.failConn(adBadCertificate, "certificate validation failed")
     return
@@ -584,6 +586,8 @@ proc feed*(c: var TlsClientConn, chunk: openArray[byte]) =
     c.processRecords()
   except ValueError as e:
     c.failConn(adDecodeError, "decode: " & e.msg)
+  except RangeDefect, IndexDefect:
+    c.failConn(adDecodeError, "decode: malformed record")
 
 # --- traffic API ---
 

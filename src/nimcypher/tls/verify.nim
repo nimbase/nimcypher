@@ -129,8 +129,15 @@ proc verifyChain*(leafDer: openArray[byte],
   if store.roots.len == 0 or hostname == "":
     return false
   let leaf = parseCertificate(leafDer)
-  if leaf.tbs.isCa: # end entity must not assert CA
-    return false
+  if leaf.tbs.isCa:
+    # End entities must not assert CA, unless the leaf is a directly
+    # trusted self-signed cert (pinning by store membership; the usual
+    # dev-server shape). The chain loop below still verifies the
+    # self-signature against the store copy before anchoring.
+    let selfTrusted = leaf.tbs.subjectDer == leaf.tbs.issuerDer and
+      findIssuer(store.roots, leaf.tbs.subjectDer) >= 0
+    if not selfTrusted:
+      return false
   if not (leaf.tbs.notBefore <= now and now <= leaf.tbs.notAfter):
     return false
   if leaf.tbs.hasKeyUsage and

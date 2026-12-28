@@ -119,3 +119,44 @@ suite "tls loopback":
       let wrongKey = loadPrivateKeyPem(readFile(dir / "rsa_srv.key"))
       expect(ValueError):
         discard newServerConn(defaultServerConfig(), chainPem, wrongKey)
+
+    test "skipVerify accepts chain outside roots":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      var s = newServerConn(defaultServerConfig(), chainPem, key)
+      var ccfg = defaultClientConfigWithRoots(TrustStore())
+      ccfg.skipVerify = true
+      var c = newClientConn(ccfg, "localhost")
+      pump(c, s)
+      if c.failed: echo "skipVerify client: ", c.failReason
+      if s.failed: echo "skipVerify server: ", s.failReason
+      check not c.failed
+      check not s.failed
+      check c.established and s.established
+      c.encryptApp("ping")
+      s.feed(c.takeOutbox())
+      check s.readApp() == toBytes("ping")
+
+    test "verification on rejects chain outside roots (control)":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      var s = newServerConn(defaultServerConfig(), chainPem, key)
+      var c = newClientConn(
+        defaultClientConfigWithRoots(TrustStore()), "localhost")
+      pump(c, s)
+      check c.failed
+
+    test "empty hostname + skipVerify handshakes, no SNI received":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      var s = newServerConn(defaultServerConfig(), chainPem, key)
+      var ccfg = defaultClientConfigWithRoots(TrustStore())
+      ccfg.skipVerify = true
+      var c = newClientConn(ccfg, "")
+      pump(c, s)
+      if c.failed: echo "empty-host client: ", c.failReason
+      if s.failed: echo "empty-host server: ", s.failReason
+      check not c.failed
+      check not s.failed
+      check c.established and s.established
+      check s.sni == ""

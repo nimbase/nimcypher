@@ -43,6 +43,18 @@ suite "tls client units":
       r.readBytes(r.readUint24()))
     check ch.serverName == ""
 
+  test "empty hostname sends no SNI and does not raise":
+    var cfg = defaultClientConfig()
+    var conn = newClientConn(cfg, "")
+    let flight = conn.takeOutbox()
+    let reclen = (int(flight[3]) shl 8) or int(flight[4])
+    var r = initReader(flight.toOpenArray(5, 5 + reclen - 1))
+    discard r.readByte()
+    let ch = decodeClientHello(
+      @[byte(ord(htClientHello))] & flight[5+1 ..< 5+4] &
+      r.readBytes(r.readUint24()))
+    check ch.serverName == ""
+
   test "garbage record fails with alert":
     var cfg = defaultClientConfig()
     var conn = newClientConn(cfg, "example.com")

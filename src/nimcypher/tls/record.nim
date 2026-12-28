@@ -173,5 +173,10 @@ proc openRecord*(keys: var TlsTrafficKeys,
   if itype == 0:
     raise newException(ValueError, "TLS invalid inner content type")
   result.content = inner[0 ..< typeIdx]
-  result.innerType = ContentType(itype)
+  case itype
+  of byte(ord(ctChangeCipherSpec)), byte(ord(ctAlert)),
+     byte(ord(ctHandshake)), byte(ord(ctApplicationData)):
+    result.innerType = ContentType(itype)
+  else:
+    raise newException(ValueError, "TLS unknown inner content type")
   inc keys.seqNum
