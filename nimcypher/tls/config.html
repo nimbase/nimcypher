@@ -16,10 +16,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAA3XAAAN1wFCKJt4AAAAB3RJTUUH4QQQEwksSS9ZWwAAAk1JREFUWMPtll2ITVEUx39nn/O7Y5qR8f05wtCUUr6ZIS++8pEnkZInPImneaCQ5METNdOkeFBKUhMPRIkHKfEuUZSUlGlKPN2TrgfncpvmnntnmlEyq1Z7t89/rf9a6+y99oZxGZf/XeIq61EdtgKXgdXA0xrYAvBjOIF1AI9zvjcC74BSpndrJPkBWDScTF8Aa4E3wDlgHbASaANmVqlcCnwHvgDvgVfAJ+AikAAvgfVZwLnSVZHZaOuKoQi3ZOMi4NkYkpe1p4J7A8BpYAD49hfIy/oqG0+hLomiKP2L5L+1ubn5115S+3OAn4EnwBlgMzCjyt6ZAnQCJ4A7wOs88iRJHvw50HoujuPBoCKwHWiosy8MdfZnAdcHk8dxXFJ3VQbQlCTJvRBCGdRbD4M6uc5glpY3eAihpN5S5w12diSEcCCEcKUO4ljdr15T76ur1FDDLIQQ3qv71EdDOe3Kxj3leRXyk+pxdWnFWod6Wt2bY3de3aSuUHcPBVimHs7mK9WrmeOF6lR1o9qnzskh2ar2qm1qizpfXaPeVGdlmGN5pb09qMxz1Xb1kLqgzn1RyH7JUXW52lr5e/Kqi9qpto7V1atuUzfnARrV7jEib1T76gG2qxdGmXyiekkt1GswPTtek0aBfJp6YySGBfWg2tPQ0FAYgf1stUfdmdcjarbYJEniKIq6gY/Aw+zWHAC+p2labGpqiorFYgGYCEzN7oQdQClN07O1/EfDyGgC0ALMBdYAi4FyK+4H3gLPsxfR1zRNi+NP7nH5J+QntnXe5B5mpfQAAAAASUVORK5CYII=">
 
 <!-- CSS -->
-<link rel="stylesheet" type="text/css" href="../../nimdoc.out.css?v=2.4.2">
+<link rel="stylesheet" type="text/css" href="../../nimdoc.out.css?v=2.4.4">
 
 <!-- JS -->
-<script type="text/javascript" src="../../dochack.js?v=2.4.2"></script>
+<script type="text/javascript" src="../../dochack.js?v=2.4.4"></script>
 </head>
 <body>
   <div class="document" id="documentId">
@@ -67,17 +67,39 @@
   <details open>
     <summary><a class="reference reference-toplevel" href="#7" id="57">Types</a></summary>
     <ul class="simple simple-toc-section">
-      <li><a class="reference" href="#ClientConfig" title="ClientConfig = object
+      <li><a class="reference" href="#ClientAuthMode" title="ClientAuthMode = enum
+  caNone,                   ## Do not send CertificateRequest.
+  caOptional, ## Ask for a client certificate; proceed when none is sent, fail
+               ## when a presented certificate is invalid.
+  caRequired                 ## Ask; fail when no valid client certificate is presented.">ClientAuthMode</a></li>
+<li><a class="reference" href="#ClientConfig" title="ClientConfig = object
   suites*: seq[CipherSuiteId]
   groups*: seq[NamedGroup]
   sigSchemes*: seq[SignatureScheme]
   alpn*: seq[string]
-  roots*: TrustStore">ClientConfig</a></li>
+  roots*: TrustStore
+  skipVerify*: bool ## When true, skip certificate chain + hostname validation entirely.
+                    ## Insecure: self-signed/dev servers only. Default false (verify),
+                    ## so a struct-literal config is secure by construction.
+  ticket*: SessionTicket ## Resumption ticket to offer in the next ClientHello (zero value =
+                         ## full handshake). Typically harvested from a previous connection's
+                         ## `lastTicket` on the same config/ctx.
+  clientChainPem*: string ## PEM chain (leaf first) sent when the server requests a client
+                          ## certificate. Empty = send an empty Certificate (no_cert).
+  clientKey*: PrivateKey     ## Signing key matching clientChainPem's leaf.
+  hasClientCert*: bool       ## True when clientChainPem/clientKey hold a usable client cert.">ClientConfig</a></li>
 <li><a class="reference" href="#ServerConfig" title="ServerConfig = object
   suites*: seq[CipherSuiteId]
   groups*: seq[NamedGroup]
   sigSchemes*: seq[SignatureScheme]
-  alpn*: seq[string]">ServerConfig</a></li>
+  alpn*: seq[string]
+  ticketKey*: seq[byte] ## 32-byte stateless ticket sealing key (see ticket.nim). Empty in
+                        ## a hand-built config disables ticket acceptance/issuance; the
+                        ## default config generates a random key.
+  ticketLifetime*: int ## Seconds issued tickets stay valid; 0 = issue none. Default config
+                       ## uses 300; issuance clamps to the RFC 7-day maximum.
+  clientAuth*: ClientAuthMode ## Client-certificate policy (default caNone).
+  clientRoots*: TrustStore   ## Trust anchors for client certificates (caOptional/caRequired).">ServerConfig</a></li>
 
     </ul>
   </details>
@@ -114,19 +136,41 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="enums.html">enums</a>, <a class="reference external" href="verify.html">verify</a>
+    <a class="reference external" href="../utils.html">../utils</a>, <a class="reference external" href="enums.html">enums</a>, <a class="reference external" href="keys.html">keys</a>, <a class="reference external" href="verify.html">verify</a>, <a class="reference external" href="handshake.html">handshake</a>
   </dl>
 </div>
 <div class="section" id="7">
   <h1><a class="toc-backref" href="#7">Types</a></h1>
   <dl class="item">
-    <div id="ClientConfig">
+    <div id="ClientAuthMode">
+  <dt><pre><a href="#ClientAuthMode"><span class="Identifier">ClientAuthMode</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
+  <span class="Identifier">caNone</span><span class="Other">,</span>                   <span class="Comment">## Do not send CertificateRequest.</span>
+  <span class="Identifier">caOptional</span><span class="Other">,</span> <span class="Comment">## Ask for a client certificate; proceed when none is sent, fail</span>
+               <span class="Comment">## when a presented certificate is invalid.</span>
+  <span class="Identifier">caRequired</span>                 <span class="Comment">## Ask; fail when no valid client certificate is presented.</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="ClientConfig">
   <dt><pre><a href="#ClientConfig"><span class="Identifier">ClientConfig</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
   <span class="Identifier">suites</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="enums.html#CipherSuiteId"><span class="Identifier">CipherSuiteId</span></a><span class="Other">]</span>
   <span class="Identifier">groups</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="enums.html#NamedGroup"><span class="Identifier">NamedGroup</span></a><span class="Other">]</span>
   <span class="Identifier">sigSchemes</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="enums.html#SignatureScheme"><span class="Identifier">SignatureScheme</span></a><span class="Other">]</span>
   <span class="Identifier">alpn</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span>
-  <span class="Identifier">roots</span><span class="Operator">*</span><span class="Other">:</span> <a href="verify.html#TrustStore"><span class="Identifier">TrustStore</span></a></pre></dt>
+  <span class="Identifier">roots</span><span class="Operator">*</span><span class="Other">:</span> <a href="verify.html#TrustStore"><span class="Identifier">TrustStore</span></a>
+  <span class="Identifier">skipVerify</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span> <span class="Comment">## When true, skip certificate chain + hostname validation entirely.</span>
+                    <span class="Comment">## Insecure: self-signed/dev servers only. Default false (verify),</span>
+                    <span class="Comment">## so a struct-literal config is secure by construction.</span>
+  <span class="Identifier">ticket</span><span class="Operator">*</span><span class="Other">:</span> <a href="handshake.html#SessionTicket"><span class="Identifier">SessionTicket</span></a> <span class="Comment">## Resumption ticket to offer in the next ClientHello (zero value =</span>
+                         <span class="Comment">## full handshake). Typically harvested from a previous connection's</span>
+                         <span class="Comment">## `lastTicket` on the same config/ctx.</span>
+  <span class="Identifier">clientChainPem</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">string</span> <span class="Comment">## PEM chain (leaf first) sent when the server requests a client</span>
+                          <span class="Comment">## certificate. Empty = send an empty Certificate (no_cert).</span>
+  <span class="Identifier">clientKey</span><span class="Operator">*</span><span class="Other">:</span> <a href="keys.html#PrivateKey"><span class="Identifier">PrivateKey</span></a>     <span class="Comment">## Signing key matching clientChainPem's leaf.</span>
+  <span class="Identifier">hasClientCert</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>       <span class="Comment">## True when clientChainPem/clientKey hold a usable client cert.</span></pre></dt>
   <dd>
     
     
@@ -138,7 +182,14 @@
   <span class="Identifier">suites</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="enums.html#CipherSuiteId"><span class="Identifier">CipherSuiteId</span></a><span class="Other">]</span>
   <span class="Identifier">groups</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="enums.html#NamedGroup"><span class="Identifier">NamedGroup</span></a><span class="Other">]</span>
   <span class="Identifier">sigSchemes</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="enums.html#SignatureScheme"><span class="Identifier">SignatureScheme</span></a><span class="Other">]</span>
-  <span class="Identifier">alpn</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span></pre></dt>
+  <span class="Identifier">alpn</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span>
+  <span class="Identifier">ticketKey</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span> <span class="Comment">## 32-byte stateless ticket sealing key (see ticket.nim). Empty in</span>
+                        <span class="Comment">## a hand-built config disables ticket acceptance/issuance; the</span>
+                        <span class="Comment">## default config generates a random key.</span>
+  <span class="Identifier">ticketLifetime</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">int</span> <span class="Comment">## Seconds issued tickets stay valid; 0 = issue none. Default config</span>
+                       <span class="Comment">## uses 300; issuance clamps to the RFC 7-day maximum.</span>
+  <span class="Identifier">clientAuth</span><span class="Operator">*</span><span class="Other">:</span> <a href="#ClientAuthMode"><span class="Identifier">ClientAuthMode</span></a> <span class="Comment">## Client-certificate policy (default caNone).</span>
+  <span class="Identifier">clientRoots</span><span class="Operator">*</span><span class="Other">:</span> <a href="verify.html#TrustStore"><span class="Identifier">TrustStore</span></a>   <span class="Comment">## Trust anchors for client certificates (caOptional/caRequired).</span></pre></dt>
   <dd>
     
     
@@ -177,7 +228,8 @@
 </div>
 <div id="defaultServerConfig-procs-all">
   <div id="defaultServerConfig">
-  <dt><pre><span class="Keyword">proc</span> <a href="#defaultServerConfig"><span class="Identifier">defaultServerConfig</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#ServerConfig"><span class="Identifier">ServerConfig</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#defaultServerConfig"><span class="Identifier">defaultServerConfig</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#ServerConfig"><span class="Identifier">ServerConfig</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">OSError</span><span class="Other">,</span> <span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -196,7 +248,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-08 21:17:09 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 16:15:16 UTC</small>
       </div>
     </div>
   </div>

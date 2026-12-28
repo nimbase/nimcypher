@@ -11,4 +11,7 @@ nim	systemTrustPaths	nimcypher/tls/verify.html#systemTrustPaths	proc systemTrust
 nim	loadSystemRoots	nimcypher/tls/verify.html#loadSystemRoots	proc loadSystemRoots(): TrustStore		65
 nim	verifyHostname	nimcypher/tls/verify.html#verifyHostname,Certificate,string	proc verifyHostname(cert: Certificate; hostname: string): bool		99
 nim	findIssuer	nimcypher/tls/verify.html#findIssuer,openArray[Certificate],openArray[byte]	proc findIssuer(candidates: openArray[Certificate]; issuerDer: openArray[byte]): int		116
-nim	verifyChain	nimcypher/tls/verify.html#verifyChain,openArray[byte],openArray[seq[byte]],TrustStore,string	proc verifyChain(leafDer: openArray[byte]; intermediatesDer: openArray[seq[byte]];\n            store: TrustStore; hostname: string; now = getTime().toUnix()): bool		123
+nim	purposeServerAuth	nimcypher/tls/verify.html#purposeServerAuth	CertPurpose.purposeServerAuth		124
+nim	purposeClientAuth	nimcypher/tls/verify.html#purposeClientAuth	CertPurpose.purposeClientAuth		124
+nim	CertPurpose	nimcypher/tls/verify.html#CertPurpose	enum CertPurpose		124
+nim	verifyChain	nimcypher/tls/verify.html#verifyChain,openArray[byte],openArray[seq[byte]],TrustStore,string	proc verifyChain(leafDer: openArray[byte]; intermediatesDer: openArray[seq[byte]];\n            store: TrustStore; hostname: string; purpose = purposeServerAuth;\n            now = getTime().toUnix()): bool		130

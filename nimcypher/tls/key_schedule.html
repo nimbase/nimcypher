@@ -16,10 +16,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAA3XAAAN1wFCKJt4AAAAB3RJTUUH4QQQEwksSS9ZWwAAAk1JREFUWMPtll2ITVEUx39nn/O7Y5qR8f05wtCUUr6ZIS++8pEnkZInPImneaCQ5METNdOkeFBKUhMPRIkHKfEuUZSUlGlKPN2TrgfncpvmnntnmlEyq1Z7t89/rf9a6+y99oZxGZf/XeIq61EdtgKXgdXA0xrYAvBjOIF1AI9zvjcC74BSpndrJPkBWDScTF8Aa4E3wDlgHbASaANmVqlcCnwHvgDvgVfAJ+AikAAvgfVZwLnSVZHZaOuKoQi3ZOMi4NkYkpe1p4J7A8BpYAD49hfIy/oqG0+hLomiKP2L5L+1ubn5115S+3OAn4EnwBlgMzCjyt6ZAnQCJ4A7wOs88iRJHvw50HoujuPBoCKwHWiosy8MdfZnAdcHk8dxXFJ3VQbQlCTJvRBCGdRbD4M6uc5glpY3eAihpN5S5w12diSEcCCEcKUO4ljdr15T76ur1FDDLIQQ3qv71EdDOe3Kxj3leRXyk+pxdWnFWod6Wt2bY3de3aSuUHcPBVimHs7mK9WrmeOF6lR1o9qnzskh2ar2qm1qizpfXaPeVGdlmGN5pb09qMxz1Xb1kLqgzn1RyH7JUXW52lr5e/Kqi9qpto7V1atuUzfnARrV7jEib1T76gG2qxdGmXyiekkt1GswPTtek0aBfJp6YySGBfWg2tPQ0FAYgf1stUfdmdcjarbYJEniKIq6gY/Aw+zWHAC+p2labGpqiorFYgGYCEzN7oQdQClN07O1/EfDyGgC0ALMBdYAi4FyK+4H3gLPsxfR1zRNi+NP7nH5J+QntnXe5B5mpfQAAAAASUVORK5CYII=">
 
 <!-- CSS -->
-<link rel="stylesheet" type="text/css" href="../../nimdoc.out.css?v=2.4.2">
+<link rel="stylesheet" type="text/css" href="../../nimdoc.out.css?v=2.4.4">
 
 <!-- JS -->
-<script type="text/javascript" src="../../dochack.js?v=2.4.2"></script>
+<script type="text/javascript" src="../../dochack.js?v=2.4.4"></script>
 </head>
 <body>
   <div class="document" id="documentId">
@@ -85,6 +85,14 @@
     client, server, exporter, resumption: seq[byte]]</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">binderKey
+  <li><a class="reference" href="#binderKey%2CTlsHash%2CopenArray%5Bbyte%5D" title="binderKey(h: TlsHash; earlySecret: openArray[byte]): seq[byte]">binderKey(h: TlsHash; earlySecret: openArray[byte]): seq[byte]</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">binderValue
+  <li><a class="reference" href="#binderValue%2CTlsHash%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D" title="binderValue(h: TlsHash; bkey, transcriptHash: openArray[byte]): seq[byte]">binderValue(h: TlsHash; bkey, transcriptHash: openArray[byte]): seq[byte]</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">deriveSecret
   <li><a class="reference" href="#deriveSecret%2CTlsHash%2CopenArray%5Bbyte%5D%2Cstring%2CopenArray%5Bbyte%5D" title="deriveSecret(h: TlsHash; secret: openArray[byte]; label: string;
              transcriptHash: openArray[byte]): seq[byte]">deriveSecret(h: TlsHash; secret: openArray[byte]; label: string;
@@ -99,6 +107,10 @@
 </ul>
 <ul class="simple nested-toc-section">earlySecretNoPsk
   <li><a class="reference" href="#earlySecretNoPsk%2CTlsHash" title="earlySecretNoPsk(h: TlsHash): seq[byte]">earlySecretNoPsk(h: TlsHash): seq[byte]</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">earlySecretWithPsk
+  <li><a class="reference" href="#earlySecretWithPsk%2CTlsHash%2CopenArray%5Bbyte%5D" title="earlySecretWithPsk(h: TlsHash; psk: openArray[byte]): seq[byte]">earlySecretWithPsk(h: TlsHash; psk: openArray[byte]): seq[byte]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">finishedKey
@@ -149,6 +161,10 @@
 </ul>
 <ul class="simple nested-toc-section">ratchetSecret
   <li><a class="reference" href="#ratchetSecret%2CTlsHash%2CopenArray%5Bbyte%5D" title="ratchetSecret(h: TlsHash; secret: openArray[byte]): seq[byte]">ratchetSecret(h: TlsHash; secret: openArray[byte]): seq[byte]</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">ticketPsk
+  <li><a class="reference" href="#ticketPsk%2CTlsHash%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D" title="ticketPsk(h: TlsHash; resumptionSecret, ticketNonce: openArray[byte]): seq[byte]">ticketPsk(h: TlsHash; resumptionSecret, ticketNonce: openArray[byte]): seq[byte]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">toHandshakeSecret
@@ -220,6 +236,30 @@
 </div>
 
 </div>
+<div id="binderKey-procs-all">
+  <div id="binderKey,TlsHash,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#binderKey%2CTlsHash%2CopenArray%5Bbyte%5D"><span class="Identifier">binderKey</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#TlsHash"><span class="Identifier">TlsHash</span></a><span class="Other">;</span> <span class="Identifier">earlySecret</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Derive-Secret(Early Secret, &quot;res binder&quot;, &quot;&quot;) with empty transcript.
+    
+  </dd>
+</div>
+
+</div>
+<div id="binderValue-procs-all">
+  <div id="binderValue,TlsHash,openArray[byte],openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#binderValue%2CTlsHash%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">binderValue</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#TlsHash"><span class="Identifier">TlsHash</span></a><span class="Other">;</span> <span class="Identifier">bkey</span><span class="Other">,</span> <span class="Identifier">transcriptHash</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Binder = HMAC(FinishedKey(binder_key), Transcript-Hash(truncated ClientHello)): computed like Finished (RFC 8446 S4.2.11.2 + S4.4.4), i.e. the binder key first goes through the &quot;finished&quot; label.
+    
+  </dd>
+</div>
+
+</div>
 <div id="deriveSecret-procs-all">
   <div id="deriveSecret,TlsHash,openArray[byte],string,openArray[byte]">
   <dt><pre><span class="Keyword">proc</span> <a href="#deriveSecret%2CTlsHash%2CopenArray%5Bbyte%5D%2Cstring%2CopenArray%5Bbyte%5D"><span class="Identifier">deriveSecret</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#TlsHash"><span class="Identifier">TlsHash</span></a><span class="Other">;</span> <span class="Identifier">secret</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">label</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span>
@@ -252,6 +292,18 @@
   <dd>
     
     Early Secret with no PSK: Extract(0s, 0s).
+    
+  </dd>
+</div>
+
+</div>
+<div id="earlySecretWithPsk-procs-all">
+  <div id="earlySecretWithPsk,TlsHash,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#earlySecretWithPsk%2CTlsHash%2CopenArray%5Bbyte%5D"><span class="Identifier">earlySecretWithPsk</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#TlsHash"><span class="Identifier">TlsHash</span></a><span class="Other">;</span> <span class="Identifier">psk</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Early Secret when resuming: HKDF-Extract(0s, PSK) (RFC 8446 S7.1). An empty PSK yields the no-PSK early secret.
     
   </dd>
 </div>
@@ -389,6 +441,18 @@
 </div>
 
 </div>
+<div id="ticketPsk-procs-all">
+  <div id="ticketPsk,TlsHash,openArray[byte],openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#ticketPsk%2CTlsHash%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">ticketPsk</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#TlsHash"><span class="Identifier">TlsHash</span></a><span class="Other">;</span> <span class="Identifier">resumptionSecret</span><span class="Other">,</span> <span class="Identifier">ticketNonce</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span>
+    <span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    PSK for a resumption ticket: HKDF-Expand-Label(resumption_master, &quot;resumption&quot;, ticket_nonce, HashLen) (RFC 8446 S4.6.1).
+    
+  </dd>
+</div>
+
+</div>
 <div id="toHandshakeSecret-procs-all">
   <div id="toHandshakeSecret,TlsHash,openArray[byte],openArray[byte]">
   <dt><pre><span class="Keyword">proc</span> <a href="#toHandshakeSecret%2CTlsHash%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">toHandshakeSecret</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#TlsHash"><span class="Identifier">TlsHash</span></a><span class="Other">;</span> <span class="Identifier">earlySecret</span><span class="Other">,</span> <span class="Identifier">ecdheSecret</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span>
@@ -446,7 +510,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-08 21:17:09 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 16:15:15 UTC</small>
       </div>
     </div>
   </div>

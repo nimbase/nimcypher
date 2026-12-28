@@ -1,0 +1,3 @@
+nimTitle	ticket	nimcypher/tls/ticket.html	module nimcypher/tls/ticket		0
+nim	sealTicket	nimcypher/tls/ticket.html#sealTicket,openArray[byte],TlsHash,openArray[byte],openArray[byte],int64	proc sealTicket(ticketKey: openArray[byte]; hash: TlsHash;\n           psk, nonce: openArray[byte]; issuedAt: int64): seq[byte]		28
+nim	openTicket	nimcypher/tls/ticket.html#openTicket,openArray[byte],openArray[byte],int64,int64	proc openTicket(ticketKey, ticket: openArray[byte]; now: int64; maxAgeSecs: int64): tuple[\n    ok: bool, hash: TlsHash, psk: seq[byte], nonce: seq[byte]]		55

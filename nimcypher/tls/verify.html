@@ -16,10 +16,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAA3XAAAN1wFCKJt4AAAAB3RJTUUH4QQQEwksSS9ZWwAAAk1JREFUWMPtll2ITVEUx39nn/O7Y5qR8f05wtCUUr6ZIS++8pEnkZInPImneaCQ5METNdOkeFBKUhMPRIkHKfEuUZSUlGlKPN2TrgfncpvmnntnmlEyq1Z7t89/rf9a6+y99oZxGZf/XeIq61EdtgKXgdXA0xrYAvBjOIF1AI9zvjcC74BSpndrJPkBWDScTF8Aa4E3wDlgHbASaANmVqlcCnwHvgDvgVfAJ+AikAAvgfVZwLnSVZHZaOuKoQi3ZOMi4NkYkpe1p4J7A8BpYAD49hfIy/oqG0+hLomiKP2L5L+1ubn5115S+3OAn4EnwBlgMzCjyt6ZAnQCJ4A7wOs88iRJHvw50HoujuPBoCKwHWiosy8MdfZnAdcHk8dxXFJ3VQbQlCTJvRBCGdRbD4M6uc5glpY3eAihpN5S5w12diSEcCCEcKUO4ljdr15T76ur1FDDLIQQ3qv71EdDOe3Kxj3leRXyk+pxdWnFWod6Wt2bY3de3aSuUHcPBVimHs7mK9WrmeOF6lR1o9qnzskh2ar2qm1qizpfXaPeVGdlmGN5pb09qMxz1Xb1kLqgzn1RyH7JUXW52lr5e/Kqi9qpto7V1atuUzfnARrV7jEib1T76gG2qxdGmXyiekkt1GswPTtek0aBfJp6YySGBfWg2tPQ0FAYgf1stUfdmdcjarbYJEniKIq6gY/Aw+zWHAC+p2labGpqiorFYgGYCEzN7oQdQClN07O1/EfDyGgC0ALMBdYAi4FyK+4H3gLPsxfR1zRNi+NP7nH5J+QntnXe5B5mpfQAAAAASUVORK5CYII=">
 
 <!-- CSS -->
-<link rel="stylesheet" type="text/css" href="../../nimdoc.out.css?v=2.4.2">
+<link rel="stylesheet" type="text/css" href="../../nimdoc.out.css?v=2.4.4">
 
 <!-- JS -->
-<script type="text/javascript" src="../../dochack.js?v=2.4.2"></script>
+<script type="text/javascript" src="../../dochack.js?v=2.4.4"></script>
 </head>
 <body>
   <div class="document" id="documentId">
@@ -67,7 +67,10 @@
   <details open>
     <summary><a class="reference reference-toplevel" href="#7" id="57">Types</a></summary>
     <ul class="simple simple-toc-section">
-      <li><a class="reference" href="#TrustStore" title="TrustStore = object
+      <li><a class="reference" href="#CertPurpose" title="CertPurpose = enum
+  purposeServerAuth,        ## Client validating a server: EKU serverAuth + hostname.
+  purposeClientAuth          ## Server validating a client cert: EKU clientAuth, no hostname.">CertPurpose</a></li>
+<li><a class="reference" href="#TrustStore" title="TrustStore = object
   roots*: seq[Certificate]">TrustStore</a></li>
 
     </ul>
@@ -115,8 +118,10 @@
 </ul>
 <ul class="simple nested-toc-section">verifyChain
   <li><a class="reference" href="#verifyChain%2CopenArray%5Bbyte%5D%2CopenArray%5Bseq%5Bbyte%5D%5D%2CTrustStore%2Cstring" title="verifyChain(leafDer: openArray[byte]; intermediatesDer: openArray[seq[byte]];
-            store: TrustStore; hostname: string; now = getTime().toUnix()): bool">verifyChain(leafDer: openArray[byte]; intermediatesDer: openArray[seq[byte]];
-            store: TrustStore; hostname: string; now = getTime().toUnix()): bool</a></li>
+            store: TrustStore; hostname: string; purpose = purposeServerAuth;
+            now = getTime().toUnix()): bool">verifyChain(leafDer: openArray[byte]; intermediatesDer: openArray[seq[byte]];
+            store: TrustStore; hostname: string; purpose = purposeServerAuth;
+            now = getTime().toUnix()): bool</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">verifyHostname
@@ -145,7 +150,17 @@
 <div class="section" id="7">
   <h1><a class="toc-backref" href="#7">Types</a></h1>
   <dl class="item">
-    <div id="TrustStore">
+    <div id="CertPurpose">
+  <dt><pre><a href="#CertPurpose"><span class="Identifier">CertPurpose</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
+  <span class="Identifier">purposeServerAuth</span><span class="Other">,</span>        <span class="Comment">## Client validating a server: EKU serverAuth + hostname.</span>
+  <span class="Identifier">purposeClientAuth</span>          <span class="Comment">## Server validating a client cert: EKU clientAuth, no hostname.</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="TrustStore">
   <dt><pre><a href="#TrustStore"><span class="Identifier">TrustStore</span></a> <span class="Other">=</span> <span class="Keyword">object</span>
   <span class="Identifier">roots</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="x509.html#Certificate"><span class="Identifier">Certificate</span></a><span class="Other">]</span></pre></dt>
   <dd>
@@ -275,7 +290,8 @@
   <div id="verifyChain,openArray[byte],openArray[seq[byte]],TrustStore,string">
   <dt><pre><span class="Keyword">proc</span> <a href="#verifyChain%2CopenArray%5Bbyte%5D%2CopenArray%5Bseq%5Bbyte%5D%5D%2CTrustStore%2Cstring"><span class="Identifier">verifyChain</span></a><span class="Other">(</span><span class="Identifier">leafDer</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">;</span>
                  <span class="Identifier">intermediatesDer</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">store</span><span class="Other">:</span> <a href="#TrustStore"><span class="Identifier">TrustStore</span></a><span class="Other">;</span>
-                 <span class="Identifier">hostname</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">now</span> <span class="Other">=</span> <span class="Identifier">getTime</span><span class="Other">(</span><span class="Other">)</span><span class="Other">.</span><span class="Identifier">toUnix</span><span class="Other">(</span><span class="Other">)</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.
+                 <span class="Identifier">hostname</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">purpose</span> <span class="Other">=</span> <span class="Identifier">purposeServerAuth</span><span class="Other">;</span>
+                 <span class="Identifier">now</span> <span class="Other">=</span> <span class="Identifier">getTime</span><span class="Other">(</span><span class="Other">)</span><span class="Other">.</span><span class="Identifier">toUnix</span><span class="Other">(</span><span class="Other">)</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.
     <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">,</span> <span class="Identifier">Exception</span><span class="Other">,</span> <span class="Identifier">OSError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
@@ -307,7 +323,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-08 21:17:09 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 16:15:16 UTC</small>
       </div>
     </div>
   </div>

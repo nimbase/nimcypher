@@ -33,40 +33,43 @@ nim	extEarlyData	nimcypher/tls/enums.html#extEarlyData	ExtensionType.extEarlyDat
 nim	extSupportedVersions	nimcypher/tls/enums.html#extSupportedVersions	ExtensionType.extSupportedVersions		39
 nim	extCookie	nimcypher/tls/enums.html#extCookie	ExtensionType.extCookie		39
 nim	extPskKeyExchangeModes	nimcypher/tls/enums.html#extPskKeyExchangeModes	ExtensionType.extPskKeyExchangeModes		39
+nim	extCertificateAuthorities	nimcypher/tls/enums.html#extCertificateAuthorities	ExtensionType.extCertificateAuthorities		39
 nim	extKeyShare	nimcypher/tls/enums.html#extKeyShare	ExtensionType.extKeyShare		39
 nim	ExtensionType	nimcypher/tls/enums.html#ExtensionType	enum ExtensionType		39
-nim	ngSecp256r1	nimcypher/tls/enums.html#ngSecp256r1	NamedGroup.ngSecp256r1		51
-nim	ngSecp384r1	nimcypher/tls/enums.html#ngSecp384r1	NamedGroup.ngSecp384r1		51
-nim	ngSecp521r1	nimcypher/tls/enums.html#ngSecp521r1	NamedGroup.ngSecp521r1		51
-nim	ngX25519	nimcypher/tls/enums.html#ngX25519	NamedGroup.ngX25519		51
-nim	NamedGroup	nimcypher/tls/enums.html#NamedGroup	enum NamedGroup		51
-nim	ssEcdsaSecp256r1Sha256	nimcypher/tls/enums.html#ssEcdsaSecp256r1Sha256	SignatureScheme.ssEcdsaSecp256r1Sha256		57
-nim	ssEcdsaSecp384r1Sha384	nimcypher/tls/enums.html#ssEcdsaSecp384r1Sha384	SignatureScheme.ssEcdsaSecp384r1Sha384		57
-nim	ssEcdsaSecp521r1Sha512	nimcypher/tls/enums.html#ssEcdsaSecp521r1Sha512	SignatureScheme.ssEcdsaSecp521r1Sha512		57
-nim	ssRsaPssRsaeSha256	nimcypher/tls/enums.html#ssRsaPssRsaeSha256	SignatureScheme.ssRsaPssRsaeSha256		57
-nim	ssRsaPssRsaeSha384	nimcypher/tls/enums.html#ssRsaPssRsaeSha384	SignatureScheme.ssRsaPssRsaeSha384		57
-nim	ssRsaPssRsaeSha512	nimcypher/tls/enums.html#ssRsaPssRsaeSha512	SignatureScheme.ssRsaPssRsaeSha512		57
-nim	ssEd25519	nimcypher/tls/enums.html#ssEd25519	SignatureScheme.ssEd25519		57
-nim	SignatureScheme	nimcypher/tls/enums.html#SignatureScheme	enum SignatureScheme		57
-nim	adCloseNotify	nimcypher/tls/enums.html#adCloseNotify	AlertDescription.adCloseNotify		66
-nim	adUnexpectedMessage	nimcypher/tls/enums.html#adUnexpectedMessage	AlertDescription.adUnexpectedMessage		66
-nim	adBadRecordMac	nimcypher/tls/enums.html#adBadRecordMac	AlertDescription.adBadRecordMac		66
-nim	adRecordOverflow	nimcypher/tls/enums.html#adRecordOverflow	AlertDescription.adRecordOverflow		66
-nim	adHandshakeFailure	nimcypher/tls/enums.html#adHandshakeFailure	AlertDescription.adHandshakeFailure		66
-nim	adBadCertificate	nimcypher/tls/enums.html#adBadCertificate	AlertDescription.adBadCertificate		66
-nim	adCertificateExpired	nimcypher/tls/enums.html#adCertificateExpired	AlertDescription.adCertificateExpired		66
-nim	adIllegalParameter	nimcypher/tls/enums.html#adIllegalParameter	AlertDescription.adIllegalParameter		66
-nim	adDecodeError	nimcypher/tls/enums.html#adDecodeError	AlertDescription.adDecodeError		66
-nim	adDecryptError	nimcypher/tls/enums.html#adDecryptError	AlertDescription.adDecryptError		66
-nim	adProtocolVersion	nimcypher/tls/enums.html#adProtocolVersion	AlertDescription.adProtocolVersion		66
-nim	adInternalError	nimcypher/tls/enums.html#adInternalError	AlertDescription.adInternalError		66
-nim	adMissingExtension	nimcypher/tls/enums.html#adMissingExtension	AlertDescription.adMissingExtension		66
-nim	adUnsupportedExtension	nimcypher/tls/enums.html#adUnsupportedExtension	AlertDescription.adUnsupportedExtension		66
-nim	AlertDescription	nimcypher/tls/enums.html#AlertDescription	enum AlertDescription		66
-nim	cipherHashLen	nimcypher/tls/enums.html#cipherHashLen,CipherSuiteId	proc cipherHashLen(s: CipherSuiteId): int		82
-nim	cipherKeyLen	nimcypher/tls/enums.html#cipherKeyLen,CipherSuiteId	proc cipherKeyLen(s: CipherSuiteId): int		88
-nim	TlsIvLen	nimcypher/tls/enums.html#TlsIvLen	const TlsIvLen		95
-nim	TlsFinishedKeyLabel	nimcypher/tls/enums.html#TlsFinishedKeyLabel	const TlsFinishedKeyLabel		96
-nim	TlsDerivedLabel	nimcypher/tls/enums.html#TlsDerivedLabel	const TlsDerivedLabel		97
-nim	TlsKeyLabel	nimcypher/tls/enums.html#TlsKeyLabel	const TlsKeyLabel		98
-nim	TlsIvLabel	nimcypher/tls/enums.html#TlsIvLabel	const TlsIvLabel		99
+nim	ngSecp256r1	nimcypher/tls/enums.html#ngSecp256r1	NamedGroup.ngSecp256r1		52
+nim	ngSecp384r1	nimcypher/tls/enums.html#ngSecp384r1	NamedGroup.ngSecp384r1		52
+nim	ngSecp521r1	nimcypher/tls/enums.html#ngSecp521r1	NamedGroup.ngSecp521r1		52
+nim	ngX25519	nimcypher/tls/enums.html#ngX25519	NamedGroup.ngX25519		52
+nim	NamedGroup	nimcypher/tls/enums.html#NamedGroup	enum NamedGroup		52
+nim	ssEcdsaSecp256r1Sha256	nimcypher/tls/enums.html#ssEcdsaSecp256r1Sha256	SignatureScheme.ssEcdsaSecp256r1Sha256		58
+nim	ssEcdsaSecp384r1Sha384	nimcypher/tls/enums.html#ssEcdsaSecp384r1Sha384	SignatureScheme.ssEcdsaSecp384r1Sha384		58
+nim	ssEcdsaSecp521r1Sha512	nimcypher/tls/enums.html#ssEcdsaSecp521r1Sha512	SignatureScheme.ssEcdsaSecp521r1Sha512		58
+nim	ssRsaPssRsaeSha256	nimcypher/tls/enums.html#ssRsaPssRsaeSha256	SignatureScheme.ssRsaPssRsaeSha256		58
+nim	ssRsaPssRsaeSha384	nimcypher/tls/enums.html#ssRsaPssRsaeSha384	SignatureScheme.ssRsaPssRsaeSha384		58
+nim	ssRsaPssRsaeSha512	nimcypher/tls/enums.html#ssRsaPssRsaeSha512	SignatureScheme.ssRsaPssRsaeSha512		58
+nim	ssEd25519	nimcypher/tls/enums.html#ssEd25519	SignatureScheme.ssEd25519		58
+nim	SignatureScheme	nimcypher/tls/enums.html#SignatureScheme	enum SignatureScheme		58
+nim	adCloseNotify	nimcypher/tls/enums.html#adCloseNotify	AlertDescription.adCloseNotify		67
+nim	adUnexpectedMessage	nimcypher/tls/enums.html#adUnexpectedMessage	AlertDescription.adUnexpectedMessage		67
+nim	adBadRecordMac	nimcypher/tls/enums.html#adBadRecordMac	AlertDescription.adBadRecordMac		67
+nim	adRecordOverflow	nimcypher/tls/enums.html#adRecordOverflow	AlertDescription.adRecordOverflow		67
+nim	adHandshakeFailure	nimcypher/tls/enums.html#adHandshakeFailure	AlertDescription.adHandshakeFailure		67
+nim	adBadCertificate	nimcypher/tls/enums.html#adBadCertificate	AlertDescription.adBadCertificate		67
+nim	adUnsupportedCertificate	nimcypher/tls/enums.html#adUnsupportedCertificate	AlertDescription.adUnsupportedCertificate		67
+nim	adCertificateExpired	nimcypher/tls/enums.html#adCertificateExpired	AlertDescription.adCertificateExpired		67
+nim	adIllegalParameter	nimcypher/tls/enums.html#adIllegalParameter	AlertDescription.adIllegalParameter		67
+nim	adDecodeError	nimcypher/tls/enums.html#adDecodeError	AlertDescription.adDecodeError		67
+nim	adDecryptError	nimcypher/tls/enums.html#adDecryptError	AlertDescription.adDecryptError		67
+nim	adProtocolVersion	nimcypher/tls/enums.html#adProtocolVersion	AlertDescription.adProtocolVersion		67
+nim	adInternalError	nimcypher/tls/enums.html#adInternalError	AlertDescription.adInternalError		67
+nim	adMissingExtension	nimcypher/tls/enums.html#adMissingExtension	AlertDescription.adMissingExtension		67
+nim	adUnsupportedExtension	nimcypher/tls/enums.html#adUnsupportedExtension	AlertDescription.adUnsupportedExtension		67
+nim	adCertificateRequired	nimcypher/tls/enums.html#adCertificateRequired	AlertDescription.adCertificateRequired		67
+nim	AlertDescription	nimcypher/tls/enums.html#AlertDescription	enum AlertDescription		67
+nim	cipherHashLen	nimcypher/tls/enums.html#cipherHashLen,CipherSuiteId	proc cipherHashLen(s: CipherSuiteId): int		85
+nim	cipherKeyLen	nimcypher/tls/enums.html#cipherKeyLen,CipherSuiteId	proc cipherKeyLen(s: CipherSuiteId): int		91
+nim	TlsIvLen	nimcypher/tls/enums.html#TlsIvLen	const TlsIvLen		98
+nim	TlsFinishedKeyLabel	nimcypher/tls/enums.html#TlsFinishedKeyLabel	const TlsFinishedKeyLabel		99
+nim	TlsDerivedLabel	nimcypher/tls/enums.html#TlsDerivedLabel	const TlsDerivedLabel		100
+nim	TlsKeyLabel	nimcypher/tls/enums.html#TlsKeyLabel	const TlsKeyLabel		101
+nim	TlsIvLabel	nimcypher/tls/enums.html#TlsIvLabel	const TlsIvLabel		102
