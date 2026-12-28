@@ -63,6 +63,7 @@ type
     sanDns*: seq[string]
     hasEku*: bool
     ekuServerAuth*: bool
+    ekuClientAuth*: bool
 
   Certificate* = object
     tbs*: TbsCertificate
@@ -88,6 +89,7 @@ const
   OidSubjectAltName = "2.5.29.17"
   OidExtKeyUsage = "2.5.29.37"
   OidServerAuth = "1.3.6.1.5.5.7.3.1"
+  OidClientAuth = "1.3.6.1.5.5.7.3.2"
   OidCommonName = "2.5.4.3"
   OidSha256 = "2.16.840.1.101.3.4.2.1"
   OidSha384 = "2.16.840.1.101.3.4.2.2"
@@ -352,8 +354,11 @@ proc parseExtensions*(extDer: openArray[byte], tbs: var TbsCertificate) =
       ir.expectEmpty()
       tbs.hasEku = true
       for eku in seq.children:
-        if oidToString(eku.asOid) == OidServerAuth:
+        let oid = oidToString(eku.asOid)
+        if oid == OidServerAuth:
           tbs.ekuServerAuth = true
+        elif oid == OidClientAuth:
+          tbs.ekuClientAuth = true
     else: discard # ignore unknown extensions
 
 # --- top level ---

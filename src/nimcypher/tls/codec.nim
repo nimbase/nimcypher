@@ -28,6 +28,13 @@ func readUint16*(r: var TlsReader): uint16 =
   let lo = readByte(r)
   (uint16(hi) shl 8) or uint16(lo)
 
+func readUint32*(r: var TlsReader): uint32 =
+  let a = readByte(r)
+  let b = readByte(r)
+  let c = readByte(r)
+  let d = readByte(r)
+  (uint32(a) shl 24) or (uint32(b) shl 16) or (uint32(c) shl 8) or uint32(d)
+
 func readUint24*(r: var TlsReader): int =
   let a = readByte(r)
   let b = readByte(r)
@@ -69,6 +76,12 @@ proc writeUint24*(dst: var seq[byte], v: int) {.inline.} =
   if v < 0 or v > 0xFFFFFF:
     raise newException(ValueError, "TLS codec: uint24 out of range")
   dst.add(byte(v shr 16))
+  dst.add(byte((v shr 8) and 0xFF))
+  dst.add(byte(v and 0xFF))
+
+proc writeUint32*(dst: var seq[byte], v: uint32) {.inline.} =
+  dst.add(byte((v shr 24) and 0xFF))
+  dst.add(byte((v shr 16) and 0xFF))
   dst.add(byte((v shr 8) and 0xFF))
   dst.add(byte(v and 0xFF))
 

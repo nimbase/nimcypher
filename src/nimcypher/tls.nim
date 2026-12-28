@@ -26,7 +26,8 @@ import nimcypher/tls/config as tlsConfig
 import nimcypher/tls/keys as tlsKeys
 import nimcypher/tls/client as tlsClient
 import nimcypher/tls/server as tlsServer
+import nimcypher/tls/ticket as tlsTicket
 
 export tlsEnums, tlsCodec, tlsKeySchedule, tlsAead, tlsRecord, tlsHandshake,
     tlsAsn1, tlsPem, tlsX509, tlsVerify, tlsConfig, tlsKeys, tlsClient,
-    tlsServer
+    tlsServer, tlsTicket

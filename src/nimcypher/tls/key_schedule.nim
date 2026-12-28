@@ -133,6 +133,40 @@ proc earlySecretNoPsk*(h: TlsHash): seq[byte] =
   ## Early Secret with no PSK: Extract(0s, 0s).
   hkdfExtract(h, [], zeros(h.hashLen))
 
+proc earlySecretWithPsk*(h: TlsHash, psk: openArray[byte]): seq[byte] =
+  ## Early Secret when resuming: HKDF-Extract(0s, PSK) (RFC 8446 S7.1).
+  ## An empty PSK yields the no-PSK early secret.
+  if psk.len == 0:
+    return earlySecretNoPsk(h)
+  hkdfExtract(h, [], psk)
+
+proc binderKey*(h: TlsHash, earlySecret: openArray[byte]): seq[byte] =
+  ## Derive-Secret(Early Secret, "res binder", "") with empty transcript.
+  deriveSecret(h, earlySecret, "res binder", hashData(h, []))
+
+proc binderValue*(h: TlsHash, bkey,
+                  transcriptHash: openArray[byte]): seq[byte] =
+  ## Binder = HMAC(FinishedKey(binder_key), Transcript-Hash(truncated
+  ## ClientHello)): computed like Finished (RFC 8446 S4.2.11.2 + S4.4.4),
+  ## i.e. the binder key first goes through the "finished" label.
+  var fk = finishedKey(h, bkey)
+  case h
+  of thSha256:
+    let t = sha256Algo.sha256Hmac(fk, transcriptHash)
+    result = newSeq[byte](32)
+    for i in 0 ..< 32: result[i] = t[i]
+  of thSha384:
+    let t = sha384Algo.sha384Hmac(fk, transcriptHash)
+    result = newSeq[byte](48)
+    for i in 0 ..< 48: result[i] = t[i]
+  commonAlgo.wipe(fk)
+
+proc ticketPsk*(h: TlsHash, resumptionSecret,
+                ticketNonce: openArray[byte]): seq[byte] =
+  ## PSK for a resumption ticket: HKDF-Expand-Label(resumption_master,
+  ## "resumption", ticket_nonce, HashLen) (RFC 8446 S4.6.1).
+  hkdfExpandLabel(h, resumptionSecret, "resumption", ticketNonce, h.hashLen)
+
 proc toHandshakeSecret*(h: TlsHash, earlySecret,
                         ecdheSecret: openArray[byte]): seq[byte] =
   var derived = deriveSecret(h, earlySecret, TlsDerivedLabel,

@@ -44,6 +44,7 @@ type
     extPreSharedKey = 41
     extEarlyData = 42
     extSupportedVersions = 43
+    extCertificateAuthorities = 47
     extCookie = 44
     extPskKeyExchangeModes = 45
     extKeyShare = 51
@@ -70,6 +71,7 @@ type
     adRecordOverflow = 22
     adHandshakeFailure = 40
     adBadCertificate = 42
+    adUnsupportedCertificate = 43
     adCertificateExpired = 45
     adIllegalParameter = 47
     adDecodeError = 50
@@ -78,6 +80,7 @@ type
     adInternalError = 80
     adMissingExtension = 109
     adUnsupportedExtension = 110
+    adCertificateRequired = 116
 
 func cipherHashLen*(s: CipherSuiteId): int =
   ## Hash length for the suite's HKDF hash (RFC 8446 S7.2).

@@ -160,3 +160,157 @@ suite "tls loopback":
       check not s.failed
       check c.established and s.established
       check s.sni == ""
+
+    test "resumption: second conn resumes PSK":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      let scfg = defaultServerConfig()
+      var s1 = newServerConn(scfg, chainPem, key)
+      var c1 = newClientConn(defaultClientConfigWithRoots(store), "localhost")
+      pump(c1, s1)
+      if c1.failed: echo "resumption c1: ", c1.failReason
+      if s1.failed: echo "resumption s1: ", s1.failReason
+      check c1.established and s1.established
+      check not c1.resumed
+      check c1.lastTicket.identity.len > 0
+      check c1.lastTicket.psk.len == 32
+      check s1.ticketsIssued == 1
+
+      var ccfg2 = defaultClientConfigWithRoots(store)
+      ccfg2.ticket = c1.lastTicket
+      var s2 = newServerConn(scfg, chainPem, key)
+      var c2 = newClientConn(ccfg2, "localhost")
+      pump(c2, s2)
+      if c2.failed: echo "resumption c2: ", c2.failReason
+      if s2.failed: echo "resumption s2: ", s2.failReason
+      check c2.established and s2.established
+      check c2.resumed
+      check s2.resumed
+      c2.encryptApp("again")
+      s2.feed(c2.takeOutbox())
+      check s2.readApp() == toBytes("again")
+
+    test "resumption: tampered ticket falls back to full handshake":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      let scfg = defaultServerConfig()
+      var s1 = newServerConn(scfg, chainPem, key)
+      var c1 = newClientConn(defaultClientConfigWithRoots(store), "localhost")
+      pump(c1, s1)
+      check c1.established
+      var bad = c1.lastTicket
+      bad.identity[0] = byte(int(bad.identity[0]) xor 1)
+      var ccfg2 = defaultClientConfigWithRoots(store)
+      ccfg2.ticket = bad
+      var s2 = newServerConn(scfg, chainPem, key)
+      var c2 = newClientConn(ccfg2, "localhost")
+      pump(c2, s2)
+      if c2.failed: echo "tampered c2: ", c2.failReason
+      check c2.established and s2.established
+      check not c2.resumed
+      check not s2.resumed
+
+    test "resumption: expired ticket is not offered":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      let scfg = defaultServerConfig()
+      var s1 = newServerConn(scfg, chainPem, key)
+      var c1 = newClientConn(defaultClientConfigWithRoots(store), "localhost")
+      pump(c1, s1)
+      check c1.established
+      var ccfg2 = defaultClientConfigWithRoots(store)
+      ccfg2.ticket = c1.lastTicket
+      ccfg2.ticket.obtainedAt -= 86400 # way past the 300s lifetime
+      var s2 = newServerConn(scfg, chainPem, key)
+      var c2 = newClientConn(ccfg2, "localhost")
+      pump(c2, s2)
+      check c2.established and s2.established
+      check not c2.resumed
+
+    test "resumption combined with HRR group switch":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      var scfg = defaultServerConfig()
+      scfg.groups = @[ngSecp256r1] # force HRR for x25519-first clients
+      var s1 = newServerConn(scfg, chainPem, key)
+      var ccfg1 = defaultClientConfigWithRoots(store)
+      ccfg1.groups = @[ngX25519, ngSecp256r1]
+      var c1 = newClientConn(ccfg1, "localhost")
+      pump(c1, s1)
+      if c1.failed: echo "hrr-resume c1: ", c1.failReason
+      check c1.established and s1.established
+      check c1.lastTicket.identity.len > 0
+      var ccfg2 = defaultClientConfigWithRoots(store)
+      ccfg2.groups = @[ngX25519, ngSecp256r1]
+      ccfg2.ticket = c1.lastTicket
+      var s2 = newServerConn(scfg, chainPem, key)
+      var c2 = newClientConn(ccfg2, "localhost")
+      pump(c2, s2)
+      if c2.failed: echo "hrr-resume c2: ", c2.failReason
+      if s2.failed: echo "hrr-resume s2: ", s2.failReason
+      check c2.established and s2.established
+      check c2.resumed
+      check s2.resumed
+
+    test "mtls: required + client cert succeeds":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      var scfg = defaultServerConfig()
+      scfg.clientAuth = caRequired
+      scfg.clientRoots = store
+      var s = newServerConn(scfg, chainPem, key)
+      var ccfg = defaultClientConfigWithRoots(store)
+      ccfg.hasClientCert = true
+      ccfg.clientChainPem = chainPem
+      ccfg.clientKey = key
+      var c = newClientConn(ccfg, "localhost")
+      pump(c, s)
+      if c.failed: echo "mtls c: ", c.failReason
+      if s.failed: echo "mtls s: ", s.failReason
+      check not c.failed
+      check not s.failed
+      check c.established and s.established
+      c.encryptApp("secret")
+      s.feed(c.takeOutbox())
+      check s.readApp() == toBytes("secret")
+
+    test "mtls: required + bare client rejected":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      var scfg = defaultServerConfig()
+      scfg.clientAuth = caRequired
+      scfg.clientRoots = store
+      var s = newServerConn(scfg, chainPem, key)
+      var c = newClientConn(defaultClientConfigWithRoots(store), "localhost")
+      pump(c, s)
+      check s.failed
+      check not (c.established and s.established)
+
+    test "mtls: optional + bare client proceeds":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      var scfg = defaultServerConfig()
+      scfg.clientAuth = caOptional
+      scfg.clientRoots = store
+      var s = newServerConn(scfg, chainPem, key)
+      var c = newClientConn(defaultClientConfigWithRoots(store), "localhost")
+      pump(c, s)
+      if c.failed: echo "mtls-opt c: ", c.failReason
+      if s.failed: echo "mtls-opt s: ", s.failReason
+      check c.established and s.established
+
+    test "mtls: required + untrusted client chain rejected":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      var scfg = defaultServerConfig()
+      scfg.clientAuth = caRequired
+      scfg.clientRoots = TrustStore() # trusts nobody
+      var s = newServerConn(scfg, chainPem, key)
+      var ccfg = defaultClientConfigWithRoots(store)
+      ccfg.hasClientCert = true
+      ccfg.clientChainPem = chainPem
+      ccfg.clientKey = key
+      var c = newClientConn(ccfg, "localhost")
+      pump(c, s)
+      check s.failed
+      check not (c.established and s.established)

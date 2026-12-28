@@ -60,3 +60,32 @@ suite "tls13 key schedule (sha256 suite)":
     let vd = finishedVerifyData(h, fk, th)
     check vd.len == 32
     check vd == finishedVerifyData(h, fk, th)
+
+  test "psk early secret and binder":
+    let h = thSha256
+    # Empty PSK collapses to the no-PSK early secret.
+    check earlySecretWithPsk(h, []) == earlySecretNoPsk(h)
+    check earlySecretWithPsk(h, []) == earlySecretWithPsk(h, newSeq[byte](0))
+    let psk = hb("00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")
+    let early = earlySecretWithPsk(h, psk)
+    check early.len == 32
+    check early != earlySecretNoPsk(h)
+    check early == earlySecretWithPsk(h, psk)
+    let bk = binderKey(h, early)
+    check bk.len == 32
+    let th = hashData(h, @[byte 1, 2, 3])
+    check binderValue(h, bk, th).len == 32
+    check binderValue(h, bk, th) == binderValue(h, bk, th)
+    check binderValue(h, bk, th) != binderValue(h, bk, hashData(h, @[byte 9]))
+    # SHA-384 sizes follow the hash.
+    check binderValue(thSha384, binderKey(thSha384,
+      earlySecretWithPsk(thSha384, newSeq[byte](48))),
+      hashData(thSha384, @[byte 1])).len == 48
+
+  test "ticket psk derivation":
+    let h = thSha256
+    let res = hb("ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100")
+    let nonce = @[byte 0xAA, 0xBB]
+    check ticketPsk(h, res, nonce) ==
+      hkdfExpandLabel(h, res, "resumption", nonce, 32)
+    check ticketPsk(h, res, nonce).len == 32

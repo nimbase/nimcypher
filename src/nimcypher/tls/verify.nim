@@ -120,13 +120,23 @@ proc findIssuer*(candidates: openArray[Certificate],
       return i
   -1
 
+type
+  CertPurpose* = enum
+    purposeServerAuth
+      ## Client validating a server: EKU serverAuth + hostname.
+    purposeClientAuth
+      ## Server validating a client cert: EKU clientAuth, no hostname.
+
 proc verifyChain*(leafDer: openArray[byte],
                   intermediatesDer: openArray[seq[byte]],
                   store: TrustStore, hostname: string,
+                  purpose = purposeServerAuth,
                   now = getTime().toUnix()): bool =
   ## Full path validation. Returns false on any failure (no exceptions
   ## for bad chains; malformed DER still raises ValueError).
-  if store.roots.len == 0 or hostname == "":
+  if store.roots.len == 0:
+    return false
+  if purpose == purposeServerAuth and hostname == "":
     return false
   let leaf = parseCertificate(leafDer)
   if leaf.tbs.isCa:
@@ -143,9 +153,15 @@ proc verifyChain*(leafDer: openArray[byte],
   if leaf.tbs.hasKeyUsage and
       (leaf.tbs.keyUsage and KuDigitalSignature) == 0:
     return false
-  if leaf.tbs.hasEku and not leaf.tbs.ekuServerAuth:
-    return false
-  if not verifyHostname(leaf, hostname):
+  if leaf.tbs.hasEku:
+    case purpose
+    of purposeServerAuth:
+      if not leaf.tbs.ekuServerAuth:
+        return false
+    of purposeClientAuth:
+      if not leaf.tbs.ekuClientAuth:
+        return false
+  if purpose == purposeServerAuth and not verifyHostname(leaf, hostname):
     return false
 
   var intermediates: seq[Certificate]

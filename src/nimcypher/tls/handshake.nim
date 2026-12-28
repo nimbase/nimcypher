@@ -1,15 +1,18 @@
 # TLS 1.3 handshake message codec (RFC 8446 S4).
 #
 # Fresh implementation from the RFC wire format. Covers the messages a
-# TLS 1.3 client + server exchange in v1: ClientHello, ServerHello
-# (incl. HelloRetryRequest detection), EncryptedExtensions, Certificate,
-# CertificateVerify, Finished. PSK/HRR-cookie flows and post-handshake
-# auth are out of scope for v1.
+# TLS 1.3 client + server exchange: ClientHello, ServerHello (incl.
+# HelloRetryRequest detection), EncryptedExtensions, Certificate,
+# CertificateRequest, CertificateVerify, Finished, NewSessionTicket.
+# PSK resumption (psk_dhe_ke) and handshake client authentication are
+# supported; early data (0-RTT) and post-handshake auth are not.
 #
 # SPDX-License-Identifier: BSD-2-Clause
 
 import ./enums
 import ./codec
+import ./key_schedule
+import nimcypher/algos/common as commonAlgo
 
 const
   # RFC 8446 S4.1.3: fixed HRR random marker.
@@ -36,6 +39,8 @@ type
     sigSchemes*: seq[SignatureScheme]
     versions*: seq[uint16]
     keyShares*: seq[KeyShareEntry]
+    pskIdentities*: seq[PskIdentity]
+    binders*: seq[seq[byte]]
 
   Extension* = object
     extType*: uint16
@@ -52,6 +57,42 @@ type
     hasKeyShare*: bool
     hrrSelectedGroup*: NamedGroup
     hasHrrGroup*: bool
+    pskSelectedIdentity*: uint16
+    hasPskSelected*: bool
+
+  PskIdentity* = object
+    identity*: seq[byte]
+    obfuscatedAge*: uint32
+
+  SessionTicket* = object
+    ## Client-side resumption state harvested from a NewSessionTicket
+    ## message (see ticket.nim for the server-side stateless form).
+    identity*: seq[byte]
+      ## Opaque ticket identity as issued by the server.
+    psk*: seq[byte]
+      ## Resumption PSK (HashLen bytes under `hash`).
+    hash*: TlsHash
+      ## Hash the PSK was derived under; only offer when it matches the
+      ## negotiated suite's hash.
+    ageAdd*: uint32
+    lifetime*: int
+      ## Seconds the server granted (ticket_lifetime).
+    obtainedAt*: int64
+      ## Unix seconds when this ticket was received locally.
+
+  NewSessionTicket* = object
+    lifetime*: uint32
+      ## ticket_lifetime in seconds (RFC 8446 S4.6.1).
+    ageAdd*: uint32
+    nonce*: seq[byte]
+    ticket*: seq[byte]
+    extensions*: seq[Extension]
+
+  CertificateRequest* = object
+    ## Handshake client-auth request (empty context in TLS 1.3).
+    sigSchemes*: seq[SignatureScheme]
+    authorities*: seq[seq[byte]]
+      ## Acceptable CA subject DNs (DER), empty = any chain.
 
   CertificateEntry* = object
     certData*: seq[byte]
@@ -140,6 +181,38 @@ proc extKeyShareServer*(share: KeyShareEntry): Extension =
   inner.writeUint16(uint16(ord(share.group)))
   inner.writeOpaque16(share.keyExchange)
   result.extType = uint16(ord(extKeyShare))
+  result.data = inner
+
+proc extPreSharedKeyClient*(identities: openArray[PskIdentity],
+                            binders: openArray[seq[byte]]): Extension =
+  ## pre_shared_key extension (client): identities + binders lists.
+  ## MUST be the last extension in the ClientHello (RFC 8446 S4.2.11).
+  var idList: seq[byte]
+  for id in identities:
+    idList.writeOpaque16(id.identity)
+    idList.writeUint32(id.obfuscatedAge)
+  var inner: seq[byte]
+  inner.writeOpaque16(idList)
+  var binderList: seq[byte]
+  for b in binders:
+    binderList.writeOpaque8(b) # Binder is opaque<33..255>: 1-byte length
+  inner.writeOpaque16(binderList)
+  result.extType = uint16(ord(extPreSharedKey))
+  result.data = inner
+
+proc extPskKexModes*(): Extension =
+  ## psk_key_exchange_modes offering psk_dhe_ke (1) only. Required by
+  ## OpenSSL (and expected by RFC 8446 S4.2.9) whenever a PSK is offered.
+  var inner: seq[byte]
+  inner.writeByte(byte(1)) # list length
+  inner.writeByte(byte(1)) # psk_dhe_ke
+  result.extType = uint16(ord(extPskKeyExchangeModes))
+  result.data = inner
+
+proc extPreSharedKeyServer*(selectedIdentity: uint16): Extension =
+  var inner: seq[byte]
+  inner.writeUint16(selectedIdentity)
+  result.extType = uint16(ord(extPreSharedKey))
   result.data = inner
 
 # --- message framing ---
@@ -267,6 +340,18 @@ proc decodeClientHello*(msg: openArray[byte]): ClientHello =
         let ke = lr.readOpaque16()
         if ok:
           result.keyShares.add(KeyShareEntry(group: g, keyExchange: ke))
+    of uint16(ord(extPreSharedKey)):
+      var er = initReader(d)
+      var ir = initReader(er.readOpaque16())
+      while ir.remaining > 0:
+        let ident = ir.readOpaque16()
+        let age = ir.readUint32()
+        result.pskIdentities.add(PskIdentity(identity: ident,
+                                             obfuscatedAge: age))
+      var br = initReader(er.readOpaque16())
+      while br.remaining > 0:
+        result.binders.add(br.readOpaque8())
+      er.expectEmpty()
     else: discard
 
 proc encodeServerHello*(sh: ServerHello): seq[byte] =
@@ -332,6 +417,11 @@ proc decodeServerHello*(msg: openArray[byte]): ServerHello =
                                         keyExchange: kr.readOpaque16())
         kr.expectEmpty()
         result.hasKeyShare = true
+    if t == uint16(ord(extPreSharedKey)):
+      if d.len != 2:
+        raise newException(ValueError, "bad pre_shared_key extension")
+      result.pskSelectedIdentity = (uint16(d[0]) shl 8) or uint16(d[1])
+      result.hasPskSelected = true
 
 # --- post-ServerHello messages (all handshake-wrapped) ---
 
@@ -419,6 +509,188 @@ proc decodeFinished*(msg: openArray[byte], hashLen: int): seq[byte] =
   if body.len != hashLen:
     raise newException(ValueError, "Finished length mismatch")
   body
+
+# --- PSK binder helpers (RFC 8446 S4.2.11.2) ---
+
+proc binderParse(msg: openArray[byte]):
+    tuple[spans: seq[tuple[pos: int, len: int]], identitiesEnd: int] =
+  ## Walk a ClientHello wire message; collect binder value spans and the
+  ## offset just past the pre_shared_key identities field. Raises
+  ## ValueError on malformed input.
+  let buf = @(msg.toOpenArray(0, msg.high))
+  var p = 0
+  template need(n: int) =
+    if n < 0 or p + n > buf.len:
+      raise newException(ValueError, "truncated ClientHello")
+  template u16v(): int =
+    need(2)
+    let vv = (int(buf[p]) shl 8) or int(buf[p + 1])
+    p += 2
+    vv
+  template skipN(n: int) =
+    need(n)
+    p += n
+  template skipOpaque8() =
+    need(1)
+    let n = int(buf[p])
+    inc p
+    skipN(n)
+  template skipOpaque16(): int =
+    let n = u16v()
+    let startPos = p
+    skipN(n)
+    startPos
+  if buf.len < 4 or buf[0] != byte(ord(htClientHello)):
+    raise newException(ValueError, "not a ClientHello")
+  p = 4 # skip type + length24
+  skipN(2 + 32) # legacy_version + random
+  skipOpaque8() # session_id
+  discard skipOpaque16() # cipher_suites
+  skipOpaque8() # legacy_compression_methods
+  let extStart = skipOpaque16()
+  let extEnd = p
+  p = extStart
+  while p < extEnd:
+    let etype = u16v()
+    let elen = u16v()
+    if p + elen > extEnd:
+      raise newException(ValueError, "extension overruns ClientHello")
+    if etype == int(ord(extPreSharedKey)):
+      discard skipOpaque16() # identities
+      result.identitiesEnd = p
+      let bindStart = skipOpaque16()
+      let bindEnd = p
+      p = bindStart
+      while p < bindEnd:
+        need(1)
+        let blen = int(buf[p])
+        inc p
+        need(blen)
+        result.spans.add((p, blen))
+        p += blen
+      break
+    p += elen
+
+proc binderOffsets*(msg: openArray[byte]): seq[tuple[pos: int, len: int]] =
+  ## Byte spans of every binder value inside a ClientHello handshake
+  ## message (framing header included). Raises ValueError on malformed
+  ## input. Empty when no pre_shared_key extension is present.
+  result = binderParse(msg).spans
+
+proc truncatedClientHelloForBinder*(msg: openArray[byte]): seq[byte] =
+  ## Transcript prefix for binder computation (RFC 8446 S4.2.11.2):
+  ## the ClientHello up to and including the identities field, with the
+  ## binders list removed but outer length fields untouched (they keep
+  ## the values they would have with binders present). Raises
+  ## ValueError on malformed input or when no PSK extension exists.
+  let parsed = binderParse(msg)
+  if parsed.identitiesEnd == 0:
+    raise newException(ValueError, "no pre_shared_key extension")
+  result = @(msg.toOpenArray(0, parsed.identitiesEnd - 1))
+
+proc verifyPskBinder*(h: TlsHash, psk: openArray[byte],
+                      rawCh: openArray[byte]): bool =
+  ## Verify binder[0] of a ClientHello against the resumption PSK:
+  ## HMAC(binder_key, Hash(truncated ClientHello)). False on any parse
+  ## failure or mismatch.
+  try:
+    let spans = binderOffsets(rawCh)
+    if spans.len == 0:
+      return false
+    let trunc = truncatedClientHelloForBinder(rawCh)
+    let early = earlySecretWithPsk(h, psk)
+    let bk = binderKey(h, early)
+    let expect = binderValue(h, bk, hashData(h, trunc))
+    var got = @(rawCh.toOpenArray(spans[0].pos,
+                                  spans[0].pos + spans[0].len - 1))
+    result = commonAlgo.constantTimeEqual(expect, got)
+  except ValueError:
+    result = false
+
+# --- NewSessionTicket (RFC 8446 S4.6.1) ---
+
+proc encodeNewSessionTicket*(t: NewSessionTicket): seq[byte] =
+  var body: seq[byte]
+  body.writeUint32(t.lifetime)
+  body.writeUint32(t.ageAdd)
+  body.writeOpaque8(t.nonce)
+  body.writeOpaque16(t.ticket)
+  var exts: seq[byte]
+  for e in t.extensions:
+    exts.writeUint16(e.extType)
+    exts.writeOpaque16(e.data)
+  body.writeOpaque16(exts)
+  wrapHandshake(htNewSessionTicket, body)
+
+proc decodeNewSessionTicket*(msg: openArray[byte]): NewSessionTicket =
+  var r = initReader(msg)
+  if r.readByte() != byte(ord(htNewSessionTicket)):
+    raise newException(ValueError, "not a NewSessionTicket")
+  let body = r.readBytes(r.readUint24())
+  r.expectEmpty()
+  var b = initReader(body)
+  result.lifetime = b.readUint32()
+  result.ageAdd = b.readUint32()
+  result.nonce = b.readOpaque8()
+  result.ticket = b.readOpaque16()
+  var e = initReader(b.readOpaque16())
+  while e.remaining > 0:
+    let t = e.readUint16()
+    let d = e.readOpaque16()
+    result.extensions.add(Extension(extType: t, data: d))
+  b.expectEmpty()
+
+proc encodeCertificateRequest*(cr: CertificateRequest): seq[byte] =
+  ## RFC 8446 S4.3.2: empty context + extensions (signature_algorithms
+  ## (13), certificate_authorities (47) when authorities are present).
+  var exts: seq[byte]
+  var schemes: seq[byte]
+  for s in cr.sigSchemes:
+    schemes.writeUint16(uint16(ord(s)))
+  var saData: seq[byte]
+  saData.writeOpaque16(schemes)
+  exts.writeUint16(uint16(ord(extSignatureAlgorithms)))
+  exts.writeOpaque16(saData)
+  if cr.authorities.len > 0:
+    var authList: seq[byte]
+    for dn in cr.authorities:
+      authList.writeOpaque16(dn)
+    var caData: seq[byte]
+    caData.writeOpaque16(authList)
+    exts.writeUint16(uint16(ord(extCertificateAuthorities)))
+    exts.writeOpaque16(caData)
+  var body: seq[byte]
+  body.writeByte(byte(0)) # certificate_request_context: empty
+  body.writeOpaque16(exts)
+  wrapHandshake(htCertificateRequest, body)
+
+proc decodeCertificateRequest*(msg: openArray[byte]): CertificateRequest =
+  var r = initReader(msg)
+  if r.readByte() != byte(ord(htCertificateRequest)):
+    raise newException(ValueError, "not a CertificateRequest")
+  let body = r.readBytes(r.readUint24())
+  r.expectEmpty()
+  var b = initReader(body)
+  discard b.readOpaque8() # request_context (empty for handshake auth)
+  var e = initReader(b.readOpaque16())
+  while e.remaining > 0:
+    let t = e.readUint16()
+    let d = e.readOpaque16()
+    case t
+    of uint16(ord(extSignatureAlgorithms)):
+      var sr = initReader(d)
+      var inner = initReader(sr.readOpaque16())
+      while inner.remaining > 0:
+        let (ok, s) = toSignatureScheme(inner.readUint16())
+        if ok:
+          result.sigSchemes.add(s)
+    of uint16(ord(extCertificateAuthorities)):
+      var ar = initReader(d)
+      var list = initReader(ar.readOpaque16())
+      while list.remaining > 0:
+        result.authorities.add(list.readOpaque16())
+    else: discard
+  b.expectEmpty()
 
 # --- transcript helpers ---
 

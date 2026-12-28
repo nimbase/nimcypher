@@ -4,7 +4,8 @@
 # bytes between a TCP socket and `feed` / `takeOutbox`. Covers the full
 # handshake through Finished, HelloRetryRequest (group switch + cookie
 # echo), certificate validation, and KeyUpdate in the traffic phase.
-# No client authentication, no resumption, no early data in v1.
+# Resumption (psk_dhe_ke) and handshake client authentication are
+# supported; early data (0-RTT) is not.
 #
 # SPDX-License-Identifier: BSD-2-Clause
 
@@ -25,6 +26,8 @@ import ./key_schedule
 import ./record
 import ./handshake
 import ./x509
+import ./pem
+import ./keys
 import ./verify
 import ./config
 
@@ -69,6 +72,16 @@ type
     sendAppKeys*: TlsTrafficKeys
     recvAppKeys*: TlsTrafficKeys
     alpnSelected*: string
+    lastTicket*: SessionTicket
+      ## Newest resumption ticket received in the traffic phase
+      ## (zero value = none received yet).
+    resumed*: bool
+      ## True when the server accepted our offered PSK.
+    offeredPsk: seq[byte]
+    hasOfferedPsk: bool
+    resumptionSecret: seq[byte]
+    certRequest: CertificateRequest
+    hasCertRequest: bool
     leafKey*: PublicKeyInfo
     leafSigAlg*: CertSigAlg
     hasLeaf*: bool
@@ -188,8 +201,42 @@ proc buildClientHello(c: var TlsClientConn, group: NamedGroup,
   exts.add(extKeyShareClient([share]))
   if c.cookie.len > 0:
     exts.add(Extension(extType: uint16(ord(extCookie)), data: c.cookie))
-  let ch = ClientHello(random: c.clientRandom, sessionId: c.sessionId,
+  # Resumption offer (psk_dhe_ke): pre_shared_key MUST be the last
+  # extension (RFC 8446 S4.2.11). Binder is computed over the encoded
+  # ClientHello with the binder value zeroed, then patched in by
+  # re-encoding with identical layout.
+  let ticket = c.config.ticket
+  var offer = false
+  var ageMs: uint32
+  if ticket.identity.len > 0 and ticket.psk.len == ticket.hash.hashLen and
+      ticket.lifetime > 0 and ticket.obtainedAt > 0:
+    var hashOffered = false
+    for s in c.config.suites:
+      if hashOfSuite(s) == ticket.hash:
+        hashOffered = true
+        break
+    let ageSecs = getTime().toUnix() - ticket.obtainedAt
+    if hashOffered and ageSecs >= 0 and ageSecs < int64(ticket.lifetime):
+      offer = true
+      ageMs = uint32(uint64(ageSecs * 1000) + uint64(ticket.ageAdd))
+  let ident = PskIdentity(identity: ticket.identity, obfuscatedAge: ageMs)
+  c.hasOfferedPsk = offer
+  c.offeredPsk = if offer: ticket.psk else: @[]
+  if offer:
+    exts.add(extPskKexModes())
+    exts.add(extPreSharedKeyClient([ident],
+      [newSeq[byte](ticket.hash.hashLen)]))
+  var ch = ClientHello(random: c.clientRandom, sessionId: c.sessionId,
                        cipherSuites: c.config.suites, extensions: exts)
+  let wire0 = encodeClientHello(ch)
+  if not offer:
+    return wire0
+  let bk = binderKey(ticket.hash,
+                     earlySecretWithPsk(ticket.hash, ticket.psk))
+  let bv = binderValue(ticket.hash, bk,
+    hashData(ticket.hash, truncatedClientHelloForBinder(wire0)))
+  exts[^1] = extPreSharedKeyClient([ident], [bv])
+  ch.extensions = exts
   encodeClientHello(ch)
 
 proc sendHelloFlight(c: var TlsClientConn) =
@@ -289,7 +336,18 @@ proc onServerHello(c: var TlsClientConn, raw: seq[byte]) =
     return
   c.suite = sh.cipherSuite
   c.hash = hashOfSuite(c.suite)
-  c.earlySecret = earlySecretNoPsk(c.hash)
+  if sh.hasPskSelected:
+    if sh.pskSelectedIdentity != 0 or not c.hasOfferedPsk:
+      c.failConn(adIllegalParameter, "server selected unoffered PSK")
+      return
+    if c.hash != c.config.ticket.hash:
+      c.failConn(adHandshakeFailure,
+                 "PSK hash does not match negotiated suite")
+      return
+    c.resumed = true
+    c.earlySecret = earlySecretWithPsk(c.hash, c.offeredPsk)
+  else:
+    c.earlySecret = earlySecretNoPsk(c.hash)
   if not c.hrrSeen:
     # Transcript opens with ClientHello. After HelloRetryRequest it is
     # already message_hash || HRR || CH2 (S4.4.1), so do not touch it.
@@ -328,7 +386,9 @@ proc onEncryptedExtensions(c: var TlsClientConn, raw: seq[byte]) =
         return
       c.alpnSelected = alpn[0]
   c.transcript.add(raw)
-  c.state = csExpectCertificate
+  # On PSK resumption the server sends no Certificate/CertificateVerify
+  # (the PSK authenticates it); a CertificateRequest may still follow.
+  c.state = if c.resumed: csExpectFinished else: csExpectCertificate
 
 proc onCertificate(c: var TlsClientConn, raw: seq[byte]) =
   let certMsg =
@@ -422,6 +482,46 @@ proc onCertificateVerify(c: var TlsClientConn, raw: seq[byte]) =
   c.transcript.add(raw)
   c.state = csExpectFinished
 
+proc pickClientScheme(c: TlsClientConn,
+                        offered: openArray[SignatureScheme]): SignatureScheme =
+  ## First scheme in `offered` (server preference order) our client key
+  ## can sign with.
+  case c.config.clientKey.kind
+  of pkRsa:
+    for s in [ssRsaPssRsaeSha256, ssRsaPssRsaeSha384, ssRsaPssRsaeSha512]:
+      if s in offered: return s
+  of pkEc:
+    let want = case c.config.clientKey.ec.curve
+      of ecdsaAlgo.P256: ssEcdsaSecp256r1Sha256
+      of ecdsaAlgo.P384: ssEcdsaSecp384r1Sha384
+      of ecdsaAlgo.P521: ssEcdsaSecp521r1Sha512
+      else:
+        raise newException(ValueError, "unsupported client CV curve")
+    if want in offered: return want
+  of pkEd25519:
+    if ssEd25519 in offered: return ssEd25519
+  of pkX25519:
+    discard
+  raise newException(ValueError, "no mutually supported client signature scheme")
+
+proc signClientCv(c: TlsClientConn, scheme: SignatureScheme,
+                  content: openArray[byte]): seq[byte] =
+  case c.config.clientKey.kind
+  of pkRsa:
+    let h = case scheme
+      of ssRsaPssRsaeSha256: rsaAlgo.rhSha256
+      of ssRsaPssRsaeSha384: rsaAlgo.rhSha384
+      of ssRsaPssRsaeSha512: rsaAlgo.rhSha512
+      else: raise newException(ValueError, "bad RSA client CV scheme")
+    rsaAlgo.pssSign(c.config.clientKey.rsa, h, content)
+  of pkEc:
+    let raw = ecdsaAlgo.sign(c.config.clientKey.ec, content)
+    rawToDerEcdsaSig(raw, coordLenOf(c.config.clientKey.ec.curve))
+  of pkEd25519:
+    @(edsa.sign(c.config.clientKey.edSecret, content))
+  of pkX25519:
+    raise newException(ValueError, "X25519 cannot sign")
+
 proc onFinished(c: var TlsClientConn, raw: seq[byte]) =
   let vd =
     try: decodeFinished(raw, c.hash.hashLen)
@@ -441,6 +541,44 @@ proc onFinished(c: var TlsClientConn, raw: seq[byte]) =
   let (cApp, sApp, _, _) = applicationTrafficSecrets(
     c.hash, master, hashData(c.hash, c.transcript))
   c.recvAppKeys = initTrafficKeysFromSecret(c.suite, sApp)
+  # Client authentication flight (only when the server asked): Certificate
+  # (configured chain or empty no_cert) + CertificateVerify when we have a
+  # cert. Application secrets above intentionally exclude this flight
+  # (transcript through server Finished); our Finished below includes it.
+  if c.hasCertRequest:
+    var certMsg = CertificateMsg(requestContext: @[], entries: @[])
+    if c.config.hasClientCert:
+      for der in pemBlocks(c.config.clientChainPem):
+        certMsg.entries.add(CertificateEntry(certData: der,
+                                             extensions: @[]))
+    let certWire = encodeCertificate(certMsg)
+    c.transcript.add(certWire)
+    try:
+      c.outbox.add(c.sendHsKeys.sealRecord(certWire, ctHandshake))
+    except ValueError as e:
+      c.failConn(adInternalError, "seal failed: " & e.msg)
+      return
+    if c.config.hasClientCert and certMsg.entries.len > 0:
+      let scheme =
+        try: c.pickClientScheme(c.certRequest.sigSchemes)
+        except ValueError as e:
+          c.failConn(adHandshakeFailure, "client cert scheme: " & e.msg)
+          return
+      let cvContent = certVerifyContent(false,
+                                        hashData(c.hash, c.transcript))
+      let sig =
+        try: c.signClientCv(scheme, cvContent)
+        except ValueError as e:
+          c.failConn(adHandshakeFailure, "client CV sign: " & e.msg)
+          return
+      let cvWire = encodeCertificateVerify(CertificateVerifyMsg(
+        algorithm: scheme, signature: sig))
+      c.transcript.add(cvWire)
+      try:
+        c.outbox.add(c.sendHsKeys.sealRecord(cvWire, ctHandshake))
+      except ValueError as e:
+        c.failConn(adInternalError, "seal failed: " & e.msg)
+        return
   # Our Finished goes out under the client handshake keys.
   let cHsCopy = c.clientHsSecret
   let thCopy = hashData(c.hash, c.transcript)
@@ -448,6 +586,10 @@ proc onFinished(c: var TlsClientConn, raw: seq[byte]) =
                                  thCopy)
   let finMsg = encodeFinished(ourVd)
   c.transcript.add(finMsg)
+  # Resumption master secret: transcript through CLIENT Finished
+  # (RFC 8446 S7.1), unlike application secrets above (server Finished).
+  c.resumptionSecret = deriveSecret(c.hash, master, "res master",
+                                    hashData(c.hash, c.transcript))
   try:
     c.outbox.add(c.sendHsKeys.sealRecord(finMsg, ctHandshake))
   except ValueError as e:
@@ -471,7 +613,13 @@ proc onHandshakeMsg(c: var TlsClientConn, msgType: HandshakeType,
     else: c.onEncryptedExtensions(raw)
   of csExpectCertificate:
     if msgType == htCertificateRequest:
-      c.failConn(adHandshakeFailure, "client auth unsupported")
+      try:
+        c.certRequest = decodeCertificateRequest(raw)
+        c.hasCertRequest = true
+      except ValueError as e:
+        c.failConn(adDecodeError, "bad CertificateRequest: " & e.msg)
+        return
+      c.transcript.add(raw)
     elif msgType != htCertificate:
       c.failConn(adUnexpectedMessage, "expected Certificate")
     else: c.onCertificate(raw)
@@ -480,13 +628,31 @@ proc onHandshakeMsg(c: var TlsClientConn, msgType: HandshakeType,
       c.failConn(adUnexpectedMessage, "expected CertificateVerify")
     else: c.onCertificateVerify(raw)
   of csExpectFinished:
-    if msgType != htFinished:
+    if msgType == htCertificateRequest and c.resumed:
+      # mTLS on a resumed conn: CR arrives between EE and Finished.
+      try:
+        c.certRequest = decodeCertificateRequest(raw)
+        c.hasCertRequest = true
+      except ValueError as e:
+        c.failConn(adDecodeError, "bad CertificateRequest: " & e.msg)
+        return
+      c.transcript.add(raw)
+    elif msgType != htFinished:
       c.failConn(adUnexpectedMessage, "expected Finished")
     else: c.onFinished(raw)
   of csTraffic:
-    # Post-handshake: ignore tickets, handle KeyUpdate.
+    # Post-handshake: harvest tickets, handle KeyUpdate.
     if msgType == htNewSessionTicket:
-      discard
+      try:
+        let nst = decodeNewSessionTicket(raw)
+        if nst.lifetime > 0 and nst.ticket.len > 0 and
+            c.resumptionSecret.len == c.hash.hashLen:
+          let psk = ticketPsk(c.hash, c.resumptionSecret, nst.nonce)
+          c.lastTicket = SessionTicket(identity: nst.ticket, psk: psk,
+            hash: c.hash, ageAdd: nst.ageAdd,
+            lifetime: int(nst.lifetime), obtainedAt: getTime().toUnix())
+      except ValueError:
+        discard # malformed ticket: ignore, connection continues
     elif msgType == htKeyUpdate:
       if raw.len != 5 or raw[4] notin [0'u8, 1'u8]:
         c.failConn(adDecodeError, "bad KeyUpdate")
