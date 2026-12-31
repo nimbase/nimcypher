@@ -246,6 +246,12 @@ proc toNamedGroup(v: uint16): tuple[ok: bool, g: NamedGroup] =
   of uint16(ord(ngSecp384r1)): (true, ngSecp384r1)
   of uint16(ord(ngSecp521r1)): (true, ngSecp521r1)
   of uint16(ord(ngX25519)): (true, ngX25519)
+  of uint16(ord(ngMlKem512)): (true, ngMlKem512)
+  of uint16(ord(ngMlKem768)): (true, ngMlKem768)
+  of uint16(ord(ngMlKem1024)): (true, ngMlKem1024)
+  of uint16(ord(ngSecp256r1MlKem768)): (true, ngSecp256r1MlKem768)
+  of uint16(ord(ngX25519MlKem768)): (true, ngX25519MlKem768)
+  of uint16(ord(ngSecp384r1MlKem1024)): (true, ngSecp384r1MlKem1024)
   else: (false, ngX25519)
 
 proc toSignatureScheme(v: uint16): tuple[ok: bool, s: SignatureScheme] =
@@ -257,6 +263,9 @@ proc toSignatureScheme(v: uint16): tuple[ok: bool, s: SignatureScheme] =
   of uint16(ord(ssRsaPssRsaeSha384)): (true, ssRsaPssRsaeSha384)
   of uint16(ord(ssRsaPssRsaeSha512)): (true, ssRsaPssRsaeSha512)
   of uint16(ord(ssEd25519)): (true, ssEd25519)
+  of uint16(ord(ssMlDsa44)): (true, ssMlDsa44)
+  of uint16(ord(ssMlDsa65)): (true, ssMlDsa65)
+  of uint16(ord(ssMlDsa87)): (true, ssMlDsa87)
   else: (false, ssEd25519)
 
 proc decodeClientHello*(msg: openArray[byte]): ClientHello =

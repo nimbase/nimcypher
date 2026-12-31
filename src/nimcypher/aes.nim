@@ -58,7 +58,7 @@ func toArray12(b: openArray[byte]): Nonce12 =
 # ---------------------------------------------------------------------------
 
 proc aesEcbEncrypt*(key: openArray[byte], text: openArray[byte],
-                    padded = true): seq[byte] =
+                    padded = true): seq[byte] {.deprecated: "AES-ECB encryption is disallowed by NIST for general use (explicitly permitted uses aside); use AES-GCM".} =
   ## AES-ECB encryption. PKCS#7-pads by default; set `padded = false` for
   ## raw block-for-block encryption (length must be a multiple of 16).
   checkKey(key)
@@ -70,7 +70,7 @@ proc aesEcbEncrypt*(key: openArray[byte], text: openArray[byte],
     result = aesAlgo.ecbEncrypt(ctx, text)
 
 proc aesEcbDecrypt*(key: openArray[byte], data: openArray[byte],
-                    padded = true): seq[byte] =
+                    padded = true): seq[byte] {.deprecated: "AES-ECB decryption is NIST legacy use: only for data protected while ECB was permitted; re-protect with AES-GCM".} =
   ## AES-ECB decryption (strips PKCS#7 padding by default).
   checkKey(key)
   var ctx = aesAlgo.initAes(key)

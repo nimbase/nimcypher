@@ -6,6 +6,9 @@ import std/unittest
 
 import nimcypher/algos/rsa as rsaAlgo
 import nimcypher/algos/ecdsa as ecdsaAlgo
+import nimcypher/algos/mldsa as mldsaAlgo
+import nimcypher/tls/pem
+import nimcypher/tls/x509
 import nimcypher/utils
 import nimcypher/tls/keys
 
@@ -34,6 +37,8 @@ suite "key import":
       "-out ec_pkcs8.pem -outform PEM")
     run(dir, osslBin & " genpkey -algorithm ed25519 -out ed.pem")
     run(dir, osslBin & " genpkey -algorithm x25519 -out x.pem")
+    let (_, mldsaProbeCode) = execCmdEx(osslBin &
+      " genpkey -algorithm ML-DSA-65 -out mldsa.pem", workingDir = dir)
 
     test "rsa pkcs1 der + pkcs8 pem agree":
       let k1 = loadPrivateKeyDer(toBytes(readFile(dir / "rsa_pkcs1.der")))
@@ -68,6 +73,27 @@ suite "key import":
       check ek.kind == pkEd25519
       let xk = loadPrivateKeyPem(readFile(dir / "x.pem"))
       check xk.kind == pkX25519
+
+    test "ml-dsa pkcs8 + self-signed cert":
+      if mldsaProbeCode != 0:
+        skip()
+      let k = loadPrivateKeyPem(readFile(dir / "mldsa.pem"))
+      check k.kind == pkMlDsa
+      check k.mldsaParam == mldsaAlgo.md65
+      check k.mldsaPk.len == mldsaAlgo.mlDsaPkSize(mldsaAlgo.md65)
+      check k.mldsaSk.len == mldsaAlgo.mlDsaSkSize(mldsaAlgo.md65)
+      let msg = toBytes("hello tls")
+      var rnd: array[32, byte]
+      rnd[0] = 7
+      let sig = mldsaAlgo.mlDsaSign(k.mldsaParam, k.mldsaSk, msg, rnd)
+      check mldsaAlgo.mlDsaVerify(k.mldsaParam, k.mldsaPk, msg, sig)
+      run(dir, osslBin & " req -x509 -new -key mldsa.pem -days 1 " &
+        "-subj \"/CN=localhost\" -out mldsa_cert.pem")
+      let cert = parseCertificate(pemBlocks(readFile(dir / "mldsa_cert.pem"))[0])
+      check cert.tbs.spki.kind == skMlDsa
+      check cert.sigAlg in [saMlDsa44, saMlDsa65, saMlDsa87]
+      check verifyCertSignature(cert, cert.tbs.spki)
+      check privateKeyMatchesSpki(k, cert.tbs.spki)
 
     test "encrypted pkcs8 rejected":
       run(dir, osslBin & " pkcs8 -topk8 -in rsa.pem -out rsa_enc.pem " &

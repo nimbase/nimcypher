@@ -56,6 +56,14 @@ suite "tls loopback":
       "subjectAltName=DNS:localhost\nbasicConstraints=CA:false\n")
     run(dir, osslBin & " x509 -req -in rsa_srv.csr -CA ca.pem -CAkey ca.key " &
       "-CAcreateserial -days 2 -sha256 -extfile rsa_srv.ext -out rsa_srv.pem")
+    let (_, mldsaProbeCode) = execCmdEx(osslBin &
+      " genpkey -algorithm ML-DSA-65 -out mldsa_srv.key", workingDir = dir)
+    if mldsaProbeCode == 0:
+      run(dir, osslBin & " req -new -key mldsa_srv.key " &
+        "-subj \"/CN=localhost\" -out mldsa_srv.csr")
+      run(dir, osslBin & " x509 -req -in mldsa_srv.csr -CA ca.pem " &
+        "-CAkey ca.key -CAcreateserial -days 2 -sha256 -extfile srv.ext " &
+        "-out mldsa_srv.pem")
 
     var store = TrustStore()
     store.addDer(pemBlocks(readFile(dir / "ca.pem"))[0])
@@ -96,6 +104,61 @@ suite "tls loopback":
       s.encryptApp("secure")
       c.feed(s.takeOutbox())
       check c.readApp() == toBytes("secure")
+
+    test "ml-dsa loopback (ML-DSA CertificateVerify)":
+      if mldsaProbeCode != 0:
+        skip()
+      let chainPem = readFile(dir / "mldsa_srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "mldsa_srv.key"))
+      var s = newServerConn(defaultServerConfig(), chainPem, key)
+      var c = newClientConn(defaultClientConfigWithRoots(store), "localhost")
+      pump(c, s)
+      if c.failed: echo "ml-dsa client: ", c.failReason
+      if s.failed: echo "ml-dsa server: ", s.failReason
+      check not c.failed
+      check not s.failed
+      check c.established and s.established
+      s.encryptApp("post-quantum")
+      c.feed(s.takeOutbox())
+      check c.readApp() == toBytes("post-quantum")
+
+    test "hybrid X25519MLKEM768 only loopback":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      var scfg = defaultServerConfig()
+      scfg.groups = @[ngX25519MlKem768]
+      var s = newServerConn(scfg, chainPem, key)
+      var ccfg = defaultClientConfigWithRoots(store)
+      ccfg.groups = @[ngX25519MlKem768]
+      var c = newClientConn(ccfg, "localhost")
+      pump(c, s)
+      if c.failed: echo "hybrid client: ", c.failReason
+      if s.failed: echo "hybrid server: ", s.failReason
+      check not c.failed
+      check not s.failed
+      check c.established and s.established
+      check c.group == ngX25519MlKem768 and s.group == ngX25519MlKem768
+      c.encryptApp("hybrid")
+      s.feed(c.takeOutbox())
+      check s.readApp() == toBytes("hybrid")
+
+    test "hybrid Secp256r1MLKEM768 and pure MLKEM768 loopbacks":
+      let chainPem = readFile(dir / "srv.pem")
+      let key = loadPrivateKeyPem(readFile(dir / "srv.key"))
+      for grp in [ngSecp256r1MlKem768, ngMlKem768, ngMlKem512, ngMlKem1024]:
+        var scfg = defaultServerConfig()
+        scfg.groups = @[grp]
+        var s = newServerConn(scfg, chainPem, key)
+        var ccfg = defaultClientConfigWithRoots(store)
+        ccfg.groups = @[grp]
+        var c = newClientConn(ccfg, "localhost")
+        pump(c, s)
+        if c.failed: echo "kem client: ", c.failReason
+        if s.failed: echo "kem server: ", s.failReason
+        check not c.failed
+        check not s.failed
+        check c.established and s.established
+        check c.group == grp and s.group == grp
 
     test "hrr group switch loopback":
       # Client shares x25519 only; server only speaks P-256.

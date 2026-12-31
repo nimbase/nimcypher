@@ -1,8 +1,9 @@
 # Private key import: PKCS#1, PKCS#8 (unencrypted), SEC1 (RFC 8017/5958/5915).
 #
 # Covers what a TLS server needs: RSA (two-prime), NIST P-256/P-384/P-521
-# and secp256k1 EC, Ed25519 and X25519 (RFC 8410). Encrypted PKCS#8,
-# multi-prime RSA, and explicit-curve parameters are rejected.
+# and secp256k1 EC, Ed25519 and X25519 (RFC 8410), and ML-DSA (FIPS 204,
+# PKCS#8 seed form). Encrypted PKCS#8, multi-prime RSA, and
+# explicit-curve parameters are rejected.
 #
 # SPDX-License-Identifier: BSD-2-Clause
 
@@ -11,7 +12,8 @@ import bigints
 import nimcypher/algos/bigint_ext as bigintExt
 import nimcypher/algos/rsa as rsaAlgo
 import nimcypher/algos/ecdsa as ecdsaAlgo
-import nimcypher/sign as edsa
+import nimcypher/algos/eddsa as eddsaAlgo
+import nimcypher/algos/mldsa as mldsaAlgo
 import nimcypher/utils
 
 import ./asn1
@@ -25,6 +27,7 @@ type
     pkEc
     pkEd25519
     pkX25519
+    pkMlDsa
 
   PrivateKey* = object
     case kind*: PrivKeyKind
@@ -37,6 +40,12 @@ type
       edPub*: array[32, byte]
     of pkX25519:
       xSeed*: array[32, byte]
+    of pkMlDsa:
+      mldsaParam*: mldsaAlgo.MlDsaParam
+      mldsaSeed*: array[32, byte]
+      mldsaSk*: seq[byte]
+        ## Expanded secret key derived from mldsaSeed (cached).
+      mldsaPk*: seq[byte]
 
 const
   OidRsaEncryption = "1.2.840.113549.1.1.1"
@@ -47,6 +56,9 @@ const
   OidP384 = "1.3.132.0.34"
   OidP521 = "1.3.132.0.35"
   OidSecp256k1 = "1.3.132.0.10"
+  OidMlDsa44 = "2.16.840.1.101.3.4.3.17"
+  OidMlDsa65 = "2.16.840.1.101.3.4.3.18"
+  OidMlDsa87 = "2.16.840.1.101.3.4.3.19"
 
 func ecCurveOfOid*(oid: string): ecdsaAlgo.EcCurve =
   case oid
@@ -188,6 +200,32 @@ proc parseEcSec1Implied*(sec1der: openArray[byte],
     raise newException(ValueError, "EC private scalar out of range")
   ecdsaAlgo.EcPrivateKey(curve: curve, d: d)
 
+proc mlDsaPrivateFromSeed*(param: mldsaAlgo.MlDsaParam,
+                              seed: array[32, byte]): PrivateKey =
+  ## Build an ML-DSA private key from its 32-byte FIPS 204 seed.
+  let (pk, sk) = mldsaAlgo.mlDsaKeyPair(param, seed)
+  PrivateKey(kind: pkMlDsa, mldsaParam: param, mldsaSeed: seed,
+             mldsaSk: sk, mldsaPk: pk)
+
+proc mlDsaSeedFromPkcs8*(inner: openArray[byte]): array[32, byte] =
+  ## ML-DSA PKCS#8 privateKey: OCTET STRING wrapping a SEQUENCE of
+  ## OCTET STRINGs whose first element is the 32-byte seed (the second,
+  ## when present, is the expanded secret key and is re-derived here).
+  ## A bare 32-byte seed is also accepted.
+  if inner.len == 32:
+    for i in 0 ..< 32: result[i] = inner[i]
+    return
+  var r = initReader(inner)
+  let top = r.readTlv()
+  r.expectEmpty()
+  top.expectTag(0x30, "ML-DSA private key")
+  if top.children.len == 0:
+    raise newException(ValueError, "ML-DSA private key missing seed")
+  let seed = top.children[0].asOctetString()
+  if seed.len != 32:
+    raise newException(ValueError, "bad ML-DSA seed length")
+  for i in 0 ..< 32: result[i] = seed[i]
+
 proc parsePkcs8*(der: openArray[byte]): PrivateKey =
   var r = initReader(der)
   let top = r.readTlv()
@@ -227,12 +265,15 @@ proc parsePkcs8*(der: openArray[byte]): PrivateKey =
       result = PrivateKey(kind: pkEc, ec: parseEcSec1Implied(inner, curve))
   of OidEd25519:
     let seed = rawSeedFromPkcs8Octets(inner, "Ed25519")
-    let kp = edsa.generateSigningKeyPair(toArray[32](seed))
-    result = PrivateKey(kind: pkEd25519, edSecret: kp.secretKey.data,
-                        edPub: kp.publicKey)
+    let (edSecret, edPub) = eddsaAlgo.eddsaKeyPair(toArray[32](seed))
+    result = PrivateKey(kind: pkEd25519, edSecret: edSecret, edPub: edPub)
   of OidX25519:
     let seed = rawSeedFromPkcs8Octets(inner, "X25519")
     result = PrivateKey(kind: pkX25519, xSeed: seed)
+  of OidMlDsa44, OidMlDsa65, OidMlDsa87:
+    let param = mlDsaParamOfOid(algOid)
+    let seed = mlDsaSeedFromPkcs8(inner)
+    result = mlDsaPrivateFromSeed(param, seed)
   else:
     raise newException(ValueError, "unsupported PKCS#8 algorithm " & algOid)
 
@@ -279,3 +320,6 @@ proc privateKeyMatchesSpki*(key: PrivateKey, spki: PublicKeyInfo): bool =
     spki.kind == skEd25519 and key.edPub == spki.edKey
   of pkX25519:
     false # agreement-only key, never a TLS identity
+  of pkMlDsa:
+    spki.kind == skMlDsa and key.mldsaParam == spki.mlDsaParam and
+      key.mldsaPk == spki.mlDsaKey

@@ -35,10 +35,11 @@ type
 proc defaultClientConfig*(): ClientConfig =
   result.suites = @[TlsAes128GcmSha256, TlsAes256GcmSha384,
                     TlsChacha20Poly1305Sha256]
-  result.groups = @[ngX25519, ngSecp256r1]
+  result.groups = @[ngX25519MlKem768, ngMlKem768, ngX25519, ngSecp256r1]
   result.sigSchemes = @[ssEcdsaSecp256r1Sha256, ssEcdsaSecp384r1Sha384,
                         ssEcdsaSecp521r1Sha512, ssRsaPssRsaeSha256,
-                        ssRsaPssRsaeSha384, ssRsaPssRsaeSha512, ssEd25519]
+                        ssRsaPssRsaeSha384, ssRsaPssRsaeSha512, ssMlDsa65,
+                        ssMlDsa44, ssMlDsa87, ssEd25519]
   result.alpn = @["h2", "http/1.1"]
   result.roots = loadSystemRoots()
 
@@ -76,9 +77,10 @@ type
 proc defaultServerConfig*(): ServerConfig =
   result.suites = @[TlsAes128GcmSha256, TlsAes256GcmSha384,
                     TlsChacha20Poly1305Sha256]
-  result.groups = @[ngX25519, ngSecp256r1]
+  result.groups = @[ngX25519MlKem768, ngMlKem768, ngX25519, ngSecp256r1]
   result.sigSchemes = @[ssRsaPssRsaeSha256, ssRsaPssRsaeSha384,
-                        ssRsaPssRsaeSha512, ssEcdsaSecp256r1Sha256,
+                        ssRsaPssRsaeSha512, ssMlDsa65, ssMlDsa44, ssMlDsa87,
+                        ssEcdsaSecp256r1Sha256,
                         ssEcdsaSecp384r1Sha384, ssEcdsaSecp521r1Sha512,
                         ssEd25519]
   result.alpn = @["h2", "http/1.1"]

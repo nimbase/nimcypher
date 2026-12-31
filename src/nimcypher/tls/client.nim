@@ -17,7 +17,9 @@ import nimcypher/algos/ecdsa as ecdsaAlgo
 import nimcypher/algos/bigint_ext as bigintExt
 import nimcypher/algos/common as commonAlgo
 import nimcypher/algos/rsa as rsaAlgo
-import nimcypher/sign as edsa
+import nimcypher/algos/eddsa as eddsaAlgo
+import nimcypher/algos/mldsa as mldsaAlgo
+import nimcypher/algos/mlkem as mlkemAlgo
 import nimcypher/utils
 
 import ./enums
@@ -62,6 +64,9 @@ type
     hasXSecret*: bool
     ecPriv*: ecdsaAlgo.EcPrivateKey
     hasEcPriv*: bool
+    mlkemDk*: seq[byte]
+      ## ML-KEM decapsulation key for the current handshake (client).
+    mlkemParam*: mlkemAlgo.MlKemParam
     earlySecret*: seq[byte]
     handshakeSecret*: seq[byte]
     clientHsSecret*: seq[byte]
@@ -132,57 +137,133 @@ func isIpLiteral(host: string): bool =
     elif c notin {'0' .. '9'}: v4 = false
   v4 and dots == 3
 
+proc tradShareX25519(c: var TlsClientConn): seq[byte] =
+  c.xSecret = randomBytes[32]()
+  c.hasXSecret = true
+  c.hasEcPriv = false
+  @(x25519Algo.x25519PublicKey(c.xSecret))
+
+proc tradShareEc(c: var TlsClientConn, curve: ecdsaAlgo.EcCurve): seq[byte] =
+  let (priv, pub) = ecdsaAlgo.generateKeyPair(curve)
+  c.ecPriv = priv
+  c.hasEcPriv = true
+  c.hasXSecret = false
+  let cp = ecdsaAlgo.curveParams(curve)
+  result = @[byte 0x04]
+  for b in bigintExt.toBytesBE(pub.x, cp.coordLen): result.add(b)
+  for b in bigintExt.toBytesBE(pub.y, cp.coordLen): result.add(b)
+
+proc tradSharedX25519(c: TlsClientConn, peerBytes: openArray[byte]): seq[byte] =
+  if not c.hasXSecret or peerBytes.len != 32:
+    raise newException(ValueError, "bad X25519 share")
+  var peer: array[32, byte]
+  for i in 0 ..< 32: peer[i] = peerBytes[i]
+  @(x25519Algo.x25519(c.xSecret, peer))
+
+proc tradSharedEc(c: TlsClientConn, peerBytes: openArray[byte]): seq[byte] =
+  if not c.hasEcPriv:
+    raise newException(ValueError, "no EC ephemeral for group")
+  let curve = c.ecPriv.curve
+  let cp = ecdsaAlgo.curveParams(curve)
+  if peerBytes.len != 1 + 2 * cp.coordLen or peerBytes[0] != 0x04:
+    raise newException(ValueError, "bad EC share encoding")
+  let x = bigintExt.fromBytesBE(peerBytes.toOpenArray(1, cp.coordLen))
+  let y = bigintExt.fromBytesBE(
+    peerBytes.toOpenArray(1 + cp.coordLen, peerBytes.len - 1))
+  let peer = ecdsaAlgo.EcPublicKey(curve: curve, x: x, y: y)
+  if not ecdsaAlgo.validatePublicKey(peer):
+    raise newException(ValueError, "peer share off curve")
+  ecdsaAlgo.ecdh(c.ecPriv, peer)
+
+# ML-KEM group glue (FIPS 203; hybrid groups per RFC 10024 /
+# draft-ietf-tls-ecdhe-mlkem): for X25519MLKEM768 the ML-KEM component
+# comes first in both shares and in the combined secret (the historical
+# exception to the naming order); the NIST-curve hybrids put the ECDHE
+# component first. Pure ML-KEM groups carry only the ML-KEM component.
+
+func mlkemParamOfGroup*(group: NamedGroup): tuple[ok: bool, param: mlkemAlgo.MlKemParam] =
+  case group
+  of ngMlKem512: (true, mlkemAlgo.mk512)
+  of ngMlKem768, ngX25519MlKem768, ngSecp256r1MlKem768: (true, mlkemAlgo.mk768)
+  of ngMlKem1024, ngSecp384r1MlKem1024: (true, mlkemAlgo.mk1024)
+  else: (false, mlkemAlgo.mk768)
+
+func isHybridGroup*(group: NamedGroup): bool =
+  group in {ngX25519MlKem768, ngSecp256r1MlKem768, ngSecp384r1MlKem1024}
+
+proc clientMlKemKeyPair(c: var TlsClientConn, group: NamedGroup): seq[byte] =
+  let (_, param) = mlkemParamOfGroup(group)
+  let seed = randomBytes[64]()
+  let (ek, dk) = mlkemAlgo.mlkemKeyPair(param, seed)
+  c.mlkemDk = dk
+  c.mlkemParam = param
+  ek
+
 proc genShare(c: var TlsClientConn, group: NamedGroup): KeyShareEntry =
   case group
   of ngX25519:
-    c.xSecret = randomBytes[32]()
-    c.hasXSecret = true
-    c.hasEcPriv = false
-    KeyShareEntry(group: group,
-                  keyExchange: @(x25519Algo.x25519PublicKey(c.xSecret)))
+    KeyShareEntry(group: group, keyExchange: tradShareX25519(c))
   of ngSecp256r1, ngSecp384r1, ngSecp521r1:
     let curve = case group
       of ngSecp256r1: ecdsaAlgo.P256
       of ngSecp384r1: ecdsaAlgo.P384
       else: ecdsaAlgo.P521
-    let (priv, pub) = ecdsaAlgo.generateKeyPair(curve)
-    c.ecPriv = priv
-    c.hasEcPriv = true
+    KeyShareEntry(group: group, keyExchange: tradShareEc(c, curve))
+  of ngX25519MlKem768:
+    # RFC 10024 S4.1: ek first, then the X25519 share.
+    let trad = tradShareX25519(c)
+    KeyShareEntry(group: group,
+                  keyExchange: clientMlKemKeyPair(c, group) & trad)
+  of ngSecp256r1MlKem768, ngSecp384r1MlKem1024:
+    let curve = if group == ngSecp256r1MlKem768: ecdsaAlgo.P256
+                else: ecdsaAlgo.P384
+    let trad = tradShareEc(c, curve)
+    KeyShareEntry(group: group,
+                  keyExchange: trad & clientMlKemKeyPair(c, group))
+  of ngMlKem512, ngMlKem768, ngMlKem1024:
     c.hasXSecret = false
-    let cp = ecdsaAlgo.curveParams(curve)
-    let xb = bigintExt.toBytesBE(pub.x, cp.coordLen)
-    let yb = bigintExt.toBytesBE(pub.y, cp.coordLen)
-    var point = @[byte 0x04]
-    for b in xb: point.add(b)
-    for b in yb: point.add(b)
-    KeyShareEntry(group: group, keyExchange: point)
+    c.hasEcPriv = false
+    KeyShareEntry(group: group,
+                  keyExchange: clientMlKemKeyPair(c, group))
   else:
     raise newException(ValueError, "unsupported group for key share")
 
 proc ecdhShared(c: TlsClientConn, group: NamedGroup,
                 peerBytes: openArray[byte]): seq[byte] =
+  # Runs on the client after ServerHello: peerBytes carries ct.
+  let (isKem, param) = mlkemParamOfGroup(group)
+  if isKem:
+    if c.mlkemDk.len != mlkemAlgo.mlkemDkSize(param):
+      raise newException(ValueError, "no ML-KEM decapsulation key")
+    if group == ngX25519MlKem768:
+      # RFC 10024 S4.2/S4.3: server share is ct || X25519 share and the
+      # combined secret is mlkem_ss || trad_shared.
+      let ctLen = mlkemAlgo.mlkemCtSize(param)
+      if peerBytes.len != ctLen + 32:
+        raise newException(ValueError, "bad ML-KEM share encoding")
+      let ss = mlkemAlgo.mlkemDecaps(param, c.mlkemDk,
+                                     peerBytes[0 ..< ctLen])
+      return @(ss) & tradSharedX25519(c, peerBytes[ctLen ..^ 1])
+    let tradLen = case group
+      of ngX25519MlKem768: 32
+      of ngSecp256r1MlKem768: 65
+      of ngSecp384r1MlKem1024: 97
+      else: 0
+    if peerBytes.len != tradLen + mlkemAlgo.mlkemCtSize(param):
+      raise newException(ValueError, "bad ML-KEM share encoding")
+    let trad = case group
+      of ngX25519MlKem768: tradSharedX25519(c, peerBytes[0 ..< tradLen])
+      of ngSecp256r1MlKem768, ngSecp384r1MlKem1024:
+        tradSharedEc(c, peerBytes[0 ..< tradLen])
+      else: newSeq[byte](0)
+    let ss = mlkemAlgo.mlkemDecaps(param, c.mlkemDk,
+                                   peerBytes[tradLen ..^ 1])
+    return trad & @(ss)
   case group
   of ngX25519:
-    if not c.hasXSecret or peerBytes.len != 32:
-      raise newException(ValueError, "bad X25519 share")
-    var peer: array[32, byte]
-    for i in 0 ..< 32: peer[i] = peerBytes[i]
-    result = @(x25519Algo.x25519(c.xSecret, peer))
+    tradSharedX25519(c, peerBytes)
   of ngSecp256r1, ngSecp384r1, ngSecp521r1:
-    if not c.hasEcPriv:
-      raise newException(ValueError, "no EC ephemeral for group")
-    let curve = c.ecPriv.curve
-    let cp = ecdsaAlgo.curveParams(curve)
-    if peerBytes.len != 1 + 2 * cp.coordLen or peerBytes[0] != 0x04:
-      raise newException(ValueError, "bad EC share encoding")
-    let x = bigintExt.fromBytesBE(
-      peerBytes.toOpenArray(1, cp.coordLen))
-    let y = bigintExt.fromBytesBE(
-      peerBytes.toOpenArray(1 + cp.coordLen, peerBytes.len - 1))
-    let peer = ecdsaAlgo.EcPublicKey(curve: curve, x: x, y: y)
-    if not ecdsaAlgo.validatePublicKey(peer):
-      raise newException(ValueError, "peer share off curve")
-    result = ecdsaAlgo.ecdh(c.ecPriv, peer)
+    tradSharedEc(c, peerBytes)
   else:
     raise newException(ValueError, "unsupported group")
 
@@ -465,7 +546,19 @@ proc verifyServerCv(c: var TlsClientConn, cv: CertificateVerifyMsg) =
       return
     var sig: array[64, byte]
     for i in 0 ..< 64: sig[i] = cv.signature[i]
-    if not edsa.verify(c.leafKey.edKey, content, sig):
+    if not eddsaAlgo.eddsaCheck(sig, c.leafKey.edKey, content):
+      c.failConn(adDecryptError, "CertificateVerify failed")
+  of skMlDsa:
+    let param = c.leafKey.mlDsaParam
+    let want = case param
+      of mldsaAlgo.md44: ssMlDsa44
+      of mldsaAlgo.md65: ssMlDsa65
+      of mldsaAlgo.md87: ssMlDsa87
+    if cv.algorithm != want:
+      c.failConn(adHandshakeFailure, "CertificateVerify alg mismatch")
+      return
+    if not mldsaAlgo.mlDsaVerify(param, c.leafKey.mlDsaKey, content,
+                                 cv.signature):
       c.failConn(adDecryptError, "CertificateVerify failed")
 
 proc onCertificateVerify(c: var TlsClientConn, raw: seq[byte]) =
@@ -500,6 +593,12 @@ proc pickClientScheme(c: TlsClientConn,
     if want in offered: return want
   of pkEd25519:
     if ssEd25519 in offered: return ssEd25519
+  of pkMlDsa:
+    let want = case c.config.clientKey.mldsaParam
+      of mldsaAlgo.md44: ssMlDsa44
+      of mldsaAlgo.md65: ssMlDsa65
+      of mldsaAlgo.md87: ssMlDsa87
+    if want in offered: return want
   of pkX25519:
     discard
   raise newException(ValueError, "no mutually supported client signature scheme")
@@ -518,7 +617,11 @@ proc signClientCv(c: TlsClientConn, scheme: SignatureScheme,
     let raw = ecdsaAlgo.sign(c.config.clientKey.ec, content)
     rawToDerEcdsaSig(raw, coordLenOf(c.config.clientKey.ec.curve))
   of pkEd25519:
-    @(edsa.sign(c.config.clientKey.edSecret, content))
+    @(eddsaAlgo.eddsaSign(content, c.config.clientKey.edSecret))
+  of pkMlDsa:
+    let rnd = randomBytes[32]()
+    mldsaAlgo.mlDsaSign(c.config.clientKey.mldsaParam,
+                        c.config.clientKey.mldsaSk, content, rnd)
   of pkX25519:
     raise newException(ValueError, "X25519 cannot sign")
 

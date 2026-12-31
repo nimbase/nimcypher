@@ -2,6 +2,11 @@
 #
 # Ported from `monocypher.c` (Monocypher 4.0.3).
 #
+# NIST transition status (2026-12-30): Ed25519 signing is deprecated and
+# disallowed after 2027-12-31 (legacy verification only after that).
+# This low-level module carries no compile-time warnings by design;
+# the high-level `nimcypher/sign` wrappers warn.
+#
 # This file is dual-licensed under BSD-2-Clause OR CC0-1.0.
 
 import ./common

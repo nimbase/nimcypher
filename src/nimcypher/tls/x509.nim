@@ -12,7 +12,8 @@ import std/times
 import nimcypher/algos/bigint_ext as bigintExt
 import nimcypher/algos/rsa as rsaAlgo
 import nimcypher/algos/ecdsa as ecdsaAlgo
-import nimcypher/sign as edsa
+import nimcypher/algos/eddsa as eddsaAlgo
+import nimcypher/algos/mldsa as mldsaAlgo
 
 import ./asn1
 import ./codec
@@ -29,11 +30,15 @@ type
     saEcdsaSha384
     saEcdsaSha512
     saEd25519
+    saMlDsa44
+    saMlDsa65
+    saMlDsa87
 
   SpkiKind* = enum
     skRsa
     skEc
     skEd25519
+    skMlDsa
 
   PublicKeyInfo* = object
     case kind*: SpkiKind
@@ -44,6 +49,9 @@ type
       point*: seq[byte]
     of skEd25519:
       edKey*: array[32, byte]
+    of skMlDsa:
+      mlDsaParam*: mldsaAlgo.MlDsaParam
+      mlDsaKey*: seq[byte]
 
   TbsCertificate* = object
     raw*: seq[byte]
@@ -80,6 +88,9 @@ const
   OidEcdsaSha384 = "1.2.840.10045.4.3.3"
   OidEcdsaSha512 = "1.2.840.10045.4.3.4"
   OidEd25519 = "1.3.101.112"
+  OidMlDsa44 = "2.16.840.1.101.3.4.3.17"
+  OidMlDsa65 = "2.16.840.1.101.3.4.3.18"
+  OidMlDsa87 = "2.16.840.1.101.3.4.3.19"
   OidEcPublicKey = "1.2.840.10045.2.1"
   OidP256 = "1.2.840.10045.3.1.7"
   OidP384 = "1.3.132.0.34"
@@ -102,6 +113,26 @@ func rsaHashOf*(alg: CertSigAlg): rsaAlgo.RsaHash =
   of saRsaPkcs1Sha384, saRsaPssSha384: rsaAlgo.rhSha384
   of saRsaPkcs1Sha512, saRsaPssSha512: rsaAlgo.rhSha512
   else: raise newException(ValueError, "not an RSA signature algorithm")
+
+func mlDsaParamOfOid*(oid: string): mldsaAlgo.MlDsaParam =
+  case oid
+  of OidMlDsa44: mldsaAlgo.md44
+  of OidMlDsa65: mldsaAlgo.md65
+  of OidMlDsa87: mldsaAlgo.md87
+  else: raise newException(ValueError, "not an ML-DSA OID " & oid)
+
+func mlDsaParamOf*(alg: CertSigAlg): mldsaAlgo.MlDsaParam =
+  case alg
+  of saMlDsa44: mldsaAlgo.md44
+  of saMlDsa65: mldsaAlgo.md65
+  of saMlDsa87: mldsaAlgo.md87
+  else: raise newException(ValueError, "not an ML-DSA signature algorithm")
+
+func certSigAlgOfMlDsa*(p: mldsaAlgo.MlDsaParam): CertSigAlg =
+  case p
+  of mldsaAlgo.md44: saMlDsa44
+  of mldsaAlgo.md65: saMlDsa65
+  of mldsaAlgo.md87: saMlDsa87
 
 func curveOfOid*(oid: string): ecdsaAlgo.EcCurve =
   case oid
@@ -244,6 +275,9 @@ proc parseSigAlg*(ai: Asn1Node): CertSigAlg =
   of OidEcdsaSha384: saEcdsaSha384
   of OidEcdsaSha512: saEcdsaSha512
   of OidEd25519: saEd25519
+  of OidMlDsa44: saMlDsa44
+  of OidMlDsa65: saMlDsa65
+  of OidMlDsa87: saMlDsa87
   of OidRsaSsaPss:
     if kids.len != 2:
       raise newException(ValueError, "PSS params missing")
@@ -285,6 +319,12 @@ proc parseSpki*(n: Asn1Node): PublicKeyInfo =
     var k: array[32, byte]
     for i in 0 ..< 32: k[i] = keyBytes[i]
     result = PublicKeyInfo(kind: skEd25519, edKey: k)
+  of OidMlDsa44, OidMlDsa65, OidMlDsa87:
+    let param = mlDsaParamOfOid(oid)
+    if keyBytes.len != mldsaAlgo.mlDsaPkSize(param):
+      raise newException(ValueError, "bad ML-DSA public key length")
+    result = PublicKeyInfo(kind: skMlDsa, mlDsaParam: param,
+                           mlDsaKey: keyBytes)
   else: raise newException(ValueError, "unsupported public key algorithm " & oid)
 
 # --- extensions ---
@@ -508,4 +548,10 @@ proc verifyCertSignature*(cert: Certificate,
     if cert.signature.len != 64: return false
     var sig: array[64, byte]
     for i in 0 ..< 64: sig[i] = cert.signature[i]
-    edsa.verify(issuerKey.edKey, cert.tbs.raw, sig)
+    eddsaAlgo.eddsaCheck(sig, issuerKey.edKey, cert.tbs.raw)
+  of saMlDsa44, saMlDsa65, saMlDsa87:
+    if issuerKey.kind != skMlDsa: return false
+    let param = mlDsaParamOf(cert.sigAlg)
+    if issuerKey.mlDsaParam != param: return false
+    mldsaAlgo.mlDsaVerify(param, issuerKey.mlDsaKey, cert.tbs.raw,
+                          cert.signature)

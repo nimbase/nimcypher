@@ -1,5 +1,10 @@
 # High-level hashing API: BLAKE2b, SHA-2 (224/256/384/512/512-224/512-256),
-# SHA-1, HMAC, HKDF.
+# SHA-3 and SHAKE, SHA-1, HMAC, HKDF.
+#
+# NIST transition status (csrc.nist.gov/projects/crypto-transitions/timelines,
+# updated 2026-12-30): SHA-1, SHA-224 and SHA-512/224 entry points below carry
+# compile-time deprecation warnings. They stay available for legacy interop;
+# prefer SHA-256 or above (or SHA3-256 or above) for new designs.
 #
 # (c) 2025 George Lemon | MIT License
 #          Made by Humans from OpenPeeps
@@ -12,6 +17,7 @@ import nimcypher/algos/sha512_224 as sha512_224Algo
 import nimcypher/algos/sha512_256 as sha512_256Algo
 import nimcypher/algos/sha384 as sha384Algo
 import nimcypher/algos/sha1 as sha1Algo
+import nimcypher/algos/sha3 as sha3Algo
 import nimcypher/algos/hkdf as hkdfAlgo
 import nimcypher/hashes/md5 as md5Algo
 import nimcypher/hashes/xxhash as xxhAlgo
@@ -43,6 +49,9 @@ const
   Sha512_256BlockSize* = 128
   Sha1DigestSize* = 20
   Sha1BlockSize* = 64
+  Sha3_256DigestSize* = 32
+  Sha3_384DigestSize* = 48
+  Sha3_512DigestSize* = 64
   Md5DigestSize* = 16
   Md5BlockSize* = 64
 
@@ -61,6 +70,9 @@ type
   Sha512_256Hmac* = array[Sha512_256DigestSize, uint8]
   Sha1Digest* = array[Sha1DigestSize, uint8]
   Sha1Hmac* = array[Sha1DigestSize, uint8]
+  Sha3_256Digest* = array[Sha3_256DigestSize, uint8]
+  Sha3_384Digest* = array[Sha3_384DigestSize, uint8]
+  Sha3_512Digest* = array[Sha3_512DigestSize, uint8]
   Md5Digest* = array[Md5DigestSize, uint8]
   Md5Hmac* = array[Md5DigestSize, uint8]
 
@@ -235,8 +247,10 @@ proc finish*(state: var Sha512HmacState): Sha512Hmac =
 proc finishHex*(state: var Sha512HmacState): string =
   toHex(finish(state))
 
-# SHA-1 (one-shot + streaming). Broken: legacy interop only, do not use
-# in new designs.
+# SHA-1 (one-shot + streaming). Broken and NIST-deprecated: legacy
+# interop only, do not use in new designs. Entry points carry compile-time
+# deprecation warnings; the push/pop keeps internal cross-calls quiet.
+{.push warning[Deprecated]: off.}
 type
   Sha1State* = object
     ctx: sha1Algo.Sha1Context
@@ -246,19 +260,19 @@ type
     ctx: sha1Algo.Sha1HmacContext
     finalized: bool
 
-proc sha1*(message: openArray[byte]): Sha1Digest =
+proc sha1*(message: openArray[byte]): Sha1Digest {.deprecated.} =
   sha1Algo.sha1(message)
 
-proc sha1*(message: string): Sha1Digest =
+proc sha1*(message: string): Sha1Digest {.deprecated.} =
   sha1(bytesView(message))
 
-proc sha1Hex*(message: openArray[byte]): string =
+proc sha1Hex*(message: openArray[byte]): string {.deprecated.} =
   toHex(sha1(message))
 
-proc sha1Hex*(message: string): string =
+proc sha1Hex*(message: string): string {.deprecated.} =
   toHex(sha1(message))
 
-proc initSha1*(): Sha1State =
+proc initSha1*(): Sha1State {.deprecated.} =
   result.finalized = false
   sha1Algo.init(result.ctx)
 
@@ -280,23 +294,23 @@ proc finishHex*(state: var Sha1State): string =
   toHex(finish(state))
 
 # HMAC-SHA-1 (one-shot + streaming)
-proc sha1Hmac*(key, message: openArray[byte]): Sha1Hmac =
+proc sha1Hmac*(key, message: openArray[byte]): Sha1Hmac {.deprecated.} =
   sha1Algo.sha1Hmac(key, message)
 
-proc sha1Hmac*(key, message: string): Sha1Hmac =
+proc sha1Hmac*(key, message: string): Sha1Hmac {.deprecated.} =
   sha1Algo.sha1Hmac(bytesView(key), bytesView(message))
 
-proc sha1HmacHex*(key, message: openArray[byte]): string =
+proc sha1HmacHex*(key, message: openArray[byte]): string {.deprecated.} =
   toHex(sha1Hmac(key, message))
 
-proc sha1HmacHex*(key, message: string): string =
+proc sha1HmacHex*(key, message: string): string {.deprecated.} =
   toHex(sha1Hmac(key, message))
 
-proc initSha1Hmac*(key: openArray[byte]): Sha1HmacState =
+proc initSha1Hmac*(key: openArray[byte]): Sha1HmacState {.deprecated.} =
   result.finalized = false
   sha1Algo.initHmac(result.ctx, key)
 
-proc initSha1Hmac*(key: string): Sha1HmacState =
+proc initSha1Hmac*(key: string): Sha1HmacState {.deprecated.} =
   initSha1Hmac(bytesView(key))
 
 proc update*(state: var Sha1HmacState, message: openArray[byte]) =
@@ -315,6 +329,7 @@ proc finish*(state: var Sha1HmacState): Sha1Hmac =
 
 proc finishHex*(state: var Sha1HmacState): string =
   toHex(finish(state))
+{.pop.}
 
 # SHA-256 (one-shot)
 proc sha256*(message: openArray[byte]): Sha256Digest =
@@ -398,18 +413,20 @@ proc finish*(state: var Sha256HmacState): Sha256Hmac =
 proc finishHex*(state: var Sha256HmacState): string =
   toHex(finish(state))
 
-# SHA-224 (one-shot)
-proc sha224*(message: openArray[byte]): Sha224Digest =
+# SHA-224 (one-shot). NIST-deprecated (112-bit collision strength):
+# deprecated through 2030, disallowed from 2031. Use SHA-256 or above.
+{.push warning[Deprecated]: off.}
+proc sha224*(message: openArray[byte]): Sha224Digest {.deprecated.} =
   let d = sha224Algo.sha224(message)
   for i in 0 ..< Sha224DigestSize: result[i] = d[i]
 
-proc sha224*(message: string): Sha224Digest =
+proc sha224*(message: string): Sha224Digest {.deprecated.} =
   sha224(bytesView(message))
 
-proc sha224Hex*(message: openArray[byte]): string =
+proc sha224Hex*(message: openArray[byte]): string {.deprecated.} =
   toHex(sha224(message))
 
-proc sha224Hex*(message: string): string =
+proc sha224Hex*(message: string): string {.deprecated.} =
   toHex(sha224(message))
 
 # SHA-224 (streaming)
@@ -422,7 +439,7 @@ type
     ctx: sha224Algo.Sha224HmacContext
     finalized: bool
 
-proc initSha224*(): Sha224State =
+proc initSha224*(): Sha224State {.deprecated.} =
   result.finalized = false
   sha224Algo.init224(result.ctx)
 
@@ -445,24 +462,24 @@ proc finishHex*(state: var Sha224State): string =
   toHex(finish(state))
 
 # HMAC-SHA-224 (one-shot + streaming)
-proc sha224Hmac*(key, message: openArray[byte]): Sha224Hmac =
+proc sha224Hmac*(key, message: openArray[byte]): Sha224Hmac {.deprecated.} =
   let m = sha224Algo.sha224Hmac(key, message)
   for i in 0 ..< Sha224DigestSize: result[i] = m[i]
 
-proc sha224Hmac*(key, message: string): Sha224Hmac =
+proc sha224Hmac*(key, message: string): Sha224Hmac {.deprecated.} =
   sha224Hmac(bytesView(key), bytesView(message))
 
-proc sha224HmacHex*(key, message: openArray[byte]): string =
+proc sha224HmacHex*(key, message: openArray[byte]): string {.deprecated.} =
   toHex(sha224Hmac(key, message))
 
-proc sha224HmacHex*(key, message: string): string =
+proc sha224HmacHex*(key, message: string): string {.deprecated.} =
   toHex(sha224Hmac(key, message))
 
-proc initSha224Hmac*(key: openArray[byte]): Sha224HmacState =
+proc initSha224Hmac*(key: openArray[byte]): Sha224HmacState {.deprecated.} =
   result.finalized = false
   sha224Algo.initHmac224(result.ctx, key)
 
-proc initSha224Hmac*(key: string): Sha224HmacState =
+proc initSha224Hmac*(key: string): Sha224HmacState {.deprecated.} =
   initSha224Hmac(bytesView(key))
 
 proc update*(state: var Sha224HmacState, message: openArray[byte]) =
@@ -482,6 +499,7 @@ proc finish*(state: var Sha224HmacState): Sha224Hmac =
 
 proc finishHex*(state: var Sha224HmacState): string =
   toHex(finish(state))
+{.pop.}
 
 # SHA-384 (one-shot)
 proc sha384*(message: openArray[byte]): Sha384Digest =
@@ -568,18 +586,20 @@ proc finish*(state: var Sha384HmacState): Sha384Hmac =
 proc finishHex*(state: var Sha384HmacState): string =
   toHex(finish(state))
 
-# SHA-512/224 (one-shot)
-proc sha512_224*(message: openArray[byte]): Sha512_224Digest =
+# SHA-512/224 (one-shot). NIST-deprecated (112-bit collision strength):
+# deprecated through 2030, disallowed from 2031. Use SHA-512/256 or above.
+{.push warning[Deprecated]: off.}
+proc sha512_224*(message: openArray[byte]): Sha512_224Digest {.deprecated.} =
   let d = sha512_224Algo.sha512_224(message)
   for i in 0 ..< Sha512_224DigestSize: result[i] = d[i]
 
-proc sha512_224*(message: string): Sha512_224Digest =
+proc sha512_224*(message: string): Sha512_224Digest {.deprecated.} =
   sha512_224(bytesView(message))
 
-proc sha512_224Hex*(message: openArray[byte]): string =
+proc sha512_224Hex*(message: openArray[byte]): string {.deprecated.} =
   toHex(sha512_224(message))
 
-proc sha512_224Hex*(message: string): string =
+proc sha512_224Hex*(message: string): string {.deprecated.} =
   toHex(sha512_224(message))
 
 # SHA-512/224 (streaming)
@@ -592,7 +612,7 @@ type
     ctx: sha512_224Algo.Sha512_224HmacContext
     finalized: bool
 
-proc initSha512_224*(): Sha512_224State =
+proc initSha512_224*(): Sha512_224State {.deprecated.} =
   result.finalized = false
   sha512_224Algo.init512_224(result.ctx)
 
@@ -615,24 +635,24 @@ proc finishHex*(state: var Sha512_224State): string =
   toHex(finish(state))
 
 # HMAC-SHA-512/224 (one-shot + streaming)
-proc sha512_224Hmac*(key, message: openArray[byte]): Sha512_224Hmac =
+proc sha512_224Hmac*(key, message: openArray[byte]): Sha512_224Hmac {.deprecated.} =
   let m = sha512_224Algo.sha512_224Hmac(key, message)
   for i in 0 ..< Sha512_224DigestSize: result[i] = m[i]
 
-proc sha512_224Hmac*(key, message: string): Sha512_224Hmac =
+proc sha512_224Hmac*(key, message: string): Sha512_224Hmac {.deprecated.} =
   sha512_224Hmac(bytesView(key), bytesView(message))
 
-proc sha512_224HmacHex*(key, message: openArray[byte]): string =
+proc sha512_224HmacHex*(key, message: openArray[byte]): string {.deprecated.} =
   toHex(sha512_224Hmac(key, message))
 
-proc sha512_224HmacHex*(key, message: string): string =
+proc sha512_224HmacHex*(key, message: string): string {.deprecated.} =
   toHex(sha512_224Hmac(key, message))
 
-proc initSha512_224Hmac*(key: openArray[byte]): Sha512_224HmacState =
+proc initSha512_224Hmac*(key: openArray[byte]): Sha512_224HmacState {.deprecated.} =
   result.finalized = false
   sha512_224Algo.initHmac512_224(result.ctx, key)
 
-proc initSha512_224Hmac*(key: string): Sha512_224HmacState =
+proc initSha512_224Hmac*(key: string): Sha512_224HmacState {.deprecated.} =
   initSha512_224Hmac(bytesView(key))
 
 proc update*(state: var Sha512_224HmacState, message: openArray[byte]) =
@@ -652,6 +672,7 @@ proc finish*(state: var Sha512_224HmacState): Sha512_224Hmac =
 
 proc finishHex*(state: var Sha512_224HmacState): string =
   toHex(finish(state))
+{.pop.}
 
 # SHA-512/256 (one-shot)
 proc sha512_256*(message: openArray[byte]): Sha512_256Digest =
@@ -838,6 +859,142 @@ proc hkdfExpandSha384*[N: static[int]](prk, info: openArray[byte]): array[N, uin
   for i in 0 ..< N:
     result[i] = okm[i]
 
+# SHA-3 (one-shot + streaming, FIPS 202) and SHAKE XOFs. SHA3-224 is
+# deliberately not exposed here: it is on the NIST 112-bit deprecation
+# track. Use SHA3-256 or above.
+proc sha3_256*(message: openArray[byte]): Sha3_256Digest =
+  let d = sha3Algo.sha3_256(message)
+  for i in 0 ..< Sha3_256DigestSize: result[i] = d[i]
+
+proc sha3_256*(message: string): Sha3_256Digest =
+  sha3_256(bytesView(message))
+
+proc sha3_256Hex*(message: openArray[byte]): string =
+  toHex(sha3_256(message))
+
+proc sha3_256Hex*(message: string): string =
+  toHex(sha3_256(message))
+
+proc sha3_384*(message: openArray[byte]): Sha3_384Digest =
+  let d = sha3Algo.sha3_384(message)
+  for i in 0 ..< Sha3_384DigestSize: result[i] = d[i]
+
+proc sha3_384*(message: string): Sha3_384Digest =
+  sha3_384(bytesView(message))
+
+proc sha3_384Hex*(message: openArray[byte]): string =
+  toHex(sha3_384(message))
+
+proc sha3_384Hex*(message: string): string =
+  toHex(sha3_384(message))
+
+proc sha3_512*(message: openArray[byte]): Sha3_512Digest =
+  let d = sha3Algo.sha3_512(message)
+  for i in 0 ..< Sha3_512DigestSize: result[i] = d[i]
+
+proc sha3_512*(message: string): Sha3_512Digest =
+  sha3_512(bytesView(message))
+
+proc sha3_512Hex*(message: openArray[byte]): string =
+  toHex(sha3_512(message))
+
+proc sha3_512Hex*(message: string): string =
+  toHex(sha3_512(message))
+
+type
+  Sha3_256State* = object
+    ctx: sha3Algo.KeccakContext
+    finalized: bool
+
+  Sha3_384State* = object
+    ctx: sha3Algo.KeccakContext
+    finalized: bool
+
+  Sha3_512State* = object
+    ctx: sha3Algo.KeccakContext
+    finalized: bool
+
+proc initSha3_256*(): Sha3_256State =
+  result.finalized = false
+  sha3Algo.initSha3_256(result.ctx)
+
+proc update*(state: var Sha3_256State, message: openArray[byte]) =
+  if state.finalized:
+    raise newException(ValueError, "SHA3-256 state already finalized")
+  sha3Algo.keccakAbsorb(state.ctx, message)
+
+proc update*(state: var Sha3_256State, message: string) =
+  update(state, bytesView(message))
+
+proc finish*(state: var Sha3_256State): Sha3_256Digest =
+  if state.finalized:
+    raise newException(ValueError, "SHA3-256 state already finalized")
+  sha3Algo.keccakFinalize(state.ctx)
+  sha3Algo.keccakSqueeze(state.ctx, result.toOpenArray(0, Sha3_256DigestSize - 1))
+  state.finalized = true
+
+proc finishHex*(state: var Sha3_256State): string =
+  toHex(finish(state))
+
+proc initSha3_384*(): Sha3_384State =
+  result.finalized = false
+  sha3Algo.initSha3_384(result.ctx)
+
+proc update*(state: var Sha3_384State, message: openArray[byte]) =
+  if state.finalized:
+    raise newException(ValueError, "SHA3-384 state already finalized")
+  sha3Algo.keccakAbsorb(state.ctx, message)
+
+proc update*(state: var Sha3_384State, message: string) =
+  update(state, bytesView(message))
+
+proc finish*(state: var Sha3_384State): Sha3_384Digest =
+  if state.finalized:
+    raise newException(ValueError, "SHA3-384 state already finalized")
+  sha3Algo.keccakFinalize(state.ctx)
+  sha3Algo.keccakSqueeze(state.ctx, result.toOpenArray(0, Sha3_384DigestSize - 1))
+  state.finalized = true
+
+proc finishHex*(state: var Sha3_384State): string =
+  toHex(finish(state))
+
+proc initSha3_512*(): Sha3_512State =
+  result.finalized = false
+  sha3Algo.initSha3_512(result.ctx)
+
+proc update*(state: var Sha3_512State, message: openArray[byte]) =
+  if state.finalized:
+    raise newException(ValueError, "SHA3-512 state already finalized")
+  sha3Algo.keccakAbsorb(state.ctx, message)
+
+proc update*(state: var Sha3_512State, message: string) =
+  update(state, bytesView(message))
+
+proc finish*(state: var Sha3_512State): Sha3_512Digest =
+  if state.finalized:
+    raise newException(ValueError, "SHA3-512 state already finalized")
+  sha3Algo.keccakFinalize(state.ctx)
+  sha3Algo.keccakSqueeze(state.ctx, result.toOpenArray(0, Sha3_512DigestSize - 1))
+  state.finalized = true
+
+proc finishHex*(state: var Sha3_512State): string =
+  toHex(finish(state))
+
+# SHAKE128 / SHAKE256 XOFs (FIPS 202), one-shot
+proc shake128*(message: openArray[byte], outLen: int): seq[byte] =
+  ## SHAKE128 output of `outLen` bytes.
+  sha3Algo.shake128(message, outLen)
+
+proc shake128*(message: string, outLen: int): seq[byte] =
+  shake128(bytesView(message), outLen)
+
+proc shake256*(message: openArray[byte], outLen: int): seq[byte] =
+  ## SHAKE256 output of `outLen` bytes.
+  sha3Algo.shake256(message, outLen)
+
+proc shake256*(message: string, outLen: int): seq[byte] =
+  shake256(bytesView(message), outLen)
+
 # constant-time digest comparison
 proc verifyDigest*(a, b: openArray[byte]): bool =
   ## Constant-time comparison of two digests.
@@ -849,7 +1006,8 @@ proc verifyDigest*(a, b: openArray[byte]): bool =
   result = diff == 0
 
 # MD5 (one-shot + streaming). Broken: legacy interop only, do not use
-# in new designs.
+# in new designs. Entry points carry compile-time deprecation warnings.
+{.push warning[Deprecated]: off.}
 
 type
   Md5State* = object
@@ -860,19 +1018,19 @@ type
     ctx: md5Algo.Md5HmacContext
     finalized: bool
 
-proc md5*(message: openArray[byte]): Md5Digest =
+proc md5*(message: openArray[byte]): Md5Digest {.deprecated.} =
   md5Algo.md5(message)
 
-proc md5*(message: string): Md5Digest =
+proc md5*(message: string): Md5Digest {.deprecated.} =
   md5Algo.md5(bytesView(message))
 
-proc md5Hex*(message: openArray[byte]): string =
+proc md5Hex*(message: openArray[byte]): string {.deprecated.} =
   toHex(md5(message))
 
-proc md5Hex*(message: string): string =
+proc md5Hex*(message: string): string {.deprecated.} =
   toHex(md5(message))
 
-proc initMd5*(): Md5State =
+proc initMd5*(): Md5State {.deprecated.} =
   result.finalized = false
   md5Algo.init(result.ctx)
 
@@ -893,23 +1051,23 @@ proc finish*(state: var Md5State): Md5Digest =
 proc finishHex*(state: var Md5State): string =
   toHex(finish(state))
 
-proc md5Hmac*(key, message: openArray[byte]): Md5Hmac =
+proc md5Hmac*(key, message: openArray[byte]): Md5Hmac {.deprecated.} =
   md5Algo.md5Hmac(key, message)
 
-proc md5Hmac*(key, message: string): Md5Hmac =
+proc md5Hmac*(key, message: string): Md5Hmac {.deprecated.} =
   md5Algo.md5Hmac(bytesView(key), bytesView(message))
 
-proc md5HmacHex*(key, message: openArray[byte]): string =
+proc md5HmacHex*(key, message: openArray[byte]): string {.deprecated.} =
   toHex(md5Hmac(key, message))
 
-proc md5HmacHex*(key, message: string): string =
+proc md5HmacHex*(key, message: string): string {.deprecated.} =
   toHex(md5Hmac(key, message))
 
-proc initMd5Hmac*(key: openArray[byte]): Md5HmacState =
+proc initMd5Hmac*(key: openArray[byte]): Md5HmacState {.deprecated.} =
   result.finalized = false
   md5Algo.initHmac(result.ctx, key)
 
-proc initMd5Hmac*(key: string): Md5HmacState =
+proc initMd5Hmac*(key: string): Md5HmacState {.deprecated.} =
   initMd5Hmac(bytesView(key))
 
 proc update*(state: var Md5HmacState, message: openArray[byte]) =
@@ -928,6 +1086,7 @@ proc finish*(state: var Md5HmacState): Md5Hmac =
 
 proc finishHex*(state: var Md5HmacState): string =
   toHex(finish(state))
+{.pop.}
 
 # xxHash (one-shot + streaming). Non-cryptographic: checksums and hash
 # tables only, never signatures, MACs, or password hashing.

@@ -82,14 +82,14 @@ proc rsaOaepDecrypt*(key: rsaAlgo.RsaPrivateKey, h: rsaAlgo.RsaHash,
   rsaAlgo.oaepDecrypt(key, h, cipher)
 
 proc rsaPkcs1v15Encrypt*(key: rsaAlgo.RsaPublicKey,
-                         msg: openArray[byte]): seq[byte] =
+                         msg: openArray[byte]): seq[byte] {.deprecated: "RSAES-PKCS1-v1_5 key transport is disallowed by NIST (not SP 800-56B); use RSA-OAEP or ML-KEM".} =
   ## RSAES-PKCS1-v1_5 encrypt (JWA `RSA1_5`, legacy).
   rsaAlgo.pkcs1v15Encrypt(key, msg)
 
-proc rsaPkcs1v15Encrypt*(key: rsaAlgo.RsaPublicKey, msg: string): seq[byte] =
-  rsaPkcs1v15Encrypt(key, toBytes(msg))
+proc rsaPkcs1v15Encrypt*(key: rsaAlgo.RsaPublicKey, msg: string): seq[byte] {.deprecated: "RSAES-PKCS1-v1_5 key transport is disallowed by NIST (not SP 800-56B); use RSA-OAEP or ML-KEM".} =
+  rsaAlgo.pkcs1v15Encrypt(key, toBytes(msg))
 
 proc rsaPkcs1v15Decrypt*(key: rsaAlgo.RsaPrivateKey,
-                         cipher: openArray[byte]): seq[byte] =
+                         cipher: openArray[byte]): seq[byte] {.deprecated: "RSAES-PKCS1-v1_5 decryption is NIST legacy use only; re-protect data with RSA-OAEP or ML-KEM".} =
   ## RSAES-PKCS1-v1_5 decrypt. Raises `ValueError` on failure.
   rsaAlgo.pkcs1v15Decrypt(key, cipher)

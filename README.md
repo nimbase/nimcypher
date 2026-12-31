@@ -17,27 +17,31 @@
 NimCypher is a **pure-Nim cryptographic library** that started as a faithful port of
 [Monocypher](https://monocypher.org/) 4.0.3 and has grown beyond it with the addition
 of `AES-128`/`192`/`256` block cipher and `AES-GCM` authenticated encryption, the full `SHA-2`
-family (`SHA-224`/`256`/`384`/`512`/`512-224`/`512-256`) plus raw `SHA-1`, `HMAC-SHA-1`
-and `HKDF-SHA-256`, legacy `MD5`
+family (`SHA-224`/`256`/`384`/`512`/`512-224`/`512-256`) plus SHA-3/SHAKE, raw `SHA-1`,
+`HMAC-SHA-1` and `HKDF-SHA-256`, legacy `MD5`
 and `HMAC-MD5` for interop, and the non-cryptographic `xxHash` family (`XXH32`,
 `XXH64`, `XXH3_64`, `XXH128`) for checksums, and asymmetric
-primitives: RSA (PKCS#1 v1.5, PSS, OAEP) and ECDSA/ECDH over P-256/P-384/P-521 and
-secp256k1. It has **zero C dependency** and no runtime dependencies beyond the Nim
-standard library, so it is easy to deploy and easy to audit.
+primitives: RSA (PKCS#1 v1.5, PSS, OAEP), ECDSA/ECDH over P-256/P-384/P-521 and
+secp256k1, ML-KEM key establishment, ML-DSA signatures, and TLS 1.3 hybrid
+key exchange with ML-DSA CertificateVerify. It has **zero C dependency** and no
+runtime dependencies beyond the Nim standard library, so it is easy to deploy
+and easy to audit.
 
 It ships two layers:
 
 - **A high-level, easy-to-remember API** (`import nimcypher`) for the common tasks:
-  AES-GCM sealing, hashing, authenticated encryption and sealing, X25519 and ECDH
-  key exchange, EdDSA and ECDSA signatures, RSA signing and encryption, and
-  password hashing.
+  AES-GCM sealing, hashing, authenticated encryption and sealing, X25519, ECDH
+  and ML-KEM key exchange, EdDSA, ECDSA, ML-DSA and RSA signatures, RSA
+  encryption, and password hashing.
 - **The low-level primitives** (`nimcypher/algos/...`) for fine-grained control, exposing
   the full surface with an idiomatic Nim style: `openArray[byte]` in,
   `seq[byte]` / `array[N, byte]` out, contexts as objects with `init` / `update` / `final`,
   and `Option` / `bool` where an operation can fail.
 
-Every primitive is cross-checked byte-for-byte against the reference C Monocypher
-implementation and the NIST test-vector suite.
+The Monocypher-ported primitives are cross-checked byte-for-byte against the
+reference C Monocypher implementation and the NIST test-vector suite. The
+newer SHA-3/SHAKE, ML-KEM, and ML-DSA primitives are checked against FIPS
+vectors and OpenSSL interoperability tests.
 
 > [!NOTE]
 > This is an ambitious, experimental community project written in pure Nim with
@@ -51,21 +55,21 @@ implementation and the NIST test-vector suite.
 High-level API (`import nimcypher`):
 - AES-GCM sealing with random nonces, plus AES block encryption in common modes
 - Authenticated encryption and sealing with XChaCha20-Poly1305, including streaming
-- Hashing with BLAKE2b and the full SHA-2 family, SHA-1, HMAC variants, and HKDF key derivation
+- Hashing with BLAKE2b, the full SHA-2 family, SHA-3/SHAKE, SHA-1, HMAC variants, and HKDF key derivation
 - Legacy `MD5` / `HMAC-MD5` for interop and `xxHash` (`XXH32`/`XXH64`/`XXH3`) checksums
 - Argon2id password hashing, verification, and key derivation
-- Key exchange with X25519 and ECDH over standard curves
-- Signatures: EdDSA, deterministic ECDSA, and RSA PKCS#1 v1.5 plus PSS
+- Key exchange with X25519, ECDH over standard curves, and ML-KEM
+- Signatures: EdDSA, deterministic ECDSA, ML-DSA, and RSA PKCS#1 v1.5 plus PSS
 - Asymmetric encryption with RSA-OAEP (legacy PKCS#1 v1.5 padding also available)
 - RSA and elliptic-curve key generation, secret wiping, constant-time comparison,
   hex helpers
 
 Low-level primitives (`nimcypher/algos/...`):
 - AES block cipher and AES-GCM with streaming support, checked against NIST vectors
-- BLAKE2b, full SHA-2 plus SHA-1, HMAC, and HKDF building blocks
+- BLAKE2b, full SHA-2, SHA-3/SHAKE plus SHA-1, HMAC, and HKDF building blocks
 - `hashes/md5` (RFC 1321, HMAC-MD5) and `hashes/xxhash` (`XXH32`/`XXH64`/`XXH3_64`/`XXH128`)
 - Argon2 password hashing in all three variants
-- X25519 and ECDH key exchange, EdDSA and ECDSA signatures
+- X25519 and ECDH key exchange, ML-KEM encapsulation, EdDSA, ECDSA, and ML-DSA signatures
 - RSA signing, encryption, and key generation on an internal Montgomery engine
 - BigInt helpers: byte conversion, primality testing, and random prime generation
 - ChaCha20 stream ciphers, Poly1305, and Elligator 2 mappings
@@ -616,6 +620,11 @@ and bit tricks as the reference C code, secret-dependent comparisons go through
 - RSA private operations use CRT + RSA blinding to mitigate the variable-time
   `powmod` (`pkg/bigints`); OAEP/PKCS1-v1_5 decoders use a single `decryption error`
   message. Prefer OAEP over PKCS1-v1_5 for new uses. Use keys `>= 2048` bits.
+- NIST transition status (2026-12-30): P-256, secp256k1, and Ed25519 signing
+  are deprecated and disallowed for new protection after 2027-12-31; RSA,
+  P-384, and P-521 stay acceptable through 2028. Deprecated high-level entry
+  points emit compile-time warnings but remain available for interop and
+  legacy verification. See `SECURITY.md` for the full table.
 - ECDSA scalar multiplication on P-256 uses constant-time Solinas-prime
   field arithmetic (`algos/internal/p256`, fixed 32-bit limbs, no
   divisions); P-384/P-521/secp256k1 keep the variable-time
@@ -649,13 +658,23 @@ and bit tricks as the reference C code, secret-dependent comparisons go through
 Direction, not a commitment. Items land as pure-Nim, tested against
 reference vectors and OpenSSL interop before they are documented here.
 
+**Landed (NIST transition):** SHA3/SHAKE (FIPS 202), ML-KEM (FIPS 203, with
+TLS hybrid groups and X25519MLKEM768 first in the defaults), ML-DSA
+(FIPS 204, with TLS CertificateVerify and X.509 support), and compile-time
+deprecation warnings on the deprecated high-level entry points. Nothing was
+removed; low-level primitives stay available for interop and legacy use.
+
 **Next (asymmetric usability):**
 - RSA/EC key export and JWK import/export (`n`, `e`, `d`, `x`, `y`,
   `crv`) for the supported RSA and EC curves. PKCS#1 / PKCS#8 / SEC1
   DER + PEM private-key import already exists in `tls/keys`.
 
 **Later (further algos):**
-- SHA-3 / Keccak and HMAC-SHA3 (FIPS 202) alongside the SHA-2 family.
+- SLH-DSA (FIPS 205) as an optional conservative signature scheme; stateful
+  LMS/XMSS remain out of scope for this library.
+- HMAC-SHA3/KMAC-style constructions on top of the landed FIPS 202 sponge.
+- Decide before 2027-12-31 whether TLS defaults should stop offering P-256
+  and Ed25519 (the primitives stay for legacy verification either way).
 - AES Key Wrap (KW/KWP, NIST SP 800-38F) for JOSE key management.
 - PBKDF2-HMAC-SHA-2 for legacy password-based key derivation
   (Argon2id stays the default).

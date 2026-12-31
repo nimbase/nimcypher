@@ -23,10 +23,40 @@ protocol composition, server configuration).
 - Constant-time comparison (`constantTimeEqual`) for MACs/tags and
   password-hash checks; AES is a constant-time bitsliced core.
 - Key wiping via `wipe` / `Secret[T]` with scope-exit scrubbing.
-- X25519/Ed25519 use constant-time field arithmetic; prefer them where
-  strict timing resistance matters.
+- X25519/Ed25519 use constant-time field arithmetic (relevant for
+  legacy interop paths). Per the transition table below they are no
+  longer the recommended choice for new designs.
 - ECDSA uses a blinded Montgomery ladder, and RSA uses CRT plus
   blinding, to remove operation patterns.
+
+## Algorithm transition status
+
+Statuses follow the NIST Cryptographic Algorithm Transitions page
+(https://csrc.nist.gov/projects/crypto-transitions/timelines), updated
+2026-12-30, which supersedes SP 800-131A and NIST IR 8547. This library
+is not FIPS-validated; the statuses below guide which algorithms new
+designs should prefer. Nothing was removed: deprecated entry points in
+the high-level API (`nimcypher/hash`, `nimcypher/sign`,
+`nimcypher/ecdsa`, `nimcypher/aes`, `nimcypher/rsa`) carry compile-time
+deprecation warnings, and low-level `nimcypher/algos/...` primitives
+stay available for interop and legacy verification, documented per
+module.
+
+| Algorithm | NIST status | Guidance here |
+|---|---|---|
+| ECDSA/ECDH P-224/P-256, Ed25519 | Deprecated now; disallowed for signing/new keys after 2027-12-31 (legacy verify only) | Prefer P-384, RSA-PSS, or ML-DSA for new signatures/keys |
+| secp256k1 | Non-approved curve, P-256-class strength | Treat like P-256 above |
+| RSA (≥2048), ECDSA/ECDH P-384/P-521 | Acceptable through 2028; deprecated from 2029; planned disallowed after 2032 | Current bridge algorithms; smaller RSA keys are rejected unless explicitly allowed for tests |
+| RSA PKCS#1 v1.5 key transport, AES-ECB encryption | Disallowed for new protection | Prefer RSA-OAEP/ML-KEM and AES-GCM |
+| SHA-1 | Signing disallowed; other protection deprecated through 2030, disallowed from 2031 | Interop only (e.g. RSA-OAEP-SHA1) |
+| SHA-224, SHA-512/224, SHA3-224 | Deprecated through 2030, disallowed from 2031 | Use SHA-256 or above |
+| HMAC with the hashes above; HMAC keys under 128 bits | Deprecated/acceptable only through 2030 | Use HMAC-SHA-256+ with keys of at least 128 bits |
+| AES-128/192/256, SHA-256/384/512/512-256, SHA3-256+ | Acceptable | Unaffected |
+| ML-KEM (FIPS 203), ML-DSA (FIPS 204) | Acceptable; recommended defaults ML-KEM-768 and ML-DSA-65 | Migration targets, see `algos/mlkem.nim` and `algos/mldsa.nim` |
+
+Algorithms that NIST does not list (X25519, ChaCha20-Poly1305, BLAKE2b,
+Argon2) are neither NIST-approved nor NIST-deprecated by that page;
+they remain for protocol interop (TLS 1.3, Monocypher compatibility).
 
 ## Known limitations
 

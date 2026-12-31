@@ -14,6 +14,13 @@
 # Curve parameters cross-checked against `openssl ecparam -param_enc
 # explicit` output (OpenSSL 3.6.3).
 #
+# NIST transition status (2026-12-30): P-256 and secp256k1 use is
+# deprecated (disallowed for signing/new key establishment after
+# 2027-12-31, legacy verify/recompute only after that); P-384/P-521 are
+# acceptable through 2028. This low-level module intentionally carries
+# no compile-time warnings (internal and legacy callers); the
+# high-level `nimcypher/ecdsa` wrappers warn.
+#
 # This file is dual-licensed under BSD-2-Clause OR CC0-1.0.
 
 import std/strutils

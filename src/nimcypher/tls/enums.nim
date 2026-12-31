@@ -54,6 +54,15 @@ type
     ngSecp384r1 = 24
     ngSecp521r1 = 25
     ngX25519 = 29
+    ngMlKem512 = 0x0200
+    ngMlKem768 = 0x0201
+    ngMlKem1024 = 0x0202
+    ngSecp256r1MlKem768 = 0x11EB
+      ## Hybrid ECDHE + ML-KEM (draft-ietf-tls-hybrid-design).
+    ngX25519MlKem768 = 0x11EC
+      ## Hybrid X25519 + ML-KEM (draft-ietf-tls-hybrid-design).
+    ngSecp384r1MlKem1024 = 0x11ED
+      ## Hybrid ECDHE + ML-KEM (draft-ietf-tls-hybrid-design).
 
   SignatureScheme* = enum
     ssEcdsaSecp256r1Sha256 = 0x0403
@@ -63,6 +72,9 @@ type
     ssRsaPssRsaeSha384 = 0x0805
     ssRsaPssRsaeSha512 = 0x0806
     ssEd25519 = 0x0807
+    ssMlDsa44 = 0x0904
+    ssMlDsa65 = 0x0905
+    ssMlDsa87 = 0x0906
 
   AlertDescription* = enum
     adCloseNotify = 0
