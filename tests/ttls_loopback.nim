@@ -58,7 +58,11 @@ suite "tls loopback":
       "-CAcreateserial -days 2 -sha256 -extfile rsa_srv.ext -out rsa_srv.pem")
     let (_, mldsaProbeCode) = execCmdEx(osslBin &
       " genpkey -algorithm ML-DSA-65 -out mldsa_srv.key", workingDir = dir)
-    if mldsaProbeCode == 0:
+    # See ttls_keys: require the key file, not just a zero exit code.
+    let haveMlDsa = mldsaProbeCode == 0 and
+      fileExists(dir / "mldsa_srv.key") and
+      getFileSize(dir / "mldsa_srv.key") > 0
+    if haveMlDsa:
       run(dir, osslBin & " req -new -key mldsa_srv.key " &
         "-subj \"/CN=localhost\" -out mldsa_srv.csr")
       run(dir, osslBin & " x509 -req -in mldsa_srv.csr -CA ca.pem " &
@@ -106,21 +110,23 @@ suite "tls loopback":
       check c.readApp() == toBytes("secure")
 
     test "ml-dsa loopback (ML-DSA CertificateVerify)":
-      if mldsaProbeCode != 0:
+      # NB: unittest.skip() does not stop execution; see ttls_keys.
+      if haveMlDsa:
+        let chainPem = readFile(dir / "mldsa_srv.pem")
+        let key = loadPrivateKeyPem(readFile(dir / "mldsa_srv.key"))
+        var s = newServerConn(defaultServerConfig(), chainPem, key)
+        var c = newClientConn(defaultClientConfigWithRoots(store), "localhost")
+        pump(c, s)
+        if c.failed: echo "ml-dsa client: ", c.failReason
+        if s.failed: echo "ml-dsa server: ", s.failReason
+        check not c.failed
+        check not s.failed
+        check c.established and s.established
+        s.encryptApp("post-quantum")
+        c.feed(s.takeOutbox())
+        check c.readApp() == toBytes("post-quantum")
+      else:
         skip()
-      let chainPem = readFile(dir / "mldsa_srv.pem")
-      let key = loadPrivateKeyPem(readFile(dir / "mldsa_srv.key"))
-      var s = newServerConn(defaultServerConfig(), chainPem, key)
-      var c = newClientConn(defaultClientConfigWithRoots(store), "localhost")
-      pump(c, s)
-      if c.failed: echo "ml-dsa client: ", c.failReason
-      if s.failed: echo "ml-dsa server: ", s.failReason
-      check not c.failed
-      check not s.failed
-      check c.established and s.established
-      s.encryptApp("post-quantum")
-      c.feed(s.takeOutbox())
-      check c.readApp() == toBytes("post-quantum")
 
     test "hybrid X25519MLKEM768 only loopback":
       let chainPem = readFile(dir / "srv.pem")

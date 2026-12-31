@@ -39,6 +39,11 @@ suite "key import":
     run(dir, osslBin & " genpkey -algorithm x25519 -out x.pem")
     let (_, mldsaProbeCode) = execCmdEx(osslBin &
       " genpkey -algorithm ML-DSA-65 -out mldsa.pem", workingDir = dir)
+    # Require the key file itself, not just the exit code: OpenSSL
+    # builds without ML-DSA (e.g. Ubuntu 24.04) fail this probe and
+    # leave no file behind.
+    let haveMlDsa = mldsaProbeCode == 0 and
+      fileExists(dir / "mldsa.pem") and getFileSize(dir / "mldsa.pem") > 0
 
     test "rsa pkcs1 der + pkcs8 pem agree":
       let k1 = loadPrivateKeyDer(toBytes(readFile(dir / "rsa_pkcs1.der")))
@@ -75,25 +80,29 @@ suite "key import":
       check xk.kind == pkX25519
 
     test "ml-dsa pkcs8 + self-signed cert":
-      if mldsaProbeCode != 0:
+      # NB: unittest.skip() only marks the test; it does not stop
+      # execution, so the body must live in the else branch.
+      if haveMlDsa:
+        let k = loadPrivateKeyPem(readFile(dir / "mldsa.pem"))
+        check k.kind == pkMlDsa
+        check k.mldsaParam == mldsaAlgo.md65
+        check k.mldsaPk.len == mldsaAlgo.mlDsaPkSize(mldsaAlgo.md65)
+        check k.mldsaSk.len == mldsaAlgo.mlDsaSkSize(mldsaAlgo.md65)
+        let msg = toBytes("hello tls")
+        var rnd: array[32, byte]
+        rnd[0] = 7
+        let sig = mldsaAlgo.mlDsaSign(k.mldsaParam, k.mldsaSk, msg, rnd)
+        check mldsaAlgo.mlDsaVerify(k.mldsaParam, k.mldsaPk, msg, sig)
+        run(dir, osslBin & " req -x509 -new -key mldsa.pem -days 1 " &
+          "-subj \"/CN=localhost\" -out mldsa_cert.pem")
+        let cert = parseCertificate(
+          pemBlocks(readFile(dir / "mldsa_cert.pem"))[0])
+        check cert.tbs.spki.kind == skMlDsa
+        check cert.sigAlg in [saMlDsa44, saMlDsa65, saMlDsa87]
+        check verifyCertSignature(cert, cert.tbs.spki)
+        check privateKeyMatchesSpki(k, cert.tbs.spki)
+      else:
         skip()
-      let k = loadPrivateKeyPem(readFile(dir / "mldsa.pem"))
-      check k.kind == pkMlDsa
-      check k.mldsaParam == mldsaAlgo.md65
-      check k.mldsaPk.len == mldsaAlgo.mlDsaPkSize(mldsaAlgo.md65)
-      check k.mldsaSk.len == mldsaAlgo.mlDsaSkSize(mldsaAlgo.md65)
-      let msg = toBytes("hello tls")
-      var rnd: array[32, byte]
-      rnd[0] = 7
-      let sig = mldsaAlgo.mlDsaSign(k.mldsaParam, k.mldsaSk, msg, rnd)
-      check mldsaAlgo.mlDsaVerify(k.mldsaParam, k.mldsaPk, msg, sig)
-      run(dir, osslBin & " req -x509 -new -key mldsa.pem -days 1 " &
-        "-subj \"/CN=localhost\" -out mldsa_cert.pem")
-      let cert = parseCertificate(pemBlocks(readFile(dir / "mldsa_cert.pem"))[0])
-      check cert.tbs.spki.kind == skMlDsa
-      check cert.sigAlg in [saMlDsa44, saMlDsa65, saMlDsa87]
-      check verifyCertSignature(cert, cert.tbs.spki)
-      check privateKeyMatchesSpki(k, cert.tbs.spki)
 
     test "encrypted pkcs8 rejected":
       run(dir, osslBin & " pkcs8 -topk8 -in rsa.pem -out rsa_enc.pem " &
