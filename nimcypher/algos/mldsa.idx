@@ -1,0 +1,11 @@
+nimTitle	mldsa	nimcypher/algos/mldsa.html	module nimcypher/algos/mldsa		0
+nim	md44	nimcypher/algos/mldsa.html#md44	MlDsaParam.md44		18
+nim	md65	nimcypher/algos/mldsa.html#md65	MlDsaParam.md65		18
+nim	md87	nimcypher/algos/mldsa.html#md87	MlDsaParam.md87		18
+nim	MlDsaParam	nimcypher/algos/mldsa.html#MlDsaParam	enum MlDsaParam		18
+nim	mlDsaPkSize	nimcypher/algos/mldsa.html#mlDsaPkSize,MlDsaParam	proc mlDsaPkSize(p: MlDsaParam): int		60
+nim	mlDsaSkSize	nimcypher/algos/mldsa.html#mlDsaSkSize,MlDsaParam	proc mlDsaSkSize(p: MlDsaParam): int		65
+nim	mlDsaSigSize	nimcypher/algos/mldsa.html#mlDsaSigSize,MlDsaParam	proc mlDsaSigSize(p: MlDsaParam): int		70
+nim	mlDsaKeyPair	nimcypher/algos/mldsa.html#mlDsaKeyPair,MlDsaParam,array[,byte]	proc mlDsaKeyPair(param: MlDsaParam; seed: array[32, byte]): (seq[byte], seq[byte])		452
+nim	mlDsaSign	nimcypher/algos/mldsa.html#mlDsaSign,MlDsaParam,openArray[byte],openArray[byte],array[,byte]	proc mlDsaSign(param: MlDsaParam; sk: openArray[byte]; msg: openArray[byte];\n          rnd: array[32, byte]): seq[byte]		520
+nim	mlDsaVerify	nimcypher/algos/mldsa.html#mlDsaVerify,MlDsaParam,openArray[byte],openArray[byte],openArray[byte]	proc mlDsaVerify(param: MlDsaParam; pk: openArray[byte]; msg: openArray[byte];\n            sig: openArray[byte]): bool		680

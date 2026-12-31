@@ -385,9 +385,13 @@
 <div id="aesEcbDecrypt-procs-all">
   <div id="aesEcbDecrypt,openArray[byte],openArray[byte]">
   <dt><pre><span class="Keyword">proc</span> <a href="#aesEcbDecrypt%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">aesEcbDecrypt</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">data</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">padded</span> <span class="Other">=</span> <span class="Identifier">true</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span>
-    <span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">:</span> <span class="StringLit">&quot;AES-ECB decryption is NIST legacy use: only for data protected while ECB was permitted; re-protect with AES-GCM&quot;</span><span class="Other">,</span>
+            <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated:</b> AES-ECB decryption is NIST legacy use: only for data protected while ECB was permitted; re-protect with AES-GCM
+</div>
+
     AES-ECB decryption (strips PKCS#7 padding by default).
     
   </dd>
@@ -397,9 +401,13 @@
 <div id="aesEcbEncrypt-procs-all">
   <div id="aesEcbEncrypt,openArray[byte],openArray[byte]">
   <dt><pre><span class="Keyword">proc</span> <a href="#aesEcbEncrypt%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">aesEcbEncrypt</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">text</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">padded</span> <span class="Other">=</span> <span class="Identifier">true</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span>
-    <span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">:</span> <span class="StringLit">&quot;AES-ECB encryption is disallowed by NIST for general use (explicitly permitted uses aside); use AES-GCM&quot;</span><span class="Other">,</span>
+            <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated:</b> AES-ECB encryption is disallowed by NIST for general use (explicitly permitted uses aside); use AES-GCM
+</div>
+
     AES-ECB encryption. PKCS#7-pads by default; set <tt class="docutils literal"><span class="pre"><span class="Identifier">padded</span> <span class="Operator">=</span> <span class="Identifier">false</span></span></tt> for raw block-for-block encryption (length must be a multiple of 16).
     
   </dd>
@@ -625,7 +633,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 17:11:22 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-31 13:18:09 UTC</small>
       </div>
     </div>
   </div>

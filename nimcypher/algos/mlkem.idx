@@ -1,0 +1,12 @@
+nimTitle	mlkem	nimcypher/algos/mlkem.html	module nimcypher/algos/mlkem		0
+nim	mk512	nimcypher/algos/mlkem.html#mk512	MlKemParam.mk512		58
+nim	mk768	nimcypher/algos/mlkem.html#mk768	MlKemParam.mk768		58
+nim	mk1024	nimcypher/algos/mlkem.html#mk1024	MlKemParam.mk1024		58
+nim	MlKemParam	nimcypher/algos/mlkem.html#MlKemParam	enum MlKemParam		58
+nim	mlkemEkSize	nimcypher/algos/mlkem.html#mlkemEkSize,MlKemParam	proc mlkemEkSize(param: MlKemParam): int		72
+nim	mlkemDkSize	nimcypher/algos/mlkem.html#mlkemDkSize,MlKemParam	proc mlkemDkSize(param: MlKemParam): int		76
+nim	mlkemCtSize	nimcypher/algos/mlkem.html#mlkemCtSize,MlKemParam	proc mlkemCtSize(param: MlKemParam): int		80
+nim	mlkemSsSize	nimcypher/algos/mlkem.html#mlkemSsSize,MlKemParam	proc mlkemSsSize(param: MlKemParam): int		85
+nim	mlkemKeyPair	nimcypher/algos/mlkem.html#mlkemKeyPair,MlKemParam,array[,byte]	proc mlkemKeyPair(param: MlKemParam; seed: array[64, byte]): (seq[byte], seq[byte])		392
+nim	mlkemEncaps	nimcypher/algos/mlkem.html#mlkemEncaps,MlKemParam,openArray[byte],array[,byte]	proc mlkemEncaps(param: MlKemParam; ek: openArray[byte]; m: array[32, byte]): (\n    seq[byte], array[32, byte])		424
+nim	mlkemDecaps	nimcypher/algos/mlkem.html#mlkemDecaps,MlKemParam,openArray[byte],openArray[byte]	proc mlkemDecaps(param: MlKemParam; dk: openArray[byte]; ct: openArray[byte]): array[\n    32, byte]		453

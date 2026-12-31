@@ -1,0 +1,7 @@
+nimTitle	pqc	nimcypher/pqc.html	module nimcypher/pqc		0
+nim	generateMlKemKeyPair	nimcypher/pqc.html#generateMlKemKeyPair	proc generateMlKemKeyPair(param: mlkemAlgo.MlKemParam): (seq[byte], seq[byte])		23
+nim	encapsulateMlKem	nimcypher/pqc.html#encapsulateMlKem,,openArray[byte]	proc encapsulateMlKem(param: mlkemAlgo.MlKemParam; ek: openArray[byte]): (seq[byte],\n    array[32, byte])		31
+nim	decapsulateMlKem	nimcypher/pqc.html#decapsulateMlKem,,openArray[byte],openArray[byte]	proc decapsulateMlKem(param: mlkemAlgo.MlKemParam; dk, ct: openArray[byte]): array[\n    32, byte]		38
+nim	generateMlDsaKeyPair	nimcypher/pqc.html#generateMlDsaKeyPair	proc generateMlDsaKeyPair(param: mldsaAlgo.MlDsaParam): (seq[byte], seq[byte])		46
+nim	signMlDsa	nimcypher/pqc.html#signMlDsa,,openArray[byte],openArray[byte]	proc signMlDsa(param: mldsaAlgo.MlDsaParam; sk, msg: openArray[byte]): seq[byte]		54
+nim	verifyMlDsa	nimcypher/pqc.html#verifyMlDsa,,openArray[byte],openArray[byte],openArray[byte]	proc verifyMlDsa(param: mldsaAlgo.MlDsaParam; pk, msg, sig: openArray[byte]): bool		60

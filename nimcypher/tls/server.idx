@@ -1,21 +1,21 @@
 nimTitle	server	nimcypher/tls/server.html	module nimcypher/tls/server		0
-nim	ssExpectClientHello	nimcypher/tls/server.html#ssExpectClientHello	ServerState.ssExpectClientHello		36
-nim	ssExpectSecondHello	nimcypher/tls/server.html#ssExpectSecondHello	ServerState.ssExpectSecondHello		36
-nim	ssExpectFinished	nimcypher/tls/server.html#ssExpectFinished	ServerState.ssExpectFinished		36
-nim	ssExpectClientCert	nimcypher/tls/server.html#ssExpectClientCert	ServerState.ssExpectClientCert		36
-nim	ssExpectClientCertVerify	nimcypher/tls/server.html#ssExpectClientCertVerify	ServerState.ssExpectClientCertVerify		36
-nim	ssTraffic	nimcypher/tls/server.html#ssTraffic	ServerState.ssTraffic		36
-nim	ssClosed	nimcypher/tls/server.html#ssClosed	ServerState.ssClosed		36
-nim	ssFailed	nimcypher/tls/server.html#ssFailed	ServerState.ssFailed		36
-nim	ServerState	nimcypher/tls/server.html#ServerState	enum ServerState		36
-nim	TlsServerConn	nimcypher/tls/server.html#TlsServerConn	object TlsServerConn		46
-nim	failed	nimcypher/tls/server.html#failed,TlsServerConn	proc failed(c: TlsServerConn): bool		94
-nim	established	nimcypher/tls/server.html#established,TlsServerConn	proc established(c: TlsServerConn): bool		97
-nim	takeOutbox	nimcypher/tls/server.html#takeOutbox,TlsServerConn	proc takeOutbox(c: var TlsServerConn): seq[byte]		100
-nim	readApp	nimcypher/tls/server.html#readApp,TlsServerConn	proc readApp(c: var TlsServerConn): seq[byte]		104
-nim	newServerConn	nimcypher/tls/server.html#newServerConn,ServerConfig,string,PrivateKey	proc newServerConn(config: ServerConfig; chainPem: string; key: PrivateKey): TlsServerConn		124
-nim	feed	nimcypher/tls/server.html#feed,TlsServerConn,openArray[byte]	proc feed(c: var TlsServerConn; chunk: openArray[byte])		744
-nim	encryptApp	nimcypher/tls/server.html#encryptApp,TlsServerConn,openArray[byte]	proc encryptApp(c: var TlsServerConn; data: openArray[byte])		758
-nim	encryptApp	nimcypher/tls/server.html#encryptApp,TlsServerConn,string	proc encryptApp(c: var TlsServerConn; data: string)		768
-nim	sendCloseNotify	nimcypher/tls/server.html#sendCloseNotify,TlsServerConn	proc sendCloseNotify(c: var TlsServerConn)		771
-nimgrp	encryptapp	nimcypher/tls/server.html#encryptApp-procs-all	proc		758
+nim	ssExpectClientHello	nimcypher/tls/server.html#ssExpectClientHello	ServerState.ssExpectClientHello		38
+nim	ssExpectSecondHello	nimcypher/tls/server.html#ssExpectSecondHello	ServerState.ssExpectSecondHello		38
+nim	ssExpectFinished	nimcypher/tls/server.html#ssExpectFinished	ServerState.ssExpectFinished		38
+nim	ssExpectClientCert	nimcypher/tls/server.html#ssExpectClientCert	ServerState.ssExpectClientCert		38
+nim	ssExpectClientCertVerify	nimcypher/tls/server.html#ssExpectClientCertVerify	ServerState.ssExpectClientCertVerify		38
+nim	ssTraffic	nimcypher/tls/server.html#ssTraffic	ServerState.ssTraffic		38
+nim	ssClosed	nimcypher/tls/server.html#ssClosed	ServerState.ssClosed		38
+nim	ssFailed	nimcypher/tls/server.html#ssFailed	ServerState.ssFailed		38
+nim	ServerState	nimcypher/tls/server.html#ServerState	enum ServerState		38
+nim	TlsServerConn	nimcypher/tls/server.html#TlsServerConn	object TlsServerConn		48
+nim	failed	nimcypher/tls/server.html#failed,TlsServerConn	proc failed(c: TlsServerConn): bool		101
+nim	established	nimcypher/tls/server.html#established,TlsServerConn	proc established(c: TlsServerConn): bool		104
+nim	takeOutbox	nimcypher/tls/server.html#takeOutbox,TlsServerConn	proc takeOutbox(c: var TlsServerConn): seq[byte]		107
+nim	readApp	nimcypher/tls/server.html#readApp,TlsServerConn	proc readApp(c: var TlsServerConn): seq[byte]		111
+nim	newServerConn	nimcypher/tls/server.html#newServerConn,ServerConfig,string,PrivateKey	proc newServerConn(config: ServerConfig; chainPem: string; key: PrivateKey): TlsServerConn		131
+nim	feed	nimcypher/tls/server.html#feed,TlsServerConn,openArray[byte]	proc feed(c: var TlsServerConn; chunk: openArray[byte])		872
+nim	encryptApp	nimcypher/tls/server.html#encryptApp,TlsServerConn,openArray[byte]	proc encryptApp(c: var TlsServerConn; data: openArray[byte])		886
+nim	encryptApp	nimcypher/tls/server.html#encryptApp,TlsServerConn,string	proc encryptApp(c: var TlsServerConn; data: string)		896
+nim	sendCloseNotify	nimcypher/tls/server.html#sendCloseNotify,TlsServerConn	proc sendCloseNotify(c: var TlsServerConn)		899
+nimgrp	encryptapp	nimcypher/tls/server.html#encryptApp-procs-all	proc		886

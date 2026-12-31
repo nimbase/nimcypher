@@ -76,6 +76,12 @@
 <li><a class="reference" href="#Sha1Hmac" title="Sha1Hmac = array[Sha1DigestSize, uint8]">Sha1Hmac</a></li>
 <li><a class="reference" href="#Sha1HmacState" title="Sha1HmacState = object">Sha1HmacState</a></li>
 <li><a class="reference" href="#Sha1State" title="Sha1State = object">Sha1State</a></li>
+<li><a class="reference" href="#Sha3_256Digest" title="Sha3_256Digest = array[Sha3_256DigestSize, uint8]">Sha3_256Digest</a></li>
+<li><a class="reference" href="#Sha3_256State" title="Sha3_256State = object">Sha3_256State</a></li>
+<li><a class="reference" href="#Sha3_384Digest" title="Sha3_384Digest = array[Sha3_384DigestSize, uint8]">Sha3_384Digest</a></li>
+<li><a class="reference" href="#Sha3_384State" title="Sha3_384State = object">Sha3_384State</a></li>
+<li><a class="reference" href="#Sha3_512Digest" title="Sha3_512Digest = array[Sha3_512DigestSize, uint8]">Sha3_512Digest</a></li>
+<li><a class="reference" href="#Sha3_512State" title="Sha3_512State = object">Sha3_512State</a></li>
 <li><a class="reference" href="#Sha224Digest" title="Sha224Digest = array[Sha224DigestSize, uint8]">Sha224Digest</a></li>
 <li><a class="reference" href="#Sha224Hmac" title="Sha224Hmac = array[Sha224DigestSize, uint8]">Sha224Hmac</a></li>
 <li><a class="reference" href="#Sha224HmacState" title="Sha224HmacState = object">Sha224HmacState</a></li>
@@ -123,6 +129,9 @@
 <li><a class="reference" href="#Md5DigestSize" title="Md5DigestSize = 16">Md5DigestSize</a></li>
 <li><a class="reference" href="#Sha1BlockSize" title="Sha1BlockSize = 64">Sha1BlockSize</a></li>
 <li><a class="reference" href="#Sha1DigestSize" title="Sha1DigestSize = 20">Sha1DigestSize</a></li>
+<li><a class="reference" href="#Sha3_256DigestSize" title="Sha3_256DigestSize = 32">Sha3_256DigestSize</a></li>
+<li><a class="reference" href="#Sha3_384DigestSize" title="Sha3_384DigestSize = 48">Sha3_384DigestSize</a></li>
+<li><a class="reference" href="#Sha3_512DigestSize" title="Sha3_512DigestSize = 64">Sha3_512DigestSize</a></li>
 <li><a class="reference" href="#Sha224BlockSize" title="Sha224BlockSize = 64">Sha224BlockSize</a></li>
 <li><a class="reference" href="#Sha224DigestSize" title="Sha224DigestSize = 28">Sha224DigestSize</a></li>
 <li><a class="reference" href="#Sha256BlockSize" title="Sha256BlockSize = 64">Sha256BlockSize</a></li>
@@ -177,6 +186,9 @@
 <li><a class="reference" href="#finish%2CMd5State" title="finish(state: var Md5State): Md5Digest">finish(state: var Md5State): Md5Digest</a></li>
 <li><a class="reference" href="#finish%2CSha1HmacState" title="finish(state: var Sha1HmacState): Sha1Hmac">finish(state: var Sha1HmacState): Sha1Hmac</a></li>
 <li><a class="reference" href="#finish%2CSha1State" title="finish(state: var Sha1State): Sha1Digest">finish(state: var Sha1State): Sha1Digest</a></li>
+<li><a class="reference" href="#finish%2CSha3_256State" title="finish(state: var Sha3_256State): Sha3_256Digest">finish(state: var Sha3_256State): Sha3_256Digest</a></li>
+<li><a class="reference" href="#finish%2CSha3_384State" title="finish(state: var Sha3_384State): Sha3_384Digest">finish(state: var Sha3_384State): Sha3_384Digest</a></li>
+<li><a class="reference" href="#finish%2CSha3_512State" title="finish(state: var Sha3_512State): Sha3_512Digest">finish(state: var Sha3_512State): Sha3_512Digest</a></li>
 <li><a class="reference" href="#finish%2CSha224HmacState" title="finish(state: var Sha224HmacState): Sha224Hmac">finish(state: var Sha224HmacState): Sha224Hmac</a></li>
 <li><a class="reference" href="#finish%2CSha224State" title="finish(state: var Sha224State): Sha224Digest">finish(state: var Sha224State): Sha224Digest</a></li>
 <li><a class="reference" href="#finish%2CSha256HmacState" title="finish(state: var Sha256HmacState): Sha256Hmac">finish(state: var Sha256HmacState): Sha256Hmac</a></li>
@@ -201,6 +213,9 @@
 <li><a class="reference" href="#finishHex%2CMd5State" title="finishHex(state: var Md5State): string">finishHex(state: var Md5State): string</a></li>
 <li><a class="reference" href="#finishHex%2CSha1HmacState" title="finishHex(state: var Sha1HmacState): string">finishHex(state: var Sha1HmacState): string</a></li>
 <li><a class="reference" href="#finishHex%2CSha1State" title="finishHex(state: var Sha1State): string">finishHex(state: var Sha1State): string</a></li>
+<li><a class="reference" href="#finishHex%2CSha3_256State" title="finishHex(state: var Sha3_256State): string">finishHex(state: var Sha3_256State): string</a></li>
+<li><a class="reference" href="#finishHex%2CSha3_384State" title="finishHex(state: var Sha3_384State): string">finishHex(state: var Sha3_384State): string</a></li>
+<li><a class="reference" href="#finishHex%2CSha3_512State" title="finishHex(state: var Sha3_512State): string">finishHex(state: var Sha3_512State): string</a></li>
 <li><a class="reference" href="#finishHex%2CSha224HmacState" title="finishHex(state: var Sha224HmacState): string">finishHex(state: var Sha224HmacState): string</a></li>
 <li><a class="reference" href="#finishHex%2CSha224State" title="finishHex(state: var Sha224State): string">finishHex(state: var Sha224State): string</a></li>
 <li><a class="reference" href="#finishHex%2CSha256HmacState" title="finishHex(state: var Sha256HmacState): string">finishHex(state: var Sha256HmacState): string</a></li>
@@ -280,6 +295,18 @@
 <ul class="simple nested-toc-section">initSha1Hmac
   <li><a class="reference" href="#initSha1Hmac%2CopenArray%5Bbyte%5D" title="initSha1Hmac(key: openArray[byte]): Sha1HmacState">initSha1Hmac(key: openArray[byte]): Sha1HmacState</a></li>
 <li><a class="reference" href="#initSha1Hmac%2Cstring" title="initSha1Hmac(key: string): Sha1HmacState">initSha1Hmac(key: string): Sha1HmacState</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">initSha3_256
+  <li><a class="reference" href="#initSha3_256" title="initSha3_256(): Sha3_256State">initSha3_256(): Sha3_256State</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">initSha3_384
+  <li><a class="reference" href="#initSha3_384" title="initSha3_384(): Sha3_384State">initSha3_384(): Sha3_384State</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">initSha3_512
+  <li><a class="reference" href="#initSha3_512" title="initSha3_512(): Sha3_512State">initSha3_512(): Sha3_512State</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">initSha224
@@ -390,6 +417,36 @@
 <ul class="simple nested-toc-section">sha1HmacHex
   <li><a class="reference" href="#sha1HmacHex%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D" title="sha1HmacHex(key, message: openArray[byte]): string">sha1HmacHex(key, message: openArray[byte]): string</a></li>
 <li><a class="reference" href="#sha1HmacHex%2Cstring%2Cstring" title="sha1HmacHex(key, message: string): string">sha1HmacHex(key, message: string): string</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">sha3_256
+  <li><a class="reference" href="#sha3_256%2CopenArray%5Bbyte%5D" title="sha3_256(message: openArray[byte]): Sha3_256Digest">sha3_256(message: openArray[byte]): Sha3_256Digest</a></li>
+<li><a class="reference" href="#sha3_256%2Cstring" title="sha3_256(message: string): Sha3_256Digest">sha3_256(message: string): Sha3_256Digest</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">sha3_256Hex
+  <li><a class="reference" href="#sha3_256Hex%2CopenArray%5Bbyte%5D" title="sha3_256Hex(message: openArray[byte]): string">sha3_256Hex(message: openArray[byte]): string</a></li>
+<li><a class="reference" href="#sha3_256Hex%2Cstring" title="sha3_256Hex(message: string): string">sha3_256Hex(message: string): string</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">sha3_384
+  <li><a class="reference" href="#sha3_384%2CopenArray%5Bbyte%5D" title="sha3_384(message: openArray[byte]): Sha3_384Digest">sha3_384(message: openArray[byte]): Sha3_384Digest</a></li>
+<li><a class="reference" href="#sha3_384%2Cstring" title="sha3_384(message: string): Sha3_384Digest">sha3_384(message: string): Sha3_384Digest</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">sha3_384Hex
+  <li><a class="reference" href="#sha3_384Hex%2CopenArray%5Bbyte%5D" title="sha3_384Hex(message: openArray[byte]): string">sha3_384Hex(message: openArray[byte]): string</a></li>
+<li><a class="reference" href="#sha3_384Hex%2Cstring" title="sha3_384Hex(message: string): string">sha3_384Hex(message: string): string</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">sha3_512
+  <li><a class="reference" href="#sha3_512%2CopenArray%5Bbyte%5D" title="sha3_512(message: openArray[byte]): Sha3_512Digest">sha3_512(message: openArray[byte]): Sha3_512Digest</a></li>
+<li><a class="reference" href="#sha3_512%2Cstring" title="sha3_512(message: string): Sha3_512Digest">sha3_512(message: string): Sha3_512Digest</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">sha3_512Hex
+  <li><a class="reference" href="#sha3_512Hex%2CopenArray%5Bbyte%5D" title="sha3_512Hex(message: openArray[byte]): string">sha3_512Hex(message: openArray[byte]): string</a></li>
+<li><a class="reference" href="#sha3_512Hex%2Cstring" title="sha3_512Hex(message: string): string">sha3_512Hex(message: string): string</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">sha224
@@ -512,6 +569,16 @@
 <li><a class="reference" href="#sha512HmacHex%2Cstring%2Cstring" title="sha512HmacHex(key, message: string): string">sha512HmacHex(key, message: string): string</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">shake128
+  <li><a class="reference" href="#shake128%2CopenArray%5Bbyte%5D%2Cint" title="shake128(message: openArray[byte]; outLen: int): seq[byte]">shake128(message: openArray[byte]; outLen: int): seq[byte]</a></li>
+<li><a class="reference" href="#shake128%2Cstring%2Cint" title="shake128(message: string; outLen: int): seq[byte]">shake128(message: string; outLen: int): seq[byte]</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">shake256
+  <li><a class="reference" href="#shake256%2CopenArray%5Bbyte%5D%2Cint" title="shake256(message: openArray[byte]; outLen: int): seq[byte]">shake256(message: openArray[byte]; outLen: int): seq[byte]</a></li>
+<li><a class="reference" href="#shake256%2Cstring%2Cint" title="shake256(message: string; outLen: int): seq[byte]">shake256(message: string; outLen: int): seq[byte]</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">update
   <li><a class="reference" href="#update%2CBlake2b%2CopenArray%5Bbyte%5D" title="update(state: var Blake2b; chunk: openArray[byte])">update(state: var Blake2b; chunk: openArray[byte])</a></li>
 <li><a class="reference" href="#update%2CBlake2b%2Cstring" title="update(state: var Blake2b; chunk: string)">update(state: var Blake2b; chunk: string)</a></li>
@@ -523,6 +590,12 @@
 <li><a class="reference" href="#update%2CSha1HmacState%2Cstring" title="update(state: var Sha1HmacState; message: string)">update(state: var Sha1HmacState; message: string)</a></li>
 <li><a class="reference" href="#update%2CSha1State%2CopenArray%5Bbyte%5D" title="update(state: var Sha1State; message: openArray[byte])">update(state: var Sha1State; message: openArray[byte])</a></li>
 <li><a class="reference" href="#update%2CSha1State%2Cstring" title="update(state: var Sha1State; message: string)">update(state: var Sha1State; message: string)</a></li>
+<li><a class="reference" href="#update%2CSha3_256State%2CopenArray%5Bbyte%5D" title="update(state: var Sha3_256State; message: openArray[byte])">update(state: var Sha3_256State; message: openArray[byte])</a></li>
+<li><a class="reference" href="#update%2CSha3_256State%2Cstring" title="update(state: var Sha3_256State; message: string)">update(state: var Sha3_256State; message: string)</a></li>
+<li><a class="reference" href="#update%2CSha3_384State%2CopenArray%5Bbyte%5D" title="update(state: var Sha3_384State; message: openArray[byte])">update(state: var Sha3_384State; message: openArray[byte])</a></li>
+<li><a class="reference" href="#update%2CSha3_384State%2Cstring" title="update(state: var Sha3_384State; message: string)">update(state: var Sha3_384State; message: string)</a></li>
+<li><a class="reference" href="#update%2CSha3_512State%2CopenArray%5Bbyte%5D" title="update(state: var Sha3_512State; message: openArray[byte])">update(state: var Sha3_512State; message: openArray[byte])</a></li>
+<li><a class="reference" href="#update%2CSha3_512State%2Cstring" title="update(state: var Sha3_512State; message: string)">update(state: var Sha3_512State; message: string)</a></li>
 <li><a class="reference" href="#update%2CSha224HmacState%2CopenArray%5Bbyte%5D" title="update(state: var Sha224HmacState; message: openArray[byte])">update(state: var Sha224HmacState; message: openArray[byte])</a></li>
 <li><a class="reference" href="#update%2CSha224HmacState%2Cstring" title="update(state: var Sha224HmacState; message: string)">update(state: var Sha224HmacState; message: string)</a></li>
 <li><a class="reference" href="#update%2CSha224State%2CopenArray%5Bbyte%5D" title="update(state: var Sha224State; message: openArray[byte])">update(state: var Sha224State; message: openArray[byte])</a></li>
@@ -617,7 +690,7 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="algos/blake2b.html">algos/blake2b</a>, <a class="reference external" href="algos/sha512.html">algos/sha512</a>, <a class="reference external" href="algos/sha256.html">algos/sha256</a>, <a class="reference external" href="algos/sha224.html">algos/sha224</a>, <a class="reference external" href="algos/sha512_224.html">algos/sha512_224</a>, <a class="reference external" href="algos/sha512_256.html">algos/sha512_256</a>, <a class="reference external" href="algos/sha384.html">algos/sha384</a>, <a class="reference external" href="algos/sha1.html">algos/sha1</a>, <a class="reference external" href="algos/hkdf.html">algos/hkdf</a>, <a class="reference external" href="hashes/md5.html">hashes/md5</a>, <a class="reference external" href="hashes/xxhash.html">hashes/xxhash</a>, <a class="reference external" href="utils.html">utils</a>
+    <a class="reference external" href="algos/blake2b.html">algos/blake2b</a>, <a class="reference external" href="algos/sha512.html">algos/sha512</a>, <a class="reference external" href="algos/sha256.html">algos/sha256</a>, <a class="reference external" href="algos/sha224.html">algos/sha224</a>, <a class="reference external" href="algos/sha512_224.html">algos/sha512_224</a>, <a class="reference external" href="algos/sha512_256.html">algos/sha512_256</a>, <a class="reference external" href="algos/sha384.html">algos/sha384</a>, <a class="reference external" href="algos/sha1.html">algos/sha1</a>, <a class="reference external" href="algos/sha3.html">algos/sha3</a>, <a class="reference external" href="algos/hkdf.html">algos/hkdf</a>, <a class="reference external" href="hashes/md5.html">hashes/md5</a>, <a class="reference external" href="hashes/xxhash.html">hashes/xxhash</a>, <a class="reference external" href="utils.html">utils</a>
   </dl>
 </div>
 <div class="section" id="7">
@@ -689,6 +762,54 @@
 </div>
 <div id="Sha1State">
   <dt><pre><a href="#Sha1State"><span class="Identifier">Sha1State</span></a> <span class="Other">=</span> <span class="Keyword">object</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="Sha3_256Digest">
+  <dt><pre><a href="#Sha3_256Digest"><span class="Identifier">Sha3_256Digest</span></a> <span class="Other">=</span> <span class="Identifier">array</span><span class="Other">[</span><span class="Identifier">Sha3_256DigestSize</span><span class="Other">,</span> <span class="Identifier">uint8</span><span class="Other">]</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="Sha3_256State">
+  <dt><pre><a href="#Sha3_256State"><span class="Identifier">Sha3_256State</span></a> <span class="Other">=</span> <span class="Keyword">object</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="Sha3_384Digest">
+  <dt><pre><a href="#Sha3_384Digest"><span class="Identifier">Sha3_384Digest</span></a> <span class="Other">=</span> <span class="Identifier">array</span><span class="Other">[</span><span class="Identifier">Sha3_384DigestSize</span><span class="Other">,</span> <span class="Identifier">uint8</span><span class="Other">]</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="Sha3_384State">
+  <dt><pre><a href="#Sha3_384State"><span class="Identifier">Sha3_384State</span></a> <span class="Other">=</span> <span class="Keyword">object</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="Sha3_512Digest">
+  <dt><pre><a href="#Sha3_512Digest"><span class="Identifier">Sha3_512Digest</span></a> <span class="Other">=</span> <span class="Identifier">array</span><span class="Other">[</span><span class="Identifier">Sha3_512DigestSize</span><span class="Other">,</span> <span class="Identifier">uint8</span><span class="Other">]</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="Sha3_512State">
+  <dt><pre><a href="#Sha3_512State"><span class="Identifier">Sha3_512State</span></a> <span class="Other">=</span> <span class="Keyword">object</span></pre></dt>
   <dd>
     
     
@@ -1013,6 +1134,30 @@
     
   </dd>
 </div>
+<div id="Sha3_256DigestSize">
+  <dt><pre><a href="#Sha3_256DigestSize"><span class="Identifier">Sha3_256DigestSize</span></a> <span class="Other">=</span> <span class="DecNumber">32</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="Sha3_384DigestSize">
+  <dt><pre><a href="#Sha3_384DigestSize"><span class="Identifier">Sha3_384DigestSize</span></a> <span class="Other">=</span> <span class="DecNumber">48</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="Sha3_512DigestSize">
+  <dt><pre><a href="#Sha3_512DigestSize"><span class="Identifier">Sha3_512DigestSize</span></a> <span class="Other">=</span> <span class="DecNumber">64</span></pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
 <div id="Sha224BlockSize">
   <dt><pre><a href="#Sha224BlockSize"><span class="Identifier">Sha224BlockSize</span></a> <span class="Other">=</span> <span class="DecNumber">64</span></pre></dt>
   <dd>
@@ -1248,6 +1393,33 @@
     
   </dd>
 </div>
+<div id="finish,Sha3_256State">
+  <dt><pre><span class="Keyword">proc</span> <a href="#finish%2CSha3_256State"><span class="Identifier">finish</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_256State"><span class="Identifier">Sha3_256State</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_256Digest"><span class="Identifier">Sha3_256Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="finish,Sha3_384State">
+  <dt><pre><span class="Keyword">proc</span> <a href="#finish%2CSha3_384State"><span class="Identifier">finish</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_384State"><span class="Identifier">Sha3_384State</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_384Digest"><span class="Identifier">Sha3_384Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="finish,Sha3_512State">
+  <dt><pre><span class="Keyword">proc</span> <a href="#finish%2CSha3_512State"><span class="Identifier">finish</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_512State"><span class="Identifier">Sha3_512State</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_512Digest"><span class="Identifier">Sha3_512Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
 <div id="finish,Sha224HmacState">
   <dt><pre><span class="Keyword">proc</span> <a href="#finish%2CSha224HmacState"><span class="Identifier">finish</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha224HmacState"><span class="Identifier">Sha224HmacState</span></a><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224Hmac"><span class="Identifier">Sha224Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
@@ -1434,6 +1606,33 @@
 <div id="finishHex,Sha1State">
   <dt><pre><span class="Keyword">proc</span> <a href="#finishHex%2CSha1State"><span class="Identifier">finishHex</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha1State"><span class="Identifier">Sha1State</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="finishHex,Sha3_256State">
+  <dt><pre><span class="Keyword">proc</span> <a href="#finishHex%2CSha3_256State"><span class="Identifier">finishHex</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_256State"><span class="Identifier">Sha3_256State</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="finishHex,Sha3_384State">
+  <dt><pre><span class="Keyword">proc</span> <a href="#finishHex%2CSha3_384State"><span class="Identifier">finishHex</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_384State"><span class="Identifier">Sha3_384State</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="finishHex,Sha3_512State">
+  <dt><pre><span class="Keyword">proc</span> <a href="#finishHex%2CSha3_512State"><span class="Identifier">finishHex</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_512State"><span class="Identifier">Sha3_512State</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -1802,9 +2001,12 @@
 </div>
 <div id="initMd5-procs-all">
   <div id="initMd5">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initMd5"><span class="Identifier">initMd5</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5State"><span class="Identifier">Md5State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initMd5"><span class="Identifier">initMd5</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5State"><span class="Identifier">Md5State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -1813,18 +2015,25 @@
 </div>
 <div id="initMd5Hmac-procs-all">
   <div id="initMd5Hmac,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initMd5Hmac%2CopenArray%5Bbyte%5D"><span class="Identifier">initMd5Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5HmacState"><span class="Identifier">Md5HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initMd5Hmac%2CopenArray%5Bbyte%5D"><span class="Identifier">initMd5Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5HmacState"><span class="Identifier">Md5HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="initMd5Hmac,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initMd5Hmac%2Cstring"><span class="Identifier">initMd5Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5HmacState"><span class="Identifier">Md5HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initMd5Hmac%2Cstring"><span class="Identifier">initMd5Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5HmacState"><span class="Identifier">Md5HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -1833,9 +2042,12 @@
 </div>
 <div id="initSha1-procs-all">
   <div id="initSha1">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initSha1"><span class="Identifier">initSha1</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1State"><span class="Identifier">Sha1State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha1"><span class="Identifier">initSha1</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1State"><span class="Identifier">Sha1State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -1844,17 +2056,56 @@
 </div>
 <div id="initSha1Hmac-procs-all">
   <div id="initSha1Hmac,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initSha1Hmac%2CopenArray%5Bbyte%5D"><span class="Identifier">initSha1Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1HmacState"><span class="Identifier">Sha1HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha1Hmac%2CopenArray%5Bbyte%5D"><span class="Identifier">initSha1Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1HmacState"><span class="Identifier">Sha1HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
+    
+    
+  </dd>
+</div>
+<div id="initSha1Hmac,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha1Hmac%2Cstring"><span class="Identifier">initSha1Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1HmacState"><span class="Identifier">Sha1HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="initSha3_256-procs-all">
+  <div id="initSha3_256">
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha3_256"><span class="Identifier">initSha3_256</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_256State"><span class="Identifier">Sha3_256State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
     
   </dd>
 </div>
-<div id="initSha1Hmac,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initSha1Hmac%2Cstring"><span class="Identifier">initSha1Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1HmacState"><span class="Identifier">Sha1HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+
+</div>
+<div id="initSha3_384-procs-all">
+  <div id="initSha3_384">
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha3_384"><span class="Identifier">initSha3_384</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_384State"><span class="Identifier">Sha3_384State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="initSha3_512-procs-all">
+  <div id="initSha3_512">
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha3_512"><span class="Identifier">initSha3_512</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_512State"><span class="Identifier">Sha3_512State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -1865,9 +2116,12 @@
 </div>
 <div id="initSha224-procs-all">
   <div id="initSha224">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initSha224"><span class="Identifier">initSha224</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224State"><span class="Identifier">Sha224State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha224"><span class="Identifier">initSha224</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224State"><span class="Identifier">Sha224State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -1876,19 +2130,25 @@
 </div>
 <div id="initSha224Hmac-procs-all">
   <div id="initSha224Hmac,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initSha224Hmac%2CopenArray%5Bbyte%5D"><span class="Identifier">initSha224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224HmacState"><span class="Identifier">Sha224HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha224Hmac%2CopenArray%5Bbyte%5D"><span class="Identifier">initSha224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224HmacState"><span class="Identifier">Sha224HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="initSha224Hmac,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initSha224Hmac%2Cstring"><span class="Identifier">initSha224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224HmacState"><span class="Identifier">Sha224HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha224Hmac%2Cstring"><span class="Identifier">initSha224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224HmacState"><span class="Identifier">Sha224HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -1972,9 +2232,13 @@
 </div>
 <div id="initSha512_224-procs-all">
   <div id="initSha512_224">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initSha512_224"><span class="Identifier">initSha512_224</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224State"><span class="Identifier">Sha512_224State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha512_224"><span class="Identifier">initSha512_224</span></a><span class="Other">(</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224State"><span class="Identifier">Sha512_224State</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -1983,19 +2247,25 @@
 </div>
 <div id="initSha512_224Hmac-procs-all">
   <div id="initSha512_224Hmac,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initSha512_224Hmac%2CopenArray%5Bbyte%5D"><span class="Identifier">initSha512_224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224HmacState"><span class="Identifier">Sha512_224HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha512_224Hmac%2CopenArray%5Bbyte%5D"><span class="Identifier">initSha512_224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224HmacState"><span class="Identifier">Sha512_224HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="initSha512_224Hmac,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#initSha512_224Hmac%2Cstring"><span class="Identifier">initSha512_224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224HmacState"><span class="Identifier">Sha512_224HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#initSha512_224Hmac%2Cstring"><span class="Identifier">initSha512_224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224HmacState"><span class="Identifier">Sha512_224HmacState</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2102,18 +2372,25 @@
 </div>
 <div id="md5-procs-all">
   <div id="md5,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#md5%2CopenArray%5Bbyte%5D"><span class="Identifier">md5</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5Digest"><span class="Identifier">Md5Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#md5%2CopenArray%5Bbyte%5D"><span class="Identifier">md5</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5Digest"><span class="Identifier">Md5Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="md5,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#md5%2Cstring"><span class="Identifier">md5</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5Digest"><span class="Identifier">Md5Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#md5%2Cstring"><span class="Identifier">md5</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5Digest"><span class="Identifier">Md5Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+                                       <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2122,18 +2399,25 @@
 </div>
 <div id="md5Hex-procs-all">
   <div id="md5Hex,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#md5Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">md5Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#md5Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">md5Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="md5Hex,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#md5Hex%2Cstring"><span class="Identifier">md5Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#md5Hex%2Cstring"><span class="Identifier">md5Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+                                       <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2142,18 +2426,25 @@
 </div>
 <div id="md5Hmac-procs-all">
   <div id="md5Hmac,openArray[byte],openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#md5Hmac%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">md5Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5Hmac"><span class="Identifier">Md5Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#md5Hmac%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">md5Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5Hmac"><span class="Identifier">Md5Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="md5Hmac,string,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#md5Hmac%2Cstring%2Cstring"><span class="Identifier">md5Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5Hmac"><span class="Identifier">Md5Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#md5Hmac%2Cstring%2Cstring"><span class="Identifier">md5Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Md5Hmac"><span class="Identifier">Md5Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2162,19 +2453,25 @@
 </div>
 <div id="md5HmacHex-procs-all">
   <div id="md5HmacHex,openArray[byte],openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#md5HmacHex%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">md5HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#md5HmacHex%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">md5HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="md5HmacHex,string,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#md5HmacHex%2Cstring%2Cstring"><span class="Identifier">md5HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#md5HmacHex%2Cstring%2Cstring"><span class="Identifier">md5HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2183,18 +2480,25 @@
 </div>
 <div id="sha1-procs-all">
   <div id="sha1,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha1%2CopenArray%5Bbyte%5D"><span class="Identifier">sha1</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1Digest"><span class="Identifier">Sha1Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha1%2CopenArray%5Bbyte%5D"><span class="Identifier">sha1</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1Digest"><span class="Identifier">Sha1Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="sha1,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha1%2Cstring"><span class="Identifier">sha1</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1Digest"><span class="Identifier">Sha1Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha1%2Cstring"><span class="Identifier">sha1</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1Digest"><span class="Identifier">Sha1Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2203,18 +2507,25 @@
 </div>
 <div id="sha1Hex-procs-all">
   <div id="sha1Hex,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha1Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">sha1Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha1Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">sha1Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="sha1Hex,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha1Hex%2Cstring"><span class="Identifier">sha1Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha1Hex%2Cstring"><span class="Identifier">sha1Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+                                        <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2223,7 +2534,61 @@
 </div>
 <div id="sha1Hmac-procs-all">
   <div id="sha1Hmac,openArray[byte],openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha1Hmac%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha1Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1Hmac"><span class="Identifier">Sha1Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha1Hmac%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha1Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1Hmac"><span class="Identifier">Sha1Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
+    
+    
+  </dd>
+</div>
+<div id="sha1Hmac,string,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha1Hmac%2Cstring%2Cstring"><span class="Identifier">sha1Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1Hmac"><span class="Identifier">Sha1Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="sha1HmacHex-procs-all">
+  <div id="sha1HmacHex,openArray[byte],openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha1HmacHex%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha1HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
+    
+    
+  </dd>
+</div>
+<div id="sha1HmacHex,string,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha1HmacHex%2Cstring%2Cstring"><span class="Identifier">sha1HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="sha3_256-procs-all">
+  <div id="sha3_256,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_256%2CopenArray%5Bbyte%5D"><span class="Identifier">sha3_256</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_256Digest"><span class="Identifier">Sha3_256Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
@@ -2231,8 +2596,8 @@
     
   </dd>
 </div>
-<div id="sha1Hmac,string,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha1Hmac%2Cstring%2Cstring"><span class="Identifier">sha1Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha1Hmac"><span class="Identifier">Sha1Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+<div id="sha3_256,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_256%2Cstring"><span class="Identifier">sha3_256</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_256Digest"><span class="Identifier">Sha3_256Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
@@ -2242,9 +2607,9 @@
 </div>
 
 </div>
-<div id="sha1HmacHex-procs-all">
-  <div id="sha1HmacHex,openArray[byte],openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha1HmacHex%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha1HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+<div id="sha3_256Hex-procs-all">
+  <div id="sha3_256Hex,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_256Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">sha3_256Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
@@ -2252,9 +2617,90 @@
     
   </dd>
 </div>
-<div id="sha1HmacHex,string,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha1HmacHex%2Cstring%2Cstring"><span class="Identifier">sha1HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+<div id="sha3_256Hex,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_256Hex%2Cstring"><span class="Identifier">sha3_256Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="sha3_384-procs-all">
+  <div id="sha3_384,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_384%2CopenArray%5Bbyte%5D"><span class="Identifier">sha3_384</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_384Digest"><span class="Identifier">Sha3_384Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="sha3_384,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_384%2Cstring"><span class="Identifier">sha3_384</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_384Digest"><span class="Identifier">Sha3_384Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="sha3_384Hex-procs-all">
+  <div id="sha3_384Hex,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_384Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">sha3_384Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="sha3_384Hex,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_384Hex%2Cstring"><span class="Identifier">sha3_384Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="sha3_512-procs-all">
+  <div id="sha3_512,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_512%2CopenArray%5Bbyte%5D"><span class="Identifier">sha3_512</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_512Digest"><span class="Identifier">Sha3_512Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="sha3_512,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_512%2Cstring"><span class="Identifier">sha3_512</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha3_512Digest"><span class="Identifier">Sha3_512Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="sha3_512Hex-procs-all">
+  <div id="sha3_512Hex,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_512Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">sha3_512Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="sha3_512Hex,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha3_512Hex%2Cstring"><span class="Identifier">sha3_512Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -2265,18 +2711,25 @@
 </div>
 <div id="sha224-procs-all">
   <div id="sha224,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha224%2CopenArray%5Bbyte%5D"><span class="Identifier">sha224</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224Digest"><span class="Identifier">Sha224Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha224%2CopenArray%5Bbyte%5D"><span class="Identifier">sha224</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224Digest"><span class="Identifier">Sha224Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="sha224,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha224%2Cstring"><span class="Identifier">sha224</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224Digest"><span class="Identifier">Sha224Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha224%2Cstring"><span class="Identifier">sha224</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224Digest"><span class="Identifier">Sha224Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2285,18 +2738,25 @@
 </div>
 <div id="sha224Hex-procs-all">
   <div id="sha224Hex,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha224Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">sha224Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha224Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">sha224Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="sha224Hex,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha224Hex%2Cstring"><span class="Identifier">sha224Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha224Hex%2Cstring"><span class="Identifier">sha224Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2305,19 +2765,25 @@
 </div>
 <div id="sha224Hmac-procs-all">
   <div id="sha224Hmac,openArray[byte],openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha224Hmac%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224Hmac"><span class="Identifier">Sha224Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha224Hmac%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224Hmac"><span class="Identifier">Sha224Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="sha224Hmac,string,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha224Hmac%2Cstring%2Cstring"><span class="Identifier">sha224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224Hmac"><span class="Identifier">Sha224Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha224Hmac%2Cstring%2Cstring"><span class="Identifier">sha224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha224Hmac"><span class="Identifier">Sha224Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2326,19 +2792,25 @@
 </div>
 <div id="sha224HmacHex-procs-all">
   <div id="sha224HmacHex,openArray[byte],openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha224HmacHex%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha224HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha224HmacHex%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha224HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="sha224HmacHex,string,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha224HmacHex%2Cstring%2Cstring"><span class="Identifier">sha224HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha224HmacHex%2Cstring%2Cstring"><span class="Identifier">sha224HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2531,19 +3003,25 @@
 </div>
 <div id="sha512_224-procs-all">
   <div id="sha512_224,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224%2CopenArray%5Bbyte%5D"><span class="Identifier">sha512_224</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224Digest"><span class="Identifier">Sha512_224Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224%2CopenArray%5Bbyte%5D"><span class="Identifier">sha512_224</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224Digest"><span class="Identifier">Sha512_224Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="sha512_224,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224%2Cstring"><span class="Identifier">sha512_224</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224Digest"><span class="Identifier">Sha512_224Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224%2Cstring"><span class="Identifier">sha512_224</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224Digest"><span class="Identifier">Sha512_224Digest</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2552,18 +3030,25 @@
 </div>
 <div id="sha512_224Hex-procs-all">
   <div id="sha512_224Hex,openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">sha512_224Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224Hex%2CopenArray%5Bbyte%5D"><span class="Identifier">sha512_224Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="sha512_224Hex,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224Hex%2Cstring"><span class="Identifier">sha512_224Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224Hex%2Cstring"><span class="Identifier">sha512_224Hex</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2572,19 +3057,25 @@
 </div>
 <div id="sha512_224Hmac-procs-all">
   <div id="sha512_224Hmac,openArray[byte],openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224Hmac%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha512_224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224Hmac"><span class="Identifier">Sha512_224Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224Hmac%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha512_224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224Hmac"><span class="Identifier">Sha512_224Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="sha512_224Hmac,string,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224Hmac%2Cstring%2Cstring"><span class="Identifier">sha512_224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224Hmac"><span class="Identifier">Sha512_224Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224Hmac%2Cstring%2Cstring"><span class="Identifier">sha512_224Hmac</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#Sha512_224Hmac"><span class="Identifier">Sha512_224Hmac</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2593,19 +3084,25 @@
 </div>
 <div id="sha512_224HmacHex-procs-all">
   <div id="sha512_224HmacHex,openArray[byte],openArray[byte]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224HmacHex%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha512_224HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224HmacHex%2CopenArray%5Bbyte%5D%2CopenArray%5Bbyte%5D"><span class="Identifier">sha512_224HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
 </div>
 <div id="sha512_224HmacHex,string,string">
-  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224HmacHex%2Cstring%2Cstring"><span class="Identifier">sha512_224HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#sha512_224HmacHex%2Cstring%2Cstring"><span class="Identifier">sha512_224HmacHex</span></a><span class="Other">(</span><span class="Identifier">key</span><span class="Other">,</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">deprecated</span><span class="Other">,</span> <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
-    
+    <div class="deprecation-message">
+  <b>Deprecated</b> 
+</div>
+
     
     
   </dd>
@@ -2757,6 +3254,48 @@
 </div>
 
 </div>
+<div id="shake128-procs-all">
+  <div id="shake128,openArray[byte],int">
+  <dt><pre><span class="Keyword">proc</span> <a href="#shake128%2CopenArray%5Bbyte%5D%2Cint"><span class="Identifier">shake128</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">outLen</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    SHAKE128 output of <tt class="docutils literal"><span class="pre"><span class="Identifier">outLen</span></span></tt> bytes.
+    
+  </dd>
+</div>
+<div id="shake128,string,int">
+  <dt><pre><span class="Keyword">proc</span> <a href="#shake128%2Cstring%2Cint"><span class="Identifier">shake128</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">outLen</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="shake256-procs-all">
+  <div id="shake256,openArray[byte],int">
+  <dt><pre><span class="Keyword">proc</span> <a href="#shake256%2CopenArray%5Bbyte%5D%2Cint"><span class="Identifier">shake256</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">outLen</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    SHAKE256 output of <tt class="docutils literal"><span class="pre"><span class="Identifier">outLen</span></span></tt> bytes.
+    
+  </dd>
+</div>
+<div id="shake256,string,int">
+  <dt><pre><span class="Keyword">proc</span> <a href="#shake256%2Cstring%2Cint"><span class="Identifier">shake256</span></a><span class="Other">(</span><span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">outLen</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
 <div id="update-procs-all">
   <div id="update,Blake2b,openArray[byte]">
   <dt><pre><span class="Keyword">proc</span> <a href="#update%2CBlake2b%2CopenArray%5Bbyte%5D"><span class="Identifier">update</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Blake2b"><span class="Identifier">Blake2b</span></a><span class="Other">;</span> <span class="Identifier">chunk</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
@@ -2841,6 +3380,60 @@
 </div>
 <div id="update,Sha1State,string">
   <dt><pre><span class="Keyword">proc</span> <a href="#update%2CSha1State%2Cstring"><span class="Identifier">update</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha1State"><span class="Identifier">Sha1State</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="update,Sha3_256State,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#update%2CSha3_256State%2CopenArray%5Bbyte%5D"><span class="Identifier">update</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_256State"><span class="Identifier">Sha3_256State</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="update,Sha3_256State,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#update%2CSha3_256State%2Cstring"><span class="Identifier">update</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_256State"><span class="Identifier">Sha3_256State</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="update,Sha3_384State,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#update%2CSha3_384State%2CopenArray%5Bbyte%5D"><span class="Identifier">update</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_384State"><span class="Identifier">Sha3_384State</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="update,Sha3_384State,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#update%2CSha3_384State%2Cstring"><span class="Identifier">update</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_384State"><span class="Identifier">Sha3_384State</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="update,Sha3_512State,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#update%2CSha3_512State%2CopenArray%5Bbyte%5D"><span class="Identifier">update</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_512State"><span class="Identifier">Sha3_512State</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+<div id="update,Sha3_512State,string">
+  <dt><pre><span class="Keyword">proc</span> <a href="#update%2CSha3_512State%2Cstring"><span class="Identifier">update</span></a><span class="Other">(</span><span class="Identifier">state</span><span class="Other">:</span> <span class="Keyword">var</span> <a href="#Sha3_512State"><span class="Identifier">Sha3_512State</span></a><span class="Other">;</span> <span class="Identifier">message</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
@@ -3328,7 +3921,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 17:11:22 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-31 13:18:09 UTC</small>
       </div>
     </div>
   </div>

@@ -88,11 +88,15 @@
   htCertificateRequest = 13, htCertificateVerify = 15, htFinished = 20,
   htKeyUpdate = 24, htMessageHash = 254">HandshakeType</a></li>
 <li><a class="reference" href="#NamedGroup" title="NamedGroup = enum
-  ngSecp256r1 = 23, ngSecp384r1 = 24, ngSecp521r1 = 25, ngX25519 = 29">NamedGroup</a></li>
+  ngSecp256r1 = 23, ngSecp384r1 = 24, ngSecp521r1 = 25, ngX25519 = 29,
+  ngMlKem512 = 512, ngMlKem768 = 513, ngMlKem1024 = 514, ngSecp256r1MlKem768 = 4587, ## Hybrid ECDHE + ML-KEM (draft-ietf-tls-hybrid-design).
+  ngX25519MlKem768 = 4588,  ## Hybrid X25519 + ML-KEM (draft-ietf-tls-hybrid-design).
+  ngSecp384r1MlKem1024 = 4589 ## Hybrid ECDHE + ML-KEM (draft-ietf-tls-hybrid-design).">NamedGroup</a></li>
 <li><a class="reference" href="#SignatureScheme" title="SignatureScheme = enum
   ssEcdsaSecp256r1Sha256 = 1027, ssEcdsaSecp384r1Sha384 = 1283,
   ssEcdsaSecp521r1Sha512 = 1539, ssRsaPssRsaeSha256 = 2052,
-  ssRsaPssRsaeSha384 = 2053, ssRsaPssRsaeSha512 = 2054, ssEd25519 = 2055">SignatureScheme</a></li>
+  ssRsaPssRsaeSha384 = 2053, ssRsaPssRsaeSha512 = 2054, ssEd25519 = 2055,
+  ssMlDsa44 = 2308, ssMlDsa65 = 2309, ssMlDsa87 = 2310">SignatureScheme</a></li>
 <li><a class="reference" href="#TlsVersion" title="TlsVersion = enum
   Tls12 = 771, Tls13 = 772">TlsVersion</a></li>
 
@@ -200,7 +204,10 @@
 </div>
 <div id="NamedGroup">
   <dt><pre><a href="#NamedGroup"><span class="Identifier">NamedGroup</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
-  <span class="Identifier">ngSecp256r1</span> <span class="Other">=</span> <span class="DecNumber">23</span><span class="Other">,</span> <span class="Identifier">ngSecp384r1</span> <span class="Other">=</span> <span class="DecNumber">24</span><span class="Other">,</span> <span class="Identifier">ngSecp521r1</span> <span class="Other">=</span> <span class="DecNumber">25</span><span class="Other">,</span> <span class="Identifier">ngX25519</span> <span class="Other">=</span> <span class="DecNumber">29</span></pre></dt>
+  <span class="Identifier">ngSecp256r1</span> <span class="Other">=</span> <span class="DecNumber">23</span><span class="Other">,</span> <span class="Identifier">ngSecp384r1</span> <span class="Other">=</span> <span class="DecNumber">24</span><span class="Other">,</span> <span class="Identifier">ngSecp521r1</span> <span class="Other">=</span> <span class="DecNumber">25</span><span class="Other">,</span> <span class="Identifier">ngX25519</span> <span class="Other">=</span> <span class="DecNumber">29</span><span class="Other">,</span>
+  <span class="Identifier">ngMlKem512</span> <span class="Other">=</span> <span class="DecNumber">512</span><span class="Other">,</span> <span class="Identifier">ngMlKem768</span> <span class="Other">=</span> <span class="DecNumber">513</span><span class="Other">,</span> <span class="Identifier">ngMlKem1024</span> <span class="Other">=</span> <span class="DecNumber">514</span><span class="Other">,</span> <span class="Identifier">ngSecp256r1MlKem768</span> <span class="Other">=</span> <span class="DecNumber">4587</span><span class="Other">,</span> <span class="Comment">## Hybrid ECDHE + ML-KEM (draft-ietf-tls-hybrid-design).</span>
+  <span class="Identifier">ngX25519MlKem768</span> <span class="Other">=</span> <span class="DecNumber">4588</span><span class="Other">,</span>  <span class="Comment">## Hybrid X25519 + ML-KEM (draft-ietf-tls-hybrid-design).</span>
+  <span class="Identifier">ngSecp384r1MlKem1024</span> <span class="Other">=</span> <span class="DecNumber">4589</span> <span class="Comment">## Hybrid ECDHE + ML-KEM (draft-ietf-tls-hybrid-design).</span></pre></dt>
   <dd>
     
     
@@ -211,7 +218,8 @@
   <dt><pre><a href="#SignatureScheme"><span class="Identifier">SignatureScheme</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
   <span class="Identifier">ssEcdsaSecp256r1Sha256</span> <span class="Other">=</span> <span class="DecNumber">1027</span><span class="Other">,</span> <span class="Identifier">ssEcdsaSecp384r1Sha384</span> <span class="Other">=</span> <span class="DecNumber">1283</span><span class="Other">,</span>
   <span class="Identifier">ssEcdsaSecp521r1Sha512</span> <span class="Other">=</span> <span class="DecNumber">1539</span><span class="Other">,</span> <span class="Identifier">ssRsaPssRsaeSha256</span> <span class="Other">=</span> <span class="DecNumber">2052</span><span class="Other">,</span>
-  <span class="Identifier">ssRsaPssRsaeSha384</span> <span class="Other">=</span> <span class="DecNumber">2053</span><span class="Other">,</span> <span class="Identifier">ssRsaPssRsaeSha512</span> <span class="Other">=</span> <span class="DecNumber">2054</span><span class="Other">,</span> <span class="Identifier">ssEd25519</span> <span class="Other">=</span> <span class="DecNumber">2055</span></pre></dt>
+  <span class="Identifier">ssRsaPssRsaeSha384</span> <span class="Other">=</span> <span class="DecNumber">2053</span><span class="Other">,</span> <span class="Identifier">ssRsaPssRsaeSha512</span> <span class="Other">=</span> <span class="DecNumber">2054</span><span class="Other">,</span> <span class="Identifier">ssEd25519</span> <span class="Other">=</span> <span class="DecNumber">2055</span><span class="Other">,</span>
+  <span class="Identifier">ssMlDsa44</span> <span class="Other">=</span> <span class="DecNumber">2308</span><span class="Other">,</span> <span class="Identifier">ssMlDsa65</span> <span class="Other">=</span> <span class="DecNumber">2309</span><span class="Other">,</span> <span class="Identifier">ssMlDsa87</span> <span class="Other">=</span> <span class="DecNumber">2310</span></pre></dt>
   <dd>
     
     
@@ -311,7 +319,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 17:11:22 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-31 13:18:09 UTC</small>
       </div>
     </div>
   </div>

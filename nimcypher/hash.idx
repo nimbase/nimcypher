@@ -1,345 +1,393 @@
 nimTitle	hash	nimcypher/hash.html	module nimcypher/hash		0
-nim	Blake2bMinDigestSize	nimcypher/hash.html#Blake2bMinDigestSize	const Blake2bMinDigestSize		28
-nim	Blake2bMaxDigestSize	nimcypher/hash.html#Blake2bMaxDigestSize	const Blake2bMaxDigestSize		29
-nim	Blake2bDefaultDigestSize	nimcypher/hash.html#Blake2bDefaultDigestSize	const Blake2bDefaultDigestSize		30
-nim	Blake2bMaxKeySize	nimcypher/hash.html#Blake2bMaxKeySize	const Blake2bMaxKeySize		31
-nim	Sha512DigestSize	nimcypher/hash.html#Sha512DigestSize	const Sha512DigestSize		32
-nim	Sha512BlockSize	nimcypher/hash.html#Sha512BlockSize	const Sha512BlockSize		33
-nim	Sha384DigestSize	nimcypher/hash.html#Sha384DigestSize	const Sha384DigestSize		34
-nim	Sha384BlockSize	nimcypher/hash.html#Sha384BlockSize	const Sha384BlockSize		35
-nim	Sha256DigestSize	nimcypher/hash.html#Sha256DigestSize	const Sha256DigestSize		36
-nim	Sha256BlockSize	nimcypher/hash.html#Sha256BlockSize	const Sha256BlockSize		37
-nim	Sha224DigestSize	nimcypher/hash.html#Sha224DigestSize	const Sha224DigestSize		38
-nim	Sha224BlockSize	nimcypher/hash.html#Sha224BlockSize	const Sha224BlockSize		39
-nim	Sha512_224DigestSize	nimcypher/hash.html#Sha512_224DigestSize	const Sha512_224DigestSize		40
-nim	Sha512_224BlockSize	nimcypher/hash.html#Sha512_224BlockSize	const Sha512_224BlockSize		41
-nim	Sha512_256DigestSize	nimcypher/hash.html#Sha512_256DigestSize	const Sha512_256DigestSize		42
-nim	Sha512_256BlockSize	nimcypher/hash.html#Sha512_256BlockSize	const Sha512_256BlockSize		43
-nim	Sha1DigestSize	nimcypher/hash.html#Sha1DigestSize	const Sha1DigestSize		44
-nim	Sha1BlockSize	nimcypher/hash.html#Sha1BlockSize	const Sha1BlockSize		45
-nim	Md5DigestSize	nimcypher/hash.html#Md5DigestSize	const Md5DigestSize		46
-nim	Md5BlockSize	nimcypher/hash.html#Md5BlockSize	const Md5BlockSize		47
-nim	Sha512Digest	nimcypher/hash.html#Sha512Digest	type Sha512Digest		50
-nim	Sha512Hmac	nimcypher/hash.html#Sha512Hmac	type Sha512Hmac		51
-nim	Sha384Digest	nimcypher/hash.html#Sha384Digest	type Sha384Digest		52
-nim	Sha384Hmac	nimcypher/hash.html#Sha384Hmac	type Sha384Hmac		53
-nim	Sha256Digest	nimcypher/hash.html#Sha256Digest	type Sha256Digest		54
-nim	Sha256Hmac	nimcypher/hash.html#Sha256Hmac	type Sha256Hmac		55
-nim	Sha224Digest	nimcypher/hash.html#Sha224Digest	type Sha224Digest		56
-nim	Sha224Hmac	nimcypher/hash.html#Sha224Hmac	type Sha224Hmac		57
-nim	Sha512_224Digest	nimcypher/hash.html#Sha512_224Digest	type Sha512_224Digest		58
-nim	Sha512_224Hmac	nimcypher/hash.html#Sha512_224Hmac	type Sha512_224Hmac		59
-nim	Sha512_256Digest	nimcypher/hash.html#Sha512_256Digest	type Sha512_256Digest		60
-nim	Sha512_256Hmac	nimcypher/hash.html#Sha512_256Hmac	type Sha512_256Hmac		61
-nim	Sha1Digest	nimcypher/hash.html#Sha1Digest	type Sha1Digest		62
-nim	Sha1Hmac	nimcypher/hash.html#Sha1Hmac	type Sha1Hmac		63
-nim	Md5Digest	nimcypher/hash.html#Md5Digest	type Md5Digest		64
-nim	Md5Hmac	nimcypher/hash.html#Md5Hmac	type Md5Hmac		65
-nim	Blake2b	nimcypher/hash.html#Blake2b	object Blake2b		67
-nim	Sha512State	nimcypher/hash.html#Sha512State	object Sha512State		73
-nim	Sha512HmacState	nimcypher/hash.html#Sha512HmacState	object Sha512HmacState		78
-nim	blake	nimcypher/hash.html#blake,openArray[byte],int	proc blake(message: openArray[byte]; hashSize: int = Blake2bDefaultDigestSize): seq[\n    byte]		92
-nim	blake	nimcypher/hash.html#blake,string,int	proc blake(message: string; hashSize: int = Blake2bDefaultDigestSize): seq[byte]		97
-nim	blakeHex	nimcypher/hash.html#blakeHex,openArray[byte],int	proc blakeHex(message: openArray[byte]; hashSize: int = Blake2bDefaultDigestSize): string		101
-nim	blakeHex	nimcypher/hash.html#blakeHex,string,int	proc blakeHex(message: string; hashSize: int = Blake2bDefaultDigestSize): string		104
-nim	blakeKeyed	nimcypher/hash.html#blakeKeyed,openArray[byte],openArray[byte],int	proc blakeKeyed(message: openArray[byte]; key: openArray[byte];\n           hashSize: int = Blake2bDefaultDigestSize): seq[byte]		107
-nim	blakeKeyed	nimcypher/hash.html#blakeKeyed,string,string,int	proc blakeKeyed(message, key: string; hashSize: int = Blake2bDefaultDigestSize): seq[\n    byte]		114
-nim	blakeKeyedHex	nimcypher/hash.html#blakeKeyedHex,openArray[byte],openArray[byte],int	proc blakeKeyedHex(message: openArray[byte]; key: openArray[byte];\n              hashSize: int = Blake2bDefaultDigestSize): string		120
-nim	blakeKeyedHex	nimcypher/hash.html#blakeKeyedHex,string,string,int	proc blakeKeyedHex(message, key: string; hashSize: int = Blake2bDefaultDigestSize): string		124
-nim	initBlake2b	nimcypher/hash.html#initBlake2b,int	proc initBlake2b(hashSize: int = Blake2bDefaultDigestSize): Blake2b		129
-nim	initBlake2bKeyed	nimcypher/hash.html#initBlake2bKeyed,openArray[byte],int	proc initBlake2bKeyed(key: openArray[byte]; hashSize: int = Blake2bDefaultDigestSize): Blake2b		135
-nim	initBlake2bKeyed	nimcypher/hash.html#initBlake2bKeyed,string,int	proc initBlake2bKeyed(key: string; hashSize: int = Blake2bDefaultDigestSize): Blake2b		143
-nim	update	nimcypher/hash.html#update,Blake2b,openArray[byte]	proc update(state: var Blake2b; chunk: openArray[byte])		147
-nim	update	nimcypher/hash.html#update,Blake2b,string	proc update(state: var Blake2b; chunk: string)		152
-nim	finish	nimcypher/hash.html#finish,Blake2b	proc finish(state: var Blake2b): seq[byte]		155
-nim	finishHex	nimcypher/hash.html#finishHex,Blake2b	proc finishHex(state: var Blake2b): string		161
-nim	sha512	nimcypher/hash.html#sha512,openArray[byte]	proc sha512(message: openArray[byte]): Sha512Digest		165
-nim	sha512	nimcypher/hash.html#sha512,string	proc sha512(message: string): Sha512Digest		168
-nim	sha512Hex	nimcypher/hash.html#sha512Hex,openArray[byte]	proc sha512Hex(message: openArray[byte]): string		171
-nim	sha512Hex	nimcypher/hash.html#sha512Hex,string	proc sha512Hex(message: string): string		174
-nim	initSha512	nimcypher/hash.html#initSha512	proc initSha512(): Sha512State		178
-nim	update	nimcypher/hash.html#update,Sha512State,openArray[byte]	proc update(state: var Sha512State; message: openArray[byte])		182
-nim	update	nimcypher/hash.html#update,Sha512State,string	proc update(state: var Sha512State; message: string)		187
-nim	finish	nimcypher/hash.html#finish,Sha512State	proc finish(state: var Sha512State): Sha512Digest		190
-nim	finishHex	nimcypher/hash.html#finishHex,Sha512State	proc finishHex(state: var Sha512State): string		196
-nim	sha512Hmac	nimcypher/hash.html#sha512Hmac,openArray[byte],openArray[byte]	proc sha512Hmac(key, message: openArray[byte]): Sha512Hmac		200
-nim	sha512Hmac	nimcypher/hash.html#sha512Hmac,string,string	proc sha512Hmac(key, message: string): Sha512Hmac		203
-nim	sha512HmacHex	nimcypher/hash.html#sha512HmacHex,openArray[byte],openArray[byte]	proc sha512HmacHex(key, message: openArray[byte]): string		207
-nim	sha512HmacHex	nimcypher/hash.html#sha512HmacHex,string,string	proc sha512HmacHex(key, message: string): string		210
-nim	initSha512Hmac	nimcypher/hash.html#initSha512Hmac,openArray[byte]	proc initSha512Hmac(key: openArray[byte]): Sha512HmacState		214
-nim	initSha512Hmac	nimcypher/hash.html#initSha512Hmac,string	proc initSha512Hmac(key: string): Sha512HmacState		218
-nim	update	nimcypher/hash.html#update,Sha512HmacState,openArray[byte]	proc update(state: var Sha512HmacState; message: openArray[byte])		221
-nim	update	nimcypher/hash.html#update,Sha512HmacState,string	proc update(state: var Sha512HmacState; message: string)		226
-nim	finish	nimcypher/hash.html#finish,Sha512HmacState	proc finish(state: var Sha512HmacState): Sha512Hmac		229
-nim	finishHex	nimcypher/hash.html#finishHex,Sha512HmacState	proc finishHex(state: var Sha512HmacState): string		235
-nim	Sha1State	nimcypher/hash.html#Sha1State	object Sha1State		241
-nim	Sha1HmacState	nimcypher/hash.html#Sha1HmacState	object Sha1HmacState		245
-nim	sha1	nimcypher/hash.html#sha1,openArray[byte]	proc sha1(message: openArray[byte]): Sha1Digest		249
-nim	sha1	nimcypher/hash.html#sha1,string	proc sha1(message: string): Sha1Digest		252
-nim	sha1Hex	nimcypher/hash.html#sha1Hex,openArray[byte]	proc sha1Hex(message: openArray[byte]): string		255
-nim	sha1Hex	nimcypher/hash.html#sha1Hex,string	proc sha1Hex(message: string): string		258
-nim	initSha1	nimcypher/hash.html#initSha1	proc initSha1(): Sha1State		261
-nim	update	nimcypher/hash.html#update,Sha1State,openArray[byte]	proc update(state: var Sha1State; message: openArray[byte])		265
-nim	update	nimcypher/hash.html#update,Sha1State,string	proc update(state: var Sha1State; message: string)		270
-nim	finish	nimcypher/hash.html#finish,Sha1State	proc finish(state: var Sha1State): Sha1Digest		273
-nim	finishHex	nimcypher/hash.html#finishHex,Sha1State	proc finishHex(state: var Sha1State): string		279
-nim	sha1Hmac	nimcypher/hash.html#sha1Hmac,openArray[byte],openArray[byte]	proc sha1Hmac(key, message: openArray[byte]): Sha1Hmac		283
-nim	sha1Hmac	nimcypher/hash.html#sha1Hmac,string,string	proc sha1Hmac(key, message: string): Sha1Hmac		286
-nim	sha1HmacHex	nimcypher/hash.html#sha1HmacHex,openArray[byte],openArray[byte]	proc sha1HmacHex(key, message: openArray[byte]): string		289
-nim	sha1HmacHex	nimcypher/hash.html#sha1HmacHex,string,string	proc sha1HmacHex(key, message: string): string		292
-nim	initSha1Hmac	nimcypher/hash.html#initSha1Hmac,openArray[byte]	proc initSha1Hmac(key: openArray[byte]): Sha1HmacState		295
-nim	initSha1Hmac	nimcypher/hash.html#initSha1Hmac,string	proc initSha1Hmac(key: string): Sha1HmacState		299
-nim	update	nimcypher/hash.html#update,Sha1HmacState,openArray[byte]	proc update(state: var Sha1HmacState; message: openArray[byte])		302
-nim	update	nimcypher/hash.html#update,Sha1HmacState,string	proc update(state: var Sha1HmacState; message: string)		307
-nim	finish	nimcypher/hash.html#finish,Sha1HmacState	proc finish(state: var Sha1HmacState): Sha1Hmac		310
-nim	finishHex	nimcypher/hash.html#finishHex,Sha1HmacState	proc finishHex(state: var Sha1HmacState): string		316
-nim	sha256	nimcypher/hash.html#sha256,openArray[byte]	proc sha256(message: openArray[byte]): Sha256Digest		320
-nim	sha256	nimcypher/hash.html#sha256,string	proc sha256(message: string): Sha256Digest		323
-nim	sha256Hex	nimcypher/hash.html#sha256Hex,openArray[byte]	proc sha256Hex(message: openArray[byte]): string		326
-nim	sha256Hex	nimcypher/hash.html#sha256Hex,string	proc sha256Hex(message: string): string		329
-nim	Sha256State	nimcypher/hash.html#Sha256State	object Sha256State		334
-nim	Sha256HmacState	nimcypher/hash.html#Sha256HmacState	object Sha256HmacState		338
-nim	initSha256	nimcypher/hash.html#initSha256	proc initSha256(): Sha256State		342
-nim	update	nimcypher/hash.html#update,Sha256State,openArray[byte]	proc update(state: var Sha256State; message: openArray[byte])		346
-nim	update	nimcypher/hash.html#update,Sha256State,string	proc update(state: var Sha256State; message: string)		351
-nim	finish	nimcypher/hash.html#finish,Sha256State	proc finish(state: var Sha256State): Sha256Digest		354
-nim	finishHex	nimcypher/hash.html#finishHex,Sha256State	proc finishHex(state: var Sha256State): string		360
-nim	sha256Hmac	nimcypher/hash.html#sha256Hmac,openArray[byte],openArray[byte]	proc sha256Hmac(key, message: openArray[byte]): Sha256Hmac		364
-nim	sha256Hmac	nimcypher/hash.html#sha256Hmac,string,string	proc sha256Hmac(key, message: string): Sha256Hmac		367
-nim	sha256HmacHex	nimcypher/hash.html#sha256HmacHex,openArray[byte],openArray[byte]	proc sha256HmacHex(key, message: openArray[byte]): string		371
-nim	sha256HmacHex	nimcypher/hash.html#sha256HmacHex,string,string	proc sha256HmacHex(key, message: string): string		374
-nim	initSha256Hmac	nimcypher/hash.html#initSha256Hmac,openArray[byte]	proc initSha256Hmac(key: openArray[byte]): Sha256HmacState		377
-nim	initSha256Hmac	nimcypher/hash.html#initSha256Hmac,string	proc initSha256Hmac(key: string): Sha256HmacState		381
-nim	update	nimcypher/hash.html#update,Sha256HmacState,openArray[byte]	proc update(state: var Sha256HmacState; message: openArray[byte])		384
-nim	update	nimcypher/hash.html#update,Sha256HmacState,string	proc update(state: var Sha256HmacState; message: string)		389
-nim	finish	nimcypher/hash.html#finish,Sha256HmacState	proc finish(state: var Sha256HmacState): Sha256Hmac		392
-nim	finishHex	nimcypher/hash.html#finishHex,Sha256HmacState	proc finishHex(state: var Sha256HmacState): string		398
-nim	sha224	nimcypher/hash.html#sha224,openArray[byte]	proc sha224(message: openArray[byte]): Sha224Digest		402
-nim	sha224	nimcypher/hash.html#sha224,string	proc sha224(message: string): Sha224Digest		406
-nim	sha224Hex	nimcypher/hash.html#sha224Hex,openArray[byte]	proc sha224Hex(message: openArray[byte]): string		409
-nim	sha224Hex	nimcypher/hash.html#sha224Hex,string	proc sha224Hex(message: string): string		412
-nim	Sha224State	nimcypher/hash.html#Sha224State	object Sha224State		417
-nim	Sha224HmacState	nimcypher/hash.html#Sha224HmacState	object Sha224HmacState		421
-nim	initSha224	nimcypher/hash.html#initSha224	proc initSha224(): Sha224State		425
-nim	update	nimcypher/hash.html#update,Sha224State,openArray[byte]	proc update(state: var Sha224State; message: openArray[byte])		429
-nim	update	nimcypher/hash.html#update,Sha224State,string	proc update(state: var Sha224State; message: string)		434
-nim	finish	nimcypher/hash.html#finish,Sha224State	proc finish(state: var Sha224State): Sha224Digest		437
-nim	finishHex	nimcypher/hash.html#finishHex,Sha224State	proc finishHex(state: var Sha224State): string		444
-nim	sha224Hmac	nimcypher/hash.html#sha224Hmac,openArray[byte],openArray[byte]	proc sha224Hmac(key, message: openArray[byte]): Sha224Hmac		448
-nim	sha224Hmac	nimcypher/hash.html#sha224Hmac,string,string	proc sha224Hmac(key, message: string): Sha224Hmac		452
-nim	sha224HmacHex	nimcypher/hash.html#sha224HmacHex,openArray[byte],openArray[byte]	proc sha224HmacHex(key, message: openArray[byte]): string		455
-nim	sha224HmacHex	nimcypher/hash.html#sha224HmacHex,string,string	proc sha224HmacHex(key, message: string): string		458
-nim	initSha224Hmac	nimcypher/hash.html#initSha224Hmac,openArray[byte]	proc initSha224Hmac(key: openArray[byte]): Sha224HmacState		461
-nim	initSha224Hmac	nimcypher/hash.html#initSha224Hmac,string	proc initSha224Hmac(key: string): Sha224HmacState		465
-nim	update	nimcypher/hash.html#update,Sha224HmacState,openArray[byte]	proc update(state: var Sha224HmacState; message: openArray[byte])		468
-nim	update	nimcypher/hash.html#update,Sha224HmacState,string	proc update(state: var Sha224HmacState; message: string)		473
-nim	finish	nimcypher/hash.html#finish,Sha224HmacState	proc finish(state: var Sha224HmacState): Sha224Hmac		476
-nim	finishHex	nimcypher/hash.html#finishHex,Sha224HmacState	proc finishHex(state: var Sha224HmacState): string		483
-nim	sha384	nimcypher/hash.html#sha384,openArray[byte]	proc sha384(message: openArray[byte]): Sha384Digest		487
-nim	sha384	nimcypher/hash.html#sha384,string	proc sha384(message: string): Sha384Digest		491
-nim	sha384Hex	nimcypher/hash.html#sha384Hex,openArray[byte]	proc sha384Hex(message: openArray[byte]): string		494
-nim	sha384Hex	nimcypher/hash.html#sha384Hex,string	proc sha384Hex(message: string): string		497
-nim	Sha384State	nimcypher/hash.html#Sha384State	object Sha384State		502
-nim	Sha384HmacState	nimcypher/hash.html#Sha384HmacState	object Sha384HmacState		506
-nim	initSha384	nimcypher/hash.html#initSha384	proc initSha384(): Sha384State		510
-nim	update	nimcypher/hash.html#update,Sha384State,openArray[byte]	proc update(state: var Sha384State; message: openArray[byte])		514
-nim	update	nimcypher/hash.html#update,Sha384State,string	proc update(state: var Sha384State; message: string)		519
-nim	finish	nimcypher/hash.html#finish,Sha384State	proc finish(state: var Sha384State): Sha384Digest		522
-nim	finishHex	nimcypher/hash.html#finishHex,Sha384State	proc finishHex(state: var Sha384State): string		529
-nim	sha384Hmac	nimcypher/hash.html#sha384Hmac,openArray[byte],openArray[byte]	proc sha384Hmac(key, message: openArray[byte]): Sha384Hmac		533
-nim	sha384Hmac	nimcypher/hash.html#sha384Hmac,string,string	proc sha384Hmac(key, message: string): Sha384Hmac		537
-nim	sha384HmacHex	nimcypher/hash.html#sha384HmacHex,openArray[byte],openArray[byte]	proc sha384HmacHex(key, message: openArray[byte]): string		540
-nim	sha384HmacHex	nimcypher/hash.html#sha384HmacHex,string,string	proc sha384HmacHex(key, message: string): string		543
-nim	initSha384Hmac	nimcypher/hash.html#initSha384Hmac,openArray[byte]	proc initSha384Hmac(key: openArray[byte]): Sha384HmacState		546
-nim	initSha384Hmac	nimcypher/hash.html#initSha384Hmac,string	proc initSha384Hmac(key: string): Sha384HmacState		550
-nim	update	nimcypher/hash.html#update,Sha384HmacState,openArray[byte]	proc update(state: var Sha384HmacState; message: openArray[byte])		553
-nim	update	nimcypher/hash.html#update,Sha384HmacState,string	proc update(state: var Sha384HmacState; message: string)		558
-nim	finish	nimcypher/hash.html#finish,Sha384HmacState	proc finish(state: var Sha384HmacState): Sha384Hmac		561
-nim	finishHex	nimcypher/hash.html#finishHex,Sha384HmacState	proc finishHex(state: var Sha384HmacState): string		568
-nim	sha512_224	nimcypher/hash.html#sha512_224,openArray[byte]	proc sha512_224(message: openArray[byte]): Sha512_224Digest		572
-nim	sha512_224	nimcypher/hash.html#sha512_224,string	proc sha512_224(message: string): Sha512_224Digest		576
-nim	sha512_224Hex	nimcypher/hash.html#sha512_224Hex,openArray[byte]	proc sha512_224Hex(message: openArray[byte]): string		579
-nim	sha512_224Hex	nimcypher/hash.html#sha512_224Hex,string	proc sha512_224Hex(message: string): string		582
-nim	Sha512_224State	nimcypher/hash.html#Sha512_224State	object Sha512_224State		587
-nim	Sha512_224HmacState	nimcypher/hash.html#Sha512_224HmacState	object Sha512_224HmacState		591
-nim	initSha512_224	nimcypher/hash.html#initSha512_224	proc initSha512_224(): Sha512_224State		595
-nim	update	nimcypher/hash.html#update,Sha512_224State,openArray[byte]	proc update(state: var Sha512_224State; message: openArray[byte])		599
-nim	update	nimcypher/hash.html#update,Sha512_224State,string	proc update(state: var Sha512_224State; message: string)		604
-nim	finish	nimcypher/hash.html#finish,Sha512_224State	proc finish(state: var Sha512_224State): Sha512_224Digest		607
-nim	finishHex	nimcypher/hash.html#finishHex,Sha512_224State	proc finishHex(state: var Sha512_224State): string		614
-nim	sha512_224Hmac	nimcypher/hash.html#sha512_224Hmac,openArray[byte],openArray[byte]	proc sha512_224Hmac(key, message: openArray[byte]): Sha512_224Hmac		618
-nim	sha512_224Hmac	nimcypher/hash.html#sha512_224Hmac,string,string	proc sha512_224Hmac(key, message: string): Sha512_224Hmac		622
-nim	sha512_224HmacHex	nimcypher/hash.html#sha512_224HmacHex,openArray[byte],openArray[byte]	proc sha512_224HmacHex(key, message: openArray[byte]): string		625
-nim	sha512_224HmacHex	nimcypher/hash.html#sha512_224HmacHex,string,string	proc sha512_224HmacHex(key, message: string): string		628
-nim	initSha512_224Hmac	nimcypher/hash.html#initSha512_224Hmac,openArray[byte]	proc initSha512_224Hmac(key: openArray[byte]): Sha512_224HmacState		631
-nim	initSha512_224Hmac	nimcypher/hash.html#initSha512_224Hmac,string	proc initSha512_224Hmac(key: string): Sha512_224HmacState		635
-nim	update	nimcypher/hash.html#update,Sha512_224HmacState,openArray[byte]	proc update(state: var Sha512_224HmacState; message: openArray[byte])		638
-nim	update	nimcypher/hash.html#update,Sha512_224HmacState,string	proc update(state: var Sha512_224HmacState; message: string)		643
-nim	finish	nimcypher/hash.html#finish,Sha512_224HmacState	proc finish(state: var Sha512_224HmacState): Sha512_224Hmac		646
-nim	finishHex	nimcypher/hash.html#finishHex,Sha512_224HmacState	proc finishHex(state: var Sha512_224HmacState): string		653
-nim	sha512_256	nimcypher/hash.html#sha512_256,openArray[byte]	proc sha512_256(message: openArray[byte]): Sha512_256Digest		657
-nim	sha512_256	nimcypher/hash.html#sha512_256,string	proc sha512_256(message: string): Sha512_256Digest		661
-nim	sha512_256Hex	nimcypher/hash.html#sha512_256Hex,openArray[byte]	proc sha512_256Hex(message: openArray[byte]): string		664
-nim	sha512_256Hex	nimcypher/hash.html#sha512_256Hex,string	proc sha512_256Hex(message: string): string		667
-nim	Sha512_256State	nimcypher/hash.html#Sha512_256State	object Sha512_256State		672
-nim	Sha512_256HmacState	nimcypher/hash.html#Sha512_256HmacState	object Sha512_256HmacState		676
-nim	initSha512_256	nimcypher/hash.html#initSha512_256	proc initSha512_256(): Sha512_256State		680
-nim	update	nimcypher/hash.html#update,Sha512_256State,openArray[byte]	proc update(state: var Sha512_256State; message: openArray[byte])		684
-nim	update	nimcypher/hash.html#update,Sha512_256State,string	proc update(state: var Sha512_256State; message: string)		689
-nim	finish	nimcypher/hash.html#finish,Sha512_256State	proc finish(state: var Sha512_256State): Sha512_256Digest		692
-nim	finishHex	nimcypher/hash.html#finishHex,Sha512_256State	proc finishHex(state: var Sha512_256State): string		699
-nim	sha512_256Hmac	nimcypher/hash.html#sha512_256Hmac,openArray[byte],openArray[byte]	proc sha512_256Hmac(key, message: openArray[byte]): Sha512_256Hmac		703
-nim	sha512_256Hmac	nimcypher/hash.html#sha512_256Hmac,string,string	proc sha512_256Hmac(key, message: string): Sha512_256Hmac		707
-nim	sha512_256HmacHex	nimcypher/hash.html#sha512_256HmacHex,openArray[byte],openArray[byte]	proc sha512_256HmacHex(key, message: openArray[byte]): string		710
-nim	sha512_256HmacHex	nimcypher/hash.html#sha512_256HmacHex,string,string	proc sha512_256HmacHex(key, message: string): string		713
-nim	initSha512_256Hmac	nimcypher/hash.html#initSha512_256Hmac,openArray[byte]	proc initSha512_256Hmac(key: openArray[byte]): Sha512_256HmacState		716
-nim	initSha512_256Hmac	nimcypher/hash.html#initSha512_256Hmac,string	proc initSha512_256Hmac(key: string): Sha512_256HmacState		720
-nim	update	nimcypher/hash.html#update,Sha512_256HmacState,openArray[byte]	proc update(state: var Sha512_256HmacState; message: openArray[byte])		723
-nim	update	nimcypher/hash.html#update,Sha512_256HmacState,string	proc update(state: var Sha512_256HmacState; message: string)		728
-nim	finish	nimcypher/hash.html#finish,Sha512_256HmacState	proc finish(state: var Sha512_256HmacState): Sha512_256Hmac		731
-nim	finishHex	nimcypher/hash.html#finishHex,Sha512_256HmacState	proc finishHex(state: var Sha512_256HmacState): string		738
-nim	HkdfMaxOkmLen	nimcypher/hash.html#HkdfMaxOkmLen	const HkdfMaxOkmLen		744
-nim	HkdfSha256MaxOkmLen	nimcypher/hash.html#HkdfSha256MaxOkmLen	const HkdfSha256MaxOkmLen		745
-nim	HkdfSha384MaxOkmLen	nimcypher/hash.html#HkdfSha384MaxOkmLen	const HkdfSha384MaxOkmLen		746
-nim	hkdfSha512	nimcypher/hash.html#hkdfSha512,openArray[byte],openArray[byte],openArray[byte],Natural	proc hkdfSha512(ikm, salt, info: openArray[byte]; okmLen: Natural): seq[byte]		753
-nim	hkdfSha512	nimcypher/hash.html#hkdfSha512,string,string,string,Natural	proc hkdfSha512(ikm, salt, info: string; okmLen: Natural): seq[byte]		758
-nim	hkdfExpandSha512	nimcypher/hash.html#hkdfExpandSha512,openArray[byte],openArray[byte],Natural	proc hkdfExpandSha512(prk, info: openArray[byte]; okmLen: Natural): seq[byte]		761
-nim	hkdfExpandSha512	nimcypher/hash.html#hkdfExpandSha512,string,string,Natural	proc hkdfExpandSha512(prk, info: string; okmLen: Natural): seq[byte]		766
-nim	hkdfSha512	nimcypher/hash.html#hkdfSha512,openArray[byte],openArray[byte],openArray[byte]	proc hkdfSha512[N: static[int]](ikm, salt, info: openArray[byte]): array[N, uint8]		769
-nim	hkdfExpandSha512	nimcypher/hash.html#hkdfExpandSha512,openArray[byte],openArray[byte]	proc hkdfExpandSha512[N: static[int]](prk, info: openArray[byte]): array[N, uint8]		775
-nim	hkdfSha256	nimcypher/hash.html#hkdfSha256,openArray[byte],openArray[byte],openArray[byte],Natural	proc hkdfSha256(ikm, salt, info: openArray[byte]; okmLen: Natural): seq[byte]		785
-nim	hkdfSha256	nimcypher/hash.html#hkdfSha256,string,string,string,Natural	proc hkdfSha256(ikm, salt, info: string; okmLen: Natural): seq[byte]		790
-nim	hkdfExpandSha256	nimcypher/hash.html#hkdfExpandSha256,openArray[byte],openArray[byte],Natural	proc hkdfExpandSha256(prk, info: openArray[byte]; okmLen: Natural): seq[byte]		793
-nim	hkdfExpandSha256	nimcypher/hash.html#hkdfExpandSha256,string,string,Natural	proc hkdfExpandSha256(prk, info: string; okmLen: Natural): seq[byte]		797
-nim	hkdfSha256	nimcypher/hash.html#hkdfSha256,openArray[byte],openArray[byte],openArray[byte]	proc hkdfSha256[N: static[int]](ikm, salt, info: openArray[byte]): array[N, uint8]		800
-nim	hkdfExpandSha256	nimcypher/hash.html#hkdfExpandSha256,openArray[byte],openArray[byte]	proc hkdfExpandSha256[N: static[int]](prk, info: openArray[byte]): array[N, uint8]		805
-nim	hkdfSha384	nimcypher/hash.html#hkdfSha384,openArray[byte],openArray[byte],openArray[byte],Natural	proc hkdfSha384(ikm, salt, info: openArray[byte]; okmLen: Natural): seq[byte]		815
-nim	hkdfSha384	nimcypher/hash.html#hkdfSha384,string,string,string,Natural	proc hkdfSha384(ikm, salt, info: string; okmLen: Natural): seq[byte]		820
-nim	hkdfExpandSha384	nimcypher/hash.html#hkdfExpandSha384,openArray[byte],openArray[byte],Natural	proc hkdfExpandSha384(prk, info: openArray[byte]; okmLen: Natural): seq[byte]		823
-nim	hkdfExpandSha384	nimcypher/hash.html#hkdfExpandSha384,string,string,Natural	proc hkdfExpandSha384(prk, info: string; okmLen: Natural): seq[byte]		828
-nim	hkdfSha384	nimcypher/hash.html#hkdfSha384,openArray[byte],openArray[byte],openArray[byte]	proc hkdfSha384[N: static[int]](ikm, salt, info: openArray[byte]): array[N, uint8]		831
-nim	hkdfExpandSha384	nimcypher/hash.html#hkdfExpandSha384,openArray[byte],openArray[byte]	proc hkdfExpandSha384[N: static[int]](prk, info: openArray[byte]): array[N, uint8]		836
-nim	verifyDigest	nimcypher/hash.html#verifyDigest,openArray[byte],openArray[byte]	proc verifyDigest(a, b: openArray[byte]): bool		842
-nim	Md5State	nimcypher/hash.html#Md5State	object Md5State		855
-nim	Md5HmacState	nimcypher/hash.html#Md5HmacState	object Md5HmacState		859
-nim	md5	nimcypher/hash.html#md5,openArray[byte]	proc md5(message: openArray[byte]): Md5Digest		863
-nim	md5	nimcypher/hash.html#md5,string	proc md5(message: string): Md5Digest		866
-nim	md5Hex	nimcypher/hash.html#md5Hex,openArray[byte]	proc md5Hex(message: openArray[byte]): string		869
-nim	md5Hex	nimcypher/hash.html#md5Hex,string	proc md5Hex(message: string): string		872
-nim	initMd5	nimcypher/hash.html#initMd5	proc initMd5(): Md5State		875
-nim	update	nimcypher/hash.html#update,Md5State,openArray[byte]	proc update(state: var Md5State; message: openArray[byte])		879
-nim	update	nimcypher/hash.html#update,Md5State,string	proc update(state: var Md5State; message: string)		884
-nim	finish	nimcypher/hash.html#finish,Md5State	proc finish(state: var Md5State): Md5Digest		887
-nim	finishHex	nimcypher/hash.html#finishHex,Md5State	proc finishHex(state: var Md5State): string		893
-nim	md5Hmac	nimcypher/hash.html#md5Hmac,openArray[byte],openArray[byte]	proc md5Hmac(key, message: openArray[byte]): Md5Hmac		896
-nim	md5Hmac	nimcypher/hash.html#md5Hmac,string,string	proc md5Hmac(key, message: string): Md5Hmac		899
-nim	md5HmacHex	nimcypher/hash.html#md5HmacHex,openArray[byte],openArray[byte]	proc md5HmacHex(key, message: openArray[byte]): string		902
-nim	md5HmacHex	nimcypher/hash.html#md5HmacHex,string,string	proc md5HmacHex(key, message: string): string		905
-nim	initMd5Hmac	nimcypher/hash.html#initMd5Hmac,openArray[byte]	proc initMd5Hmac(key: openArray[byte]): Md5HmacState		908
-nim	initMd5Hmac	nimcypher/hash.html#initMd5Hmac,string	proc initMd5Hmac(key: string): Md5HmacState		912
-nim	update	nimcypher/hash.html#update,Md5HmacState,openArray[byte]	proc update(state: var Md5HmacState; message: openArray[byte])		915
-nim	update	nimcypher/hash.html#update,Md5HmacState,string	proc update(state: var Md5HmacState; message: string)		920
-nim	finish	nimcypher/hash.html#finish,Md5HmacState	proc finish(state: var Md5HmacState): Md5Hmac		923
-nim	finishHex	nimcypher/hash.html#finishHex,Md5HmacState	proc finishHex(state: var Md5HmacState): string		929
-nim	Xxh32	nimcypher/hash.html#Xxh32	object Xxh32		946
-nim	Xxh64	nimcypher/hash.html#Xxh64	object Xxh64		950
-nim	Xxh3_64	nimcypher/hash.html#Xxh3_64	object Xxh3_64		954
-nim	Xxh3_128	nimcypher/hash.html#Xxh3_128	object Xxh3_128		958
-nim	xxh32	nimcypher/hash.html#xxh32,openArray[byte],uint32	proc xxh32(data: openArray[byte]; seed: uint32 = 0): uint32		962
-nim	xxh32	nimcypher/hash.html#xxh32,string,uint32	proc xxh32(data: string; seed: uint32 = 0): uint32		965
-nim	xxh32Hex	nimcypher/hash.html#xxh32Hex,openArray[byte],uint32	proc xxh32Hex(data: openArray[byte]; seed: uint32 = 0): string		968
-nim	xxh32Hex	nimcypher/hash.html#xxh32Hex,string,uint32	proc xxh32Hex(data: string; seed: uint32 = 0): string		971
-nim	initXxh32	nimcypher/hash.html#initXxh32,uint32	proc initXxh32(seed: uint32 = 0): Xxh32		974
-nim	update	nimcypher/hash.html#update,Xxh32,openArray[byte]	proc update(state: var Xxh32; chunk: openArray[byte])		978
-nim	update	nimcypher/hash.html#update,Xxh32,string	proc update(state: var Xxh32; chunk: string)		983
-nim	finish	nimcypher/hash.html#finish,Xxh32	proc finish(state: var Xxh32): uint32		986
-nim	finishHex	nimcypher/hash.html#finishHex,Xxh32	proc finishHex(state: var Xxh32): string		992
-nim	xxh64	nimcypher/hash.html#xxh64,openArray[byte],uint64	proc xxh64(data: openArray[byte]; seed: uint64 = 0): uint64		995
-nim	xxh64	nimcypher/hash.html#xxh64,string,uint64	proc xxh64(data: string; seed: uint64 = 0): uint64		998
-nim	xxh64Hex	nimcypher/hash.html#xxh64Hex,openArray[byte],uint64	proc xxh64Hex(data: openArray[byte]; seed: uint64 = 0): string		1001
-nim	xxh64Hex	nimcypher/hash.html#xxh64Hex,string,uint64	proc xxh64Hex(data: string; seed: uint64 = 0): string		1004
-nim	initXxh64	nimcypher/hash.html#initXxh64,uint64	proc initXxh64(seed: uint64 = 0): Xxh64		1007
-nim	update	nimcypher/hash.html#update,Xxh64,openArray[byte]	proc update(state: var Xxh64; chunk: openArray[byte])		1011
-nim	update	nimcypher/hash.html#update,Xxh64,string	proc update(state: var Xxh64; chunk: string)		1016
-nim	finish	nimcypher/hash.html#finish,Xxh64	proc finish(state: var Xxh64): uint64		1019
-nim	finishHex	nimcypher/hash.html#finishHex,Xxh64	proc finishHex(state: var Xxh64): string		1025
-nim	xxh3_64bits	nimcypher/hash.html#xxh3_64bits,openArray[byte],uint64	proc xxh3_64bits(data: openArray[byte]; seed: uint64 = 0): uint64		1028
-nim	xxh3_64bits	nimcypher/hash.html#xxh3_64bits,string,uint64	proc xxh3_64bits(data: string; seed: uint64 = 0): uint64		1031
-nim	xxh3_64bitsHex	nimcypher/hash.html#xxh3_64bitsHex,openArray[byte],uint64	proc xxh3_64bitsHex(data: openArray[byte]; seed: uint64 = 0): string		1034
-nim	xxh3_64bitsHex	nimcypher/hash.html#xxh3_64bitsHex,string,uint64	proc xxh3_64bitsHex(data: string; seed: uint64 = 0): string		1037
-nim	initXxh3_64	nimcypher/hash.html#initXxh3_64,uint64	proc initXxh3_64(seed: uint64 = 0): Xxh3_64		1040
-nim	update	nimcypher/hash.html#update,Xxh3_64,openArray[byte]	proc update(state: var Xxh3_64; chunk: openArray[byte])		1044
-nim	update	nimcypher/hash.html#update,Xxh3_64,string	proc update(state: var Xxh3_64; chunk: string)		1049
-nim	finish	nimcypher/hash.html#finish,Xxh3_64	proc finish(state: var Xxh3_64): uint64		1052
-nim	finishHex	nimcypher/hash.html#finishHex,Xxh3_64	proc finishHex(state: var Xxh3_64): string		1058
-nim	xxh128	nimcypher/hash.html#xxh128,openArray[byte],uint64	proc xxh128(data: openArray[byte]; seed: uint64 = 0): xxhAlgo.Xxh128		1061
-nim	xxh128	nimcypher/hash.html#xxh128,string,uint64	proc xxh128(data: string; seed: uint64 = 0): xxhAlgo.Xxh128		1064
-nim	xxh128Hex	nimcypher/hash.html#xxh128Hex,openArray[byte],uint64	proc xxh128Hex(data: openArray[byte]; seed: uint64 = 0): string		1067
-nim	xxh128Hex	nimcypher/hash.html#xxh128Hex,string,uint64	proc xxh128Hex(data: string; seed: uint64 = 0): string		1071
-nim	initXxh3_128	nimcypher/hash.html#initXxh3_128,uint64	proc initXxh3_128(seed: uint64 = 0): Xxh3_128		1075
-nim	update	nimcypher/hash.html#update,Xxh3_128,openArray[byte]	proc update(state: var Xxh3_128; chunk: openArray[byte])		1079
-nim	update	nimcypher/hash.html#update,Xxh3_128,string	proc update(state: var Xxh3_128; chunk: string)		1084
-nim	finish	nimcypher/hash.html#finish,Xxh3_128	proc finish(state: var Xxh3_128): xxhAlgo.Xxh128		1087
-nim	finishHex	nimcypher/hash.html#finishHex,Xxh3_128	proc finishHex(state: var Xxh3_128): string		1093
-nimgrp	initsha512224hmac	nimcypher/hash.html#initSha512_224Hmac-procs-all	proc		631
-nimgrp	blake	nimcypher/hash.html#blake-procs-all	proc		92
-nimgrp	xxh32	nimcypher/hash.html#xxh32-procs-all	proc		962
-nimgrp	finish	nimcypher/hash.html#finish-procs-all	proc		155
-nimgrp	sha1hmac	nimcypher/hash.html#sha1Hmac-procs-all	proc		283
-nimgrp	initsha512hmac	nimcypher/hash.html#initSha512Hmac-procs-all	proc		214
-nimgrp	sha384hmac	nimcypher/hash.html#sha384Hmac-procs-all	proc		533
-nimgrp	sha512256hex	nimcypher/hash.html#sha512_256Hex-procs-all	proc		664
-nimgrp	md5hmachex	nimcypher/hash.html#md5HmacHex-procs-all	proc		902
-nimgrp	xxh128hex	nimcypher/hash.html#xxh128Hex-procs-all	proc		1067
-nimgrp	xxh364bits	nimcypher/hash.html#xxh3_64bits-procs-all	proc		1028
-nimgrp	sha384hex	nimcypher/hash.html#sha384Hex-procs-all	proc		494
-nimgrp	update	nimcypher/hash.html#update-procs-all	proc		147
-nimgrp	sha224hmachex	nimcypher/hash.html#sha224HmacHex-procs-all	proc		455
-nimgrp	hkdfsha256	nimcypher/hash.html#hkdfSha256-procs-all	proc		785
-nimgrp	initblake2bkeyed	nimcypher/hash.html#initBlake2bKeyed-procs-all	proc		135
-nimgrp	hkdfexpandsha512	nimcypher/hash.html#hkdfExpandSha512-procs-all	proc		761
-nimgrp	hkdfexpandsha256	nimcypher/hash.html#hkdfExpandSha256-procs-all	proc		793
-nimgrp	md5hmac	nimcypher/hash.html#md5Hmac-procs-all	proc		896
-nimgrp	initsha256hmac	nimcypher/hash.html#initSha256Hmac-procs-all	proc		377
-nimgrp	initsha384hmac	nimcypher/hash.html#initSha384Hmac-procs-all	proc		546
-nimgrp	sha224	nimcypher/hash.html#sha224-procs-all	proc		402
-nimgrp	sha512	nimcypher/hash.html#sha512-procs-all	proc		165
-nimgrp	sha512256hmachex	nimcypher/hash.html#sha512_256HmacHex-procs-all	proc		710
-nimgrp	sha512hex	nimcypher/hash.html#sha512Hex-procs-all	proc		171
-nimgrp	initmd5hmac	nimcypher/hash.html#initMd5Hmac-procs-all	proc		908
-nimgrp	sha512256hmac	nimcypher/hash.html#sha512_256Hmac-procs-all	proc		703
-nimgrp	sha1hmachex	nimcypher/hash.html#sha1HmacHex-procs-all	proc		289
-nimgrp	sha256hmachex	nimcypher/hash.html#sha256HmacHex-procs-all	proc		371
-nimgrp	sha384	nimcypher/hash.html#sha384-procs-all	proc		487
-nimgrp	xxh128	nimcypher/hash.html#xxh128-procs-all	proc		1061
-nimgrp	blakekeyed	nimcypher/hash.html#blakeKeyed-procs-all	proc		107
-nimgrp	sha512224hmachex	nimcypher/hash.html#sha512_224HmacHex-procs-all	proc		625
-nimgrp	sha1	nimcypher/hash.html#sha1-procs-all	proc		249
-nimgrp	initsha512256hmac	nimcypher/hash.html#initSha512_256Hmac-procs-all	proc		716
-nimgrp	md5hex	nimcypher/hash.html#md5Hex-procs-all	proc		869
-nimgrp	xxh64	nimcypher/hash.html#xxh64-procs-all	proc		995
-nimgrp	hkdfsha384	nimcypher/hash.html#hkdfSha384-procs-all	proc		815
-nimgrp	xxh64hex	nimcypher/hash.html#xxh64Hex-procs-all	proc		1001
-nimgrp	xxh364bitshex	nimcypher/hash.html#xxh3_64bitsHex-procs-all	proc		1034
-nimgrp	initsha224hmac	nimcypher/hash.html#initSha224Hmac-procs-all	proc		461
-nimgrp	sha512224hex	nimcypher/hash.html#sha512_224Hex-procs-all	proc		579
-nimgrp	sha256hex	nimcypher/hash.html#sha256Hex-procs-all	proc		326
-nimgrp	blakehex	nimcypher/hash.html#blakeHex-procs-all	proc		101
-nimgrp	finishhex	nimcypher/hash.html#finishHex-procs-all	proc		161
-nimgrp	blakekeyedhex	nimcypher/hash.html#blakeKeyedHex-procs-all	proc		120
-nimgrp	sha512256	nimcypher/hash.html#sha512_256-procs-all	proc		657
-nimgrp	sha256	nimcypher/hash.html#sha256-procs-all	proc		320
-nimgrp	xxh32hex	nimcypher/hash.html#xxh32Hex-procs-all	proc		968
-nimgrp	sha1hex	nimcypher/hash.html#sha1Hex-procs-all	proc		255
-nimgrp	sha224hex	nimcypher/hash.html#sha224Hex-procs-all	proc		409
-nimgrp	sha224hmac	nimcypher/hash.html#sha224Hmac-procs-all	proc		448
-nimgrp	sha512224	nimcypher/hash.html#sha512_224-procs-all	proc		572
-nimgrp	sha512hmac	nimcypher/hash.html#sha512Hmac-procs-all	proc		200
-nimgrp	sha512hmachex	nimcypher/hash.html#sha512HmacHex-procs-all	proc		207
-nimgrp	hkdfexpandsha384	nimcypher/hash.html#hkdfExpandSha384-procs-all	proc		823
-nimgrp	sha512224hmac	nimcypher/hash.html#sha512_224Hmac-procs-all	proc		618
-nimgrp	hkdfsha512	nimcypher/hash.html#hkdfSha512-procs-all	proc		753
-nimgrp	initsha1hmac	nimcypher/hash.html#initSha1Hmac-procs-all	proc		295
-nimgrp	sha384hmachex	nimcypher/hash.html#sha384HmacHex-procs-all	proc		540
-nimgrp	md5	nimcypher/hash.html#md5-procs-all	proc		863
-nimgrp	sha256hmac	nimcypher/hash.html#sha256Hmac-procs-all	proc		364
+nim	Blake2bMinDigestSize	nimcypher/hash.html#Blake2bMinDigestSize	const Blake2bMinDigestSize		34
+nim	Blake2bMaxDigestSize	nimcypher/hash.html#Blake2bMaxDigestSize	const Blake2bMaxDigestSize		35
+nim	Blake2bDefaultDigestSize	nimcypher/hash.html#Blake2bDefaultDigestSize	const Blake2bDefaultDigestSize		36
+nim	Blake2bMaxKeySize	nimcypher/hash.html#Blake2bMaxKeySize	const Blake2bMaxKeySize		37
+nim	Sha512DigestSize	nimcypher/hash.html#Sha512DigestSize	const Sha512DigestSize		38
+nim	Sha512BlockSize	nimcypher/hash.html#Sha512BlockSize	const Sha512BlockSize		39
+nim	Sha384DigestSize	nimcypher/hash.html#Sha384DigestSize	const Sha384DigestSize		40
+nim	Sha384BlockSize	nimcypher/hash.html#Sha384BlockSize	const Sha384BlockSize		41
+nim	Sha256DigestSize	nimcypher/hash.html#Sha256DigestSize	const Sha256DigestSize		42
+nim	Sha256BlockSize	nimcypher/hash.html#Sha256BlockSize	const Sha256BlockSize		43
+nim	Sha224DigestSize	nimcypher/hash.html#Sha224DigestSize	const Sha224DigestSize		44
+nim	Sha224BlockSize	nimcypher/hash.html#Sha224BlockSize	const Sha224BlockSize		45
+nim	Sha512_224DigestSize	nimcypher/hash.html#Sha512_224DigestSize	const Sha512_224DigestSize		46
+nim	Sha512_224BlockSize	nimcypher/hash.html#Sha512_224BlockSize	const Sha512_224BlockSize		47
+nim	Sha512_256DigestSize	nimcypher/hash.html#Sha512_256DigestSize	const Sha512_256DigestSize		48
+nim	Sha512_256BlockSize	nimcypher/hash.html#Sha512_256BlockSize	const Sha512_256BlockSize		49
+nim	Sha1DigestSize	nimcypher/hash.html#Sha1DigestSize	const Sha1DigestSize		50
+nim	Sha1BlockSize	nimcypher/hash.html#Sha1BlockSize	const Sha1BlockSize		51
+nim	Sha3_256DigestSize	nimcypher/hash.html#Sha3_256DigestSize	const Sha3_256DigestSize		52
+nim	Sha3_384DigestSize	nimcypher/hash.html#Sha3_384DigestSize	const Sha3_384DigestSize		53
+nim	Sha3_512DigestSize	nimcypher/hash.html#Sha3_512DigestSize	const Sha3_512DigestSize		54
+nim	Md5DigestSize	nimcypher/hash.html#Md5DigestSize	const Md5DigestSize		55
+nim	Md5BlockSize	nimcypher/hash.html#Md5BlockSize	const Md5BlockSize		56
+nim	Sha512Digest	nimcypher/hash.html#Sha512Digest	type Sha512Digest		59
+nim	Sha512Hmac	nimcypher/hash.html#Sha512Hmac	type Sha512Hmac		60
+nim	Sha384Digest	nimcypher/hash.html#Sha384Digest	type Sha384Digest		61
+nim	Sha384Hmac	nimcypher/hash.html#Sha384Hmac	type Sha384Hmac		62
+nim	Sha256Digest	nimcypher/hash.html#Sha256Digest	type Sha256Digest		63
+nim	Sha256Hmac	nimcypher/hash.html#Sha256Hmac	type Sha256Hmac		64
+nim	Sha224Digest	nimcypher/hash.html#Sha224Digest	type Sha224Digest		65
+nim	Sha224Hmac	nimcypher/hash.html#Sha224Hmac	type Sha224Hmac		66
+nim	Sha512_224Digest	nimcypher/hash.html#Sha512_224Digest	type Sha512_224Digest		67
+nim	Sha512_224Hmac	nimcypher/hash.html#Sha512_224Hmac	type Sha512_224Hmac		68
+nim	Sha512_256Digest	nimcypher/hash.html#Sha512_256Digest	type Sha512_256Digest		69
+nim	Sha512_256Hmac	nimcypher/hash.html#Sha512_256Hmac	type Sha512_256Hmac		70
+nim	Sha1Digest	nimcypher/hash.html#Sha1Digest	type Sha1Digest		71
+nim	Sha1Hmac	nimcypher/hash.html#Sha1Hmac	type Sha1Hmac		72
+nim	Sha3_256Digest	nimcypher/hash.html#Sha3_256Digest	type Sha3_256Digest		73
+nim	Sha3_384Digest	nimcypher/hash.html#Sha3_384Digest	type Sha3_384Digest		74
+nim	Sha3_512Digest	nimcypher/hash.html#Sha3_512Digest	type Sha3_512Digest		75
+nim	Md5Digest	nimcypher/hash.html#Md5Digest	type Md5Digest		76
+nim	Md5Hmac	nimcypher/hash.html#Md5Hmac	type Md5Hmac		77
+nim	Blake2b	nimcypher/hash.html#Blake2b	object Blake2b		79
+nim	Sha512State	nimcypher/hash.html#Sha512State	object Sha512State		85
+nim	Sha512HmacState	nimcypher/hash.html#Sha512HmacState	object Sha512HmacState		90
+nim	blake	nimcypher/hash.html#blake,openArray[byte],int	proc blake(message: openArray[byte]; hashSize: int = Blake2bDefaultDigestSize): seq[\n    byte]		104
+nim	blake	nimcypher/hash.html#blake,string,int	proc blake(message: string; hashSize: int = Blake2bDefaultDigestSize): seq[byte]		109
+nim	blakeHex	nimcypher/hash.html#blakeHex,openArray[byte],int	proc blakeHex(message: openArray[byte]; hashSize: int = Blake2bDefaultDigestSize): string		113
+nim	blakeHex	nimcypher/hash.html#blakeHex,string,int	proc blakeHex(message: string; hashSize: int = Blake2bDefaultDigestSize): string		116
+nim	blakeKeyed	nimcypher/hash.html#blakeKeyed,openArray[byte],openArray[byte],int	proc blakeKeyed(message: openArray[byte]; key: openArray[byte];\n           hashSize: int = Blake2bDefaultDigestSize): seq[byte]		119
+nim	blakeKeyed	nimcypher/hash.html#blakeKeyed,string,string,int	proc blakeKeyed(message, key: string; hashSize: int = Blake2bDefaultDigestSize): seq[\n    byte]		126
+nim	blakeKeyedHex	nimcypher/hash.html#blakeKeyedHex,openArray[byte],openArray[byte],int	proc blakeKeyedHex(message: openArray[byte]; key: openArray[byte];\n              hashSize: int = Blake2bDefaultDigestSize): string		132
+nim	blakeKeyedHex	nimcypher/hash.html#blakeKeyedHex,string,string,int	proc blakeKeyedHex(message, key: string; hashSize: int = Blake2bDefaultDigestSize): string		136
+nim	initBlake2b	nimcypher/hash.html#initBlake2b,int	proc initBlake2b(hashSize: int = Blake2bDefaultDigestSize): Blake2b		141
+nim	initBlake2bKeyed	nimcypher/hash.html#initBlake2bKeyed,openArray[byte],int	proc initBlake2bKeyed(key: openArray[byte]; hashSize: int = Blake2bDefaultDigestSize): Blake2b		147
+nim	initBlake2bKeyed	nimcypher/hash.html#initBlake2bKeyed,string,int	proc initBlake2bKeyed(key: string; hashSize: int = Blake2bDefaultDigestSize): Blake2b		155
+nim	update	nimcypher/hash.html#update,Blake2b,openArray[byte]	proc update(state: var Blake2b; chunk: openArray[byte])		159
+nim	update	nimcypher/hash.html#update,Blake2b,string	proc update(state: var Blake2b; chunk: string)		164
+nim	finish	nimcypher/hash.html#finish,Blake2b	proc finish(state: var Blake2b): seq[byte]		167
+nim	finishHex	nimcypher/hash.html#finishHex,Blake2b	proc finishHex(state: var Blake2b): string		173
+nim	sha512	nimcypher/hash.html#sha512,openArray[byte]	proc sha512(message: openArray[byte]): Sha512Digest		177
+nim	sha512	nimcypher/hash.html#sha512,string	proc sha512(message: string): Sha512Digest		180
+nim	sha512Hex	nimcypher/hash.html#sha512Hex,openArray[byte]	proc sha512Hex(message: openArray[byte]): string		183
+nim	sha512Hex	nimcypher/hash.html#sha512Hex,string	proc sha512Hex(message: string): string		186
+nim	initSha512	nimcypher/hash.html#initSha512	proc initSha512(): Sha512State		190
+nim	update	nimcypher/hash.html#update,Sha512State,openArray[byte]	proc update(state: var Sha512State; message: openArray[byte])		194
+nim	update	nimcypher/hash.html#update,Sha512State,string	proc update(state: var Sha512State; message: string)		199
+nim	finish	nimcypher/hash.html#finish,Sha512State	proc finish(state: var Sha512State): Sha512Digest		202
+nim	finishHex	nimcypher/hash.html#finishHex,Sha512State	proc finishHex(state: var Sha512State): string		208
+nim	sha512Hmac	nimcypher/hash.html#sha512Hmac,openArray[byte],openArray[byte]	proc sha512Hmac(key, message: openArray[byte]): Sha512Hmac		212
+nim	sha512Hmac	nimcypher/hash.html#sha512Hmac,string,string	proc sha512Hmac(key, message: string): Sha512Hmac		215
+nim	sha512HmacHex	nimcypher/hash.html#sha512HmacHex,openArray[byte],openArray[byte]	proc sha512HmacHex(key, message: openArray[byte]): string		219
+nim	sha512HmacHex	nimcypher/hash.html#sha512HmacHex,string,string	proc sha512HmacHex(key, message: string): string		222
+nim	initSha512Hmac	nimcypher/hash.html#initSha512Hmac,openArray[byte]	proc initSha512Hmac(key: openArray[byte]): Sha512HmacState		226
+nim	initSha512Hmac	nimcypher/hash.html#initSha512Hmac,string	proc initSha512Hmac(key: string): Sha512HmacState		230
+nim	update	nimcypher/hash.html#update,Sha512HmacState,openArray[byte]	proc update(state: var Sha512HmacState; message: openArray[byte])		233
+nim	update	nimcypher/hash.html#update,Sha512HmacState,string	proc update(state: var Sha512HmacState; message: string)		238
+nim	finish	nimcypher/hash.html#finish,Sha512HmacState	proc finish(state: var Sha512HmacState): Sha512Hmac		241
+nim	finishHex	nimcypher/hash.html#finishHex,Sha512HmacState	proc finishHex(state: var Sha512HmacState): string		247
+nim	Sha1State	nimcypher/hash.html#Sha1State	object Sha1State		255
+nim	Sha1HmacState	nimcypher/hash.html#Sha1HmacState	object Sha1HmacState		259
+nim	sha1	nimcypher/hash.html#sha1,openArray[byte]	proc sha1(message: openArray[byte]): Sha1Digest		263
+nim	sha1	nimcypher/hash.html#sha1,string	proc sha1(message: string): Sha1Digest		266
+nim	sha1Hex	nimcypher/hash.html#sha1Hex,openArray[byte]	proc sha1Hex(message: openArray[byte]): string		269
+nim	sha1Hex	nimcypher/hash.html#sha1Hex,string	proc sha1Hex(message: string): string		272
+nim	initSha1	nimcypher/hash.html#initSha1	proc initSha1(): Sha1State		275
+nim	update	nimcypher/hash.html#update,Sha1State,openArray[byte]	proc update(state: var Sha1State; message: openArray[byte])		279
+nim	update	nimcypher/hash.html#update,Sha1State,string	proc update(state: var Sha1State; message: string)		284
+nim	finish	nimcypher/hash.html#finish,Sha1State	proc finish(state: var Sha1State): Sha1Digest		287
+nim	finishHex	nimcypher/hash.html#finishHex,Sha1State	proc finishHex(state: var Sha1State): string		293
+nim	sha1Hmac	nimcypher/hash.html#sha1Hmac,openArray[byte],openArray[byte]	proc sha1Hmac(key, message: openArray[byte]): Sha1Hmac		297
+nim	sha1Hmac	nimcypher/hash.html#sha1Hmac,string,string	proc sha1Hmac(key, message: string): Sha1Hmac		300
+nim	sha1HmacHex	nimcypher/hash.html#sha1HmacHex,openArray[byte],openArray[byte]	proc sha1HmacHex(key, message: openArray[byte]): string		303
+nim	sha1HmacHex	nimcypher/hash.html#sha1HmacHex,string,string	proc sha1HmacHex(key, message: string): string		306
+nim	initSha1Hmac	nimcypher/hash.html#initSha1Hmac,openArray[byte]	proc initSha1Hmac(key: openArray[byte]): Sha1HmacState		309
+nim	initSha1Hmac	nimcypher/hash.html#initSha1Hmac,string	proc initSha1Hmac(key: string): Sha1HmacState		313
+nim	update	nimcypher/hash.html#update,Sha1HmacState,openArray[byte]	proc update(state: var Sha1HmacState; message: openArray[byte])		316
+nim	update	nimcypher/hash.html#update,Sha1HmacState,string	proc update(state: var Sha1HmacState; message: string)		321
+nim	finish	nimcypher/hash.html#finish,Sha1HmacState	proc finish(state: var Sha1HmacState): Sha1Hmac		324
+nim	finishHex	nimcypher/hash.html#finishHex,Sha1HmacState	proc finishHex(state: var Sha1HmacState): string		330
+nim	sha256	nimcypher/hash.html#sha256,openArray[byte]	proc sha256(message: openArray[byte]): Sha256Digest		335
+nim	sha256	nimcypher/hash.html#sha256,string	proc sha256(message: string): Sha256Digest		338
+nim	sha256Hex	nimcypher/hash.html#sha256Hex,openArray[byte]	proc sha256Hex(message: openArray[byte]): string		341
+nim	sha256Hex	nimcypher/hash.html#sha256Hex,string	proc sha256Hex(message: string): string		344
+nim	Sha256State	nimcypher/hash.html#Sha256State	object Sha256State		349
+nim	Sha256HmacState	nimcypher/hash.html#Sha256HmacState	object Sha256HmacState		353
+nim	initSha256	nimcypher/hash.html#initSha256	proc initSha256(): Sha256State		357
+nim	update	nimcypher/hash.html#update,Sha256State,openArray[byte]	proc update(state: var Sha256State; message: openArray[byte])		361
+nim	update	nimcypher/hash.html#update,Sha256State,string	proc update(state: var Sha256State; message: string)		366
+nim	finish	nimcypher/hash.html#finish,Sha256State	proc finish(state: var Sha256State): Sha256Digest		369
+nim	finishHex	nimcypher/hash.html#finishHex,Sha256State	proc finishHex(state: var Sha256State): string		375
+nim	sha256Hmac	nimcypher/hash.html#sha256Hmac,openArray[byte],openArray[byte]	proc sha256Hmac(key, message: openArray[byte]): Sha256Hmac		379
+nim	sha256Hmac	nimcypher/hash.html#sha256Hmac,string,string	proc sha256Hmac(key, message: string): Sha256Hmac		382
+nim	sha256HmacHex	nimcypher/hash.html#sha256HmacHex,openArray[byte],openArray[byte]	proc sha256HmacHex(key, message: openArray[byte]): string		386
+nim	sha256HmacHex	nimcypher/hash.html#sha256HmacHex,string,string	proc sha256HmacHex(key, message: string): string		389
+nim	initSha256Hmac	nimcypher/hash.html#initSha256Hmac,openArray[byte]	proc initSha256Hmac(key: openArray[byte]): Sha256HmacState		392
+nim	initSha256Hmac	nimcypher/hash.html#initSha256Hmac,string	proc initSha256Hmac(key: string): Sha256HmacState		396
+nim	update	nimcypher/hash.html#update,Sha256HmacState,openArray[byte]	proc update(state: var Sha256HmacState; message: openArray[byte])		399
+nim	update	nimcypher/hash.html#update,Sha256HmacState,string	proc update(state: var Sha256HmacState; message: string)		404
+nim	finish	nimcypher/hash.html#finish,Sha256HmacState	proc finish(state: var Sha256HmacState): Sha256Hmac		407
+nim	finishHex	nimcypher/hash.html#finishHex,Sha256HmacState	proc finishHex(state: var Sha256HmacState): string		413
+nim	sha224	nimcypher/hash.html#sha224,openArray[byte]	proc sha224(message: openArray[byte]): Sha224Digest		419
+nim	sha224	nimcypher/hash.html#sha224,string	proc sha224(message: string): Sha224Digest		423
+nim	sha224Hex	nimcypher/hash.html#sha224Hex,openArray[byte]	proc sha224Hex(message: openArray[byte]): string		426
+nim	sha224Hex	nimcypher/hash.html#sha224Hex,string	proc sha224Hex(message: string): string		429
+nim	Sha224State	nimcypher/hash.html#Sha224State	object Sha224State		434
+nim	Sha224HmacState	nimcypher/hash.html#Sha224HmacState	object Sha224HmacState		438
+nim	initSha224	nimcypher/hash.html#initSha224	proc initSha224(): Sha224State		442
+nim	update	nimcypher/hash.html#update,Sha224State,openArray[byte]	proc update(state: var Sha224State; message: openArray[byte])		446
+nim	update	nimcypher/hash.html#update,Sha224State,string	proc update(state: var Sha224State; message: string)		451
+nim	finish	nimcypher/hash.html#finish,Sha224State	proc finish(state: var Sha224State): Sha224Digest		454
+nim	finishHex	nimcypher/hash.html#finishHex,Sha224State	proc finishHex(state: var Sha224State): string		461
+nim	sha224Hmac	nimcypher/hash.html#sha224Hmac,openArray[byte],openArray[byte]	proc sha224Hmac(key, message: openArray[byte]): Sha224Hmac		465
+nim	sha224Hmac	nimcypher/hash.html#sha224Hmac,string,string	proc sha224Hmac(key, message: string): Sha224Hmac		469
+nim	sha224HmacHex	nimcypher/hash.html#sha224HmacHex,openArray[byte],openArray[byte]	proc sha224HmacHex(key, message: openArray[byte]): string		472
+nim	sha224HmacHex	nimcypher/hash.html#sha224HmacHex,string,string	proc sha224HmacHex(key, message: string): string		475
+nim	initSha224Hmac	nimcypher/hash.html#initSha224Hmac,openArray[byte]	proc initSha224Hmac(key: openArray[byte]): Sha224HmacState		478
+nim	initSha224Hmac	nimcypher/hash.html#initSha224Hmac,string	proc initSha224Hmac(key: string): Sha224HmacState		482
+nim	update	nimcypher/hash.html#update,Sha224HmacState,openArray[byte]	proc update(state: var Sha224HmacState; message: openArray[byte])		485
+nim	update	nimcypher/hash.html#update,Sha224HmacState,string	proc update(state: var Sha224HmacState; message: string)		490
+nim	finish	nimcypher/hash.html#finish,Sha224HmacState	proc finish(state: var Sha224HmacState): Sha224Hmac		493
+nim	finishHex	nimcypher/hash.html#finishHex,Sha224HmacState	proc finishHex(state: var Sha224HmacState): string		500
+nim	sha384	nimcypher/hash.html#sha384,openArray[byte]	proc sha384(message: openArray[byte]): Sha384Digest		505
+nim	sha384	nimcypher/hash.html#sha384,string	proc sha384(message: string): Sha384Digest		509
+nim	sha384Hex	nimcypher/hash.html#sha384Hex,openArray[byte]	proc sha384Hex(message: openArray[byte]): string		512
+nim	sha384Hex	nimcypher/hash.html#sha384Hex,string	proc sha384Hex(message: string): string		515
+nim	Sha384State	nimcypher/hash.html#Sha384State	object Sha384State		520
+nim	Sha384HmacState	nimcypher/hash.html#Sha384HmacState	object Sha384HmacState		524
+nim	initSha384	nimcypher/hash.html#initSha384	proc initSha384(): Sha384State		528
+nim	update	nimcypher/hash.html#update,Sha384State,openArray[byte]	proc update(state: var Sha384State; message: openArray[byte])		532
+nim	update	nimcypher/hash.html#update,Sha384State,string	proc update(state: var Sha384State; message: string)		537
+nim	finish	nimcypher/hash.html#finish,Sha384State	proc finish(state: var Sha384State): Sha384Digest		540
+nim	finishHex	nimcypher/hash.html#finishHex,Sha384State	proc finishHex(state: var Sha384State): string		547
+nim	sha384Hmac	nimcypher/hash.html#sha384Hmac,openArray[byte],openArray[byte]	proc sha384Hmac(key, message: openArray[byte]): Sha384Hmac		551
+nim	sha384Hmac	nimcypher/hash.html#sha384Hmac,string,string	proc sha384Hmac(key, message: string): Sha384Hmac		555
+nim	sha384HmacHex	nimcypher/hash.html#sha384HmacHex,openArray[byte],openArray[byte]	proc sha384HmacHex(key, message: openArray[byte]): string		558
+nim	sha384HmacHex	nimcypher/hash.html#sha384HmacHex,string,string	proc sha384HmacHex(key, message: string): string		561
+nim	initSha384Hmac	nimcypher/hash.html#initSha384Hmac,openArray[byte]	proc initSha384Hmac(key: openArray[byte]): Sha384HmacState		564
+nim	initSha384Hmac	nimcypher/hash.html#initSha384Hmac,string	proc initSha384Hmac(key: string): Sha384HmacState		568
+nim	update	nimcypher/hash.html#update,Sha384HmacState,openArray[byte]	proc update(state: var Sha384HmacState; message: openArray[byte])		571
+nim	update	nimcypher/hash.html#update,Sha384HmacState,string	proc update(state: var Sha384HmacState; message: string)		576
+nim	finish	nimcypher/hash.html#finish,Sha384HmacState	proc finish(state: var Sha384HmacState): Sha384Hmac		579
+nim	finishHex	nimcypher/hash.html#finishHex,Sha384HmacState	proc finishHex(state: var Sha384HmacState): string		586
+nim	sha512_224	nimcypher/hash.html#sha512_224,openArray[byte]	proc sha512_224(message: openArray[byte]): Sha512_224Digest		592
+nim	sha512_224	nimcypher/hash.html#sha512_224,string	proc sha512_224(message: string): Sha512_224Digest		596
+nim	sha512_224Hex	nimcypher/hash.html#sha512_224Hex,openArray[byte]	proc sha512_224Hex(message: openArray[byte]): string		599
+nim	sha512_224Hex	nimcypher/hash.html#sha512_224Hex,string	proc sha512_224Hex(message: string): string		602
+nim	Sha512_224State	nimcypher/hash.html#Sha512_224State	object Sha512_224State		607
+nim	Sha512_224HmacState	nimcypher/hash.html#Sha512_224HmacState	object Sha512_224HmacState		611
+nim	initSha512_224	nimcypher/hash.html#initSha512_224	proc initSha512_224(): Sha512_224State		615
+nim	update	nimcypher/hash.html#update,Sha512_224State,openArray[byte]	proc update(state: var Sha512_224State; message: openArray[byte])		619
+nim	update	nimcypher/hash.html#update,Sha512_224State,string	proc update(state: var Sha512_224State; message: string)		624
+nim	finish	nimcypher/hash.html#finish,Sha512_224State	proc finish(state: var Sha512_224State): Sha512_224Digest		627
+nim	finishHex	nimcypher/hash.html#finishHex,Sha512_224State	proc finishHex(state: var Sha512_224State): string		634
+nim	sha512_224Hmac	nimcypher/hash.html#sha512_224Hmac,openArray[byte],openArray[byte]	proc sha512_224Hmac(key, message: openArray[byte]): Sha512_224Hmac		638
+nim	sha512_224Hmac	nimcypher/hash.html#sha512_224Hmac,string,string	proc sha512_224Hmac(key, message: string): Sha512_224Hmac		642
+nim	sha512_224HmacHex	nimcypher/hash.html#sha512_224HmacHex,openArray[byte],openArray[byte]	proc sha512_224HmacHex(key, message: openArray[byte]): string		645
+nim	sha512_224HmacHex	nimcypher/hash.html#sha512_224HmacHex,string,string	proc sha512_224HmacHex(key, message: string): string		648
+nim	initSha512_224Hmac	nimcypher/hash.html#initSha512_224Hmac,openArray[byte]	proc initSha512_224Hmac(key: openArray[byte]): Sha512_224HmacState		651
+nim	initSha512_224Hmac	nimcypher/hash.html#initSha512_224Hmac,string	proc initSha512_224Hmac(key: string): Sha512_224HmacState		655
+nim	update	nimcypher/hash.html#update,Sha512_224HmacState,openArray[byte]	proc update(state: var Sha512_224HmacState; message: openArray[byte])		658
+nim	update	nimcypher/hash.html#update,Sha512_224HmacState,string	proc update(state: var Sha512_224HmacState; message: string)		663
+nim	finish	nimcypher/hash.html#finish,Sha512_224HmacState	proc finish(state: var Sha512_224HmacState): Sha512_224Hmac		666
+nim	finishHex	nimcypher/hash.html#finishHex,Sha512_224HmacState	proc finishHex(state: var Sha512_224HmacState): string		673
+nim	sha512_256	nimcypher/hash.html#sha512_256,openArray[byte]	proc sha512_256(message: openArray[byte]): Sha512_256Digest		678
+nim	sha512_256	nimcypher/hash.html#sha512_256,string	proc sha512_256(message: string): Sha512_256Digest		682
+nim	sha512_256Hex	nimcypher/hash.html#sha512_256Hex,openArray[byte]	proc sha512_256Hex(message: openArray[byte]): string		685
+nim	sha512_256Hex	nimcypher/hash.html#sha512_256Hex,string	proc sha512_256Hex(message: string): string		688
+nim	Sha512_256State	nimcypher/hash.html#Sha512_256State	object Sha512_256State		693
+nim	Sha512_256HmacState	nimcypher/hash.html#Sha512_256HmacState	object Sha512_256HmacState		697
+nim	initSha512_256	nimcypher/hash.html#initSha512_256	proc initSha512_256(): Sha512_256State		701
+nim	update	nimcypher/hash.html#update,Sha512_256State,openArray[byte]	proc update(state: var Sha512_256State; message: openArray[byte])		705
+nim	update	nimcypher/hash.html#update,Sha512_256State,string	proc update(state: var Sha512_256State; message: string)		710
+nim	finish	nimcypher/hash.html#finish,Sha512_256State	proc finish(state: var Sha512_256State): Sha512_256Digest		713
+nim	finishHex	nimcypher/hash.html#finishHex,Sha512_256State	proc finishHex(state: var Sha512_256State): string		720
+nim	sha512_256Hmac	nimcypher/hash.html#sha512_256Hmac,openArray[byte],openArray[byte]	proc sha512_256Hmac(key, message: openArray[byte]): Sha512_256Hmac		724
+nim	sha512_256Hmac	nimcypher/hash.html#sha512_256Hmac,string,string	proc sha512_256Hmac(key, message: string): Sha512_256Hmac		728
+nim	sha512_256HmacHex	nimcypher/hash.html#sha512_256HmacHex,openArray[byte],openArray[byte]	proc sha512_256HmacHex(key, message: openArray[byte]): string		731
+nim	sha512_256HmacHex	nimcypher/hash.html#sha512_256HmacHex,string,string	proc sha512_256HmacHex(key, message: string): string		734
+nim	initSha512_256Hmac	nimcypher/hash.html#initSha512_256Hmac,openArray[byte]	proc initSha512_256Hmac(key: openArray[byte]): Sha512_256HmacState		737
+nim	initSha512_256Hmac	nimcypher/hash.html#initSha512_256Hmac,string	proc initSha512_256Hmac(key: string): Sha512_256HmacState		741
+nim	update	nimcypher/hash.html#update,Sha512_256HmacState,openArray[byte]	proc update(state: var Sha512_256HmacState; message: openArray[byte])		744
+nim	update	nimcypher/hash.html#update,Sha512_256HmacState,string	proc update(state: var Sha512_256HmacState; message: string)		749
+nim	finish	nimcypher/hash.html#finish,Sha512_256HmacState	proc finish(state: var Sha512_256HmacState): Sha512_256Hmac		752
+nim	finishHex	nimcypher/hash.html#finishHex,Sha512_256HmacState	proc finishHex(state: var Sha512_256HmacState): string		759
+nim	HkdfMaxOkmLen	nimcypher/hash.html#HkdfMaxOkmLen	const HkdfMaxOkmLen		765
+nim	HkdfSha256MaxOkmLen	nimcypher/hash.html#HkdfSha256MaxOkmLen	const HkdfSha256MaxOkmLen		766
+nim	HkdfSha384MaxOkmLen	nimcypher/hash.html#HkdfSha384MaxOkmLen	const HkdfSha384MaxOkmLen		767
+nim	hkdfSha512	nimcypher/hash.html#hkdfSha512,openArray[byte],openArray[byte],openArray[byte],Natural	proc hkdfSha512(ikm, salt, info: openArray[byte]; okmLen: Natural): seq[byte]		774
+nim	hkdfSha512	nimcypher/hash.html#hkdfSha512,string,string,string,Natural	proc hkdfSha512(ikm, salt, info: string; okmLen: Natural): seq[byte]		779
+nim	hkdfExpandSha512	nimcypher/hash.html#hkdfExpandSha512,openArray[byte],openArray[byte],Natural	proc hkdfExpandSha512(prk, info: openArray[byte]; okmLen: Natural): seq[byte]		782
+nim	hkdfExpandSha512	nimcypher/hash.html#hkdfExpandSha512,string,string,Natural	proc hkdfExpandSha512(prk, info: string; okmLen: Natural): seq[byte]		787
+nim	hkdfSha512	nimcypher/hash.html#hkdfSha512,openArray[byte],openArray[byte],openArray[byte]	proc hkdfSha512[N: static[int]](ikm, salt, info: openArray[byte]): array[N, uint8]		790
+nim	hkdfExpandSha512	nimcypher/hash.html#hkdfExpandSha512,openArray[byte],openArray[byte]	proc hkdfExpandSha512[N: static[int]](prk, info: openArray[byte]): array[N, uint8]		796
+nim	hkdfSha256	nimcypher/hash.html#hkdfSha256,openArray[byte],openArray[byte],openArray[byte],Natural	proc hkdfSha256(ikm, salt, info: openArray[byte]; okmLen: Natural): seq[byte]		806
+nim	hkdfSha256	nimcypher/hash.html#hkdfSha256,string,string,string,Natural	proc hkdfSha256(ikm, salt, info: string; okmLen: Natural): seq[byte]		811
+nim	hkdfExpandSha256	nimcypher/hash.html#hkdfExpandSha256,openArray[byte],openArray[byte],Natural	proc hkdfExpandSha256(prk, info: openArray[byte]; okmLen: Natural): seq[byte]		814
+nim	hkdfExpandSha256	nimcypher/hash.html#hkdfExpandSha256,string,string,Natural	proc hkdfExpandSha256(prk, info: string; okmLen: Natural): seq[byte]		818
+nim	hkdfSha256	nimcypher/hash.html#hkdfSha256,openArray[byte],openArray[byte],openArray[byte]	proc hkdfSha256[N: static[int]](ikm, salt, info: openArray[byte]): array[N, uint8]		821
+nim	hkdfExpandSha256	nimcypher/hash.html#hkdfExpandSha256,openArray[byte],openArray[byte]	proc hkdfExpandSha256[N: static[int]](prk, info: openArray[byte]): array[N, uint8]		826
+nim	hkdfSha384	nimcypher/hash.html#hkdfSha384,openArray[byte],openArray[byte],openArray[byte],Natural	proc hkdfSha384(ikm, salt, info: openArray[byte]; okmLen: Natural): seq[byte]		836
+nim	hkdfSha384	nimcypher/hash.html#hkdfSha384,string,string,string,Natural	proc hkdfSha384(ikm, salt, info: string; okmLen: Natural): seq[byte]		841
+nim	hkdfExpandSha384	nimcypher/hash.html#hkdfExpandSha384,openArray[byte],openArray[byte],Natural	proc hkdfExpandSha384(prk, info: openArray[byte]; okmLen: Natural): seq[byte]		844
+nim	hkdfExpandSha384	nimcypher/hash.html#hkdfExpandSha384,string,string,Natural	proc hkdfExpandSha384(prk, info: string; okmLen: Natural): seq[byte]		849
+nim	hkdfSha384	nimcypher/hash.html#hkdfSha384,openArray[byte],openArray[byte],openArray[byte]	proc hkdfSha384[N: static[int]](ikm, salt, info: openArray[byte]): array[N, uint8]		852
+nim	hkdfExpandSha384	nimcypher/hash.html#hkdfExpandSha384,openArray[byte],openArray[byte]	proc hkdfExpandSha384[N: static[int]](prk, info: openArray[byte]): array[N, uint8]		857
+nim	sha3_256	nimcypher/hash.html#sha3_256,openArray[byte]	proc sha3_256(message: openArray[byte]): Sha3_256Digest		865
+nim	sha3_256	nimcypher/hash.html#sha3_256,string	proc sha3_256(message: string): Sha3_256Digest		869
+nim	sha3_256Hex	nimcypher/hash.html#sha3_256Hex,openArray[byte]	proc sha3_256Hex(message: openArray[byte]): string		872
+nim	sha3_256Hex	nimcypher/hash.html#sha3_256Hex,string	proc sha3_256Hex(message: string): string		875
+nim	sha3_384	nimcypher/hash.html#sha3_384,openArray[byte]	proc sha3_384(message: openArray[byte]): Sha3_384Digest		878
+nim	sha3_384	nimcypher/hash.html#sha3_384,string	proc sha3_384(message: string): Sha3_384Digest		882
+nim	sha3_384Hex	nimcypher/hash.html#sha3_384Hex,openArray[byte]	proc sha3_384Hex(message: openArray[byte]): string		885
+nim	sha3_384Hex	nimcypher/hash.html#sha3_384Hex,string	proc sha3_384Hex(message: string): string		888
+nim	sha3_512	nimcypher/hash.html#sha3_512,openArray[byte]	proc sha3_512(message: openArray[byte]): Sha3_512Digest		891
+nim	sha3_512	nimcypher/hash.html#sha3_512,string	proc sha3_512(message: string): Sha3_512Digest		895
+nim	sha3_512Hex	nimcypher/hash.html#sha3_512Hex,openArray[byte]	proc sha3_512Hex(message: openArray[byte]): string		898
+nim	sha3_512Hex	nimcypher/hash.html#sha3_512Hex,string	proc sha3_512Hex(message: string): string		901
+nim	Sha3_256State	nimcypher/hash.html#Sha3_256State	object Sha3_256State		905
+nim	Sha3_384State	nimcypher/hash.html#Sha3_384State	object Sha3_384State		909
+nim	Sha3_512State	nimcypher/hash.html#Sha3_512State	object Sha3_512State		913
+nim	initSha3_256	nimcypher/hash.html#initSha3_256	proc initSha3_256(): Sha3_256State		917
+nim	update	nimcypher/hash.html#update,Sha3_256State,openArray[byte]	proc update(state: var Sha3_256State; message: openArray[byte])		921
+nim	update	nimcypher/hash.html#update,Sha3_256State,string	proc update(state: var Sha3_256State; message: string)		926
+nim	finish	nimcypher/hash.html#finish,Sha3_256State	proc finish(state: var Sha3_256State): Sha3_256Digest		929
+nim	finishHex	nimcypher/hash.html#finishHex,Sha3_256State	proc finishHex(state: var Sha3_256State): string		936
+nim	initSha3_384	nimcypher/hash.html#initSha3_384	proc initSha3_384(): Sha3_384State		939
+nim	update	nimcypher/hash.html#update,Sha3_384State,openArray[byte]	proc update(state: var Sha3_384State; message: openArray[byte])		943
+nim	update	nimcypher/hash.html#update,Sha3_384State,string	proc update(state: var Sha3_384State; message: string)		948
+nim	finish	nimcypher/hash.html#finish,Sha3_384State	proc finish(state: var Sha3_384State): Sha3_384Digest		951
+nim	finishHex	nimcypher/hash.html#finishHex,Sha3_384State	proc finishHex(state: var Sha3_384State): string		958
+nim	initSha3_512	nimcypher/hash.html#initSha3_512	proc initSha3_512(): Sha3_512State		961
+nim	update	nimcypher/hash.html#update,Sha3_512State,openArray[byte]	proc update(state: var Sha3_512State; message: openArray[byte])		965
+nim	update	nimcypher/hash.html#update,Sha3_512State,string	proc update(state: var Sha3_512State; message: string)		970
+nim	finish	nimcypher/hash.html#finish,Sha3_512State	proc finish(state: var Sha3_512State): Sha3_512Digest		973
+nim	finishHex	nimcypher/hash.html#finishHex,Sha3_512State	proc finishHex(state: var Sha3_512State): string		980
+nim	shake128	nimcypher/hash.html#shake128,openArray[byte],int	proc shake128(message: openArray[byte]; outLen: int): seq[byte]		984
+nim	shake128	nimcypher/hash.html#shake128,string,int	proc shake128(message: string; outLen: int): seq[byte]		988
+nim	shake256	nimcypher/hash.html#shake256,openArray[byte],int	proc shake256(message: openArray[byte]; outLen: int): seq[byte]		991
+nim	shake256	nimcypher/hash.html#shake256,string,int	proc shake256(message: string; outLen: int): seq[byte]		995
+nim	verifyDigest	nimcypher/hash.html#verifyDigest,openArray[byte],openArray[byte]	proc verifyDigest(a, b: openArray[byte]): bool		999
+nim	Md5State	nimcypher/hash.html#Md5State	object Md5State		1013
+nim	Md5HmacState	nimcypher/hash.html#Md5HmacState	object Md5HmacState		1017
+nim	md5	nimcypher/hash.html#md5,openArray[byte]	proc md5(message: openArray[byte]): Md5Digest		1021
+nim	md5	nimcypher/hash.html#md5,string	proc md5(message: string): Md5Digest		1024
+nim	md5Hex	nimcypher/hash.html#md5Hex,openArray[byte]	proc md5Hex(message: openArray[byte]): string		1027
+nim	md5Hex	nimcypher/hash.html#md5Hex,string	proc md5Hex(message: string): string		1030
+nim	initMd5	nimcypher/hash.html#initMd5	proc initMd5(): Md5State		1033
+nim	update	nimcypher/hash.html#update,Md5State,openArray[byte]	proc update(state: var Md5State; message: openArray[byte])		1037
+nim	update	nimcypher/hash.html#update,Md5State,string	proc update(state: var Md5State; message: string)		1042
+nim	finish	nimcypher/hash.html#finish,Md5State	proc finish(state: var Md5State): Md5Digest		1045
+nim	finishHex	nimcypher/hash.html#finishHex,Md5State	proc finishHex(state: var Md5State): string		1051
+nim	md5Hmac	nimcypher/hash.html#md5Hmac,openArray[byte],openArray[byte]	proc md5Hmac(key, message: openArray[byte]): Md5Hmac		1054
+nim	md5Hmac	nimcypher/hash.html#md5Hmac,string,string	proc md5Hmac(key, message: string): Md5Hmac		1057
+nim	md5HmacHex	nimcypher/hash.html#md5HmacHex,openArray[byte],openArray[byte]	proc md5HmacHex(key, message: openArray[byte]): string		1060
+nim	md5HmacHex	nimcypher/hash.html#md5HmacHex,string,string	proc md5HmacHex(key, message: string): string		1063
+nim	initMd5Hmac	nimcypher/hash.html#initMd5Hmac,openArray[byte]	proc initMd5Hmac(key: openArray[byte]): Md5HmacState		1066
+nim	initMd5Hmac	nimcypher/hash.html#initMd5Hmac,string	proc initMd5Hmac(key: string): Md5HmacState		1070
+nim	update	nimcypher/hash.html#update,Md5HmacState,openArray[byte]	proc update(state: var Md5HmacState; message: openArray[byte])		1073
+nim	update	nimcypher/hash.html#update,Md5HmacState,string	proc update(state: var Md5HmacState; message: string)		1078
+nim	finish	nimcypher/hash.html#finish,Md5HmacState	proc finish(state: var Md5HmacState): Md5Hmac		1081
+nim	finishHex	nimcypher/hash.html#finishHex,Md5HmacState	proc finishHex(state: var Md5HmacState): string		1087
+nim	Xxh32	nimcypher/hash.html#Xxh32	object Xxh32		1105
+nim	Xxh64	nimcypher/hash.html#Xxh64	object Xxh64		1109
+nim	Xxh3_64	nimcypher/hash.html#Xxh3_64	object Xxh3_64		1113
+nim	Xxh3_128	nimcypher/hash.html#Xxh3_128	object Xxh3_128		1117
+nim	xxh32	nimcypher/hash.html#xxh32,openArray[byte],uint32	proc xxh32(data: openArray[byte]; seed: uint32 = 0): uint32		1121
+nim	xxh32	nimcypher/hash.html#xxh32,string,uint32	proc xxh32(data: string; seed: uint32 = 0): uint32		1124
+nim	xxh32Hex	nimcypher/hash.html#xxh32Hex,openArray[byte],uint32	proc xxh32Hex(data: openArray[byte]; seed: uint32 = 0): string		1127
+nim	xxh32Hex	nimcypher/hash.html#xxh32Hex,string,uint32	proc xxh32Hex(data: string; seed: uint32 = 0): string		1130
+nim	initXxh32	nimcypher/hash.html#initXxh32,uint32	proc initXxh32(seed: uint32 = 0): Xxh32		1133
+nim	update	nimcypher/hash.html#update,Xxh32,openArray[byte]	proc update(state: var Xxh32; chunk: openArray[byte])		1137
+nim	update	nimcypher/hash.html#update,Xxh32,string	proc update(state: var Xxh32; chunk: string)		1142
+nim	finish	nimcypher/hash.html#finish,Xxh32	proc finish(state: var Xxh32): uint32		1145
+nim	finishHex	nimcypher/hash.html#finishHex,Xxh32	proc finishHex(state: var Xxh32): string		1151
+nim	xxh64	nimcypher/hash.html#xxh64,openArray[byte],uint64	proc xxh64(data: openArray[byte]; seed: uint64 = 0): uint64		1154
+nim	xxh64	nimcypher/hash.html#xxh64,string,uint64	proc xxh64(data: string; seed: uint64 = 0): uint64		1157
+nim	xxh64Hex	nimcypher/hash.html#xxh64Hex,openArray[byte],uint64	proc xxh64Hex(data: openArray[byte]; seed: uint64 = 0): string		1160
+nim	xxh64Hex	nimcypher/hash.html#xxh64Hex,string,uint64	proc xxh64Hex(data: string; seed: uint64 = 0): string		1163
+nim	initXxh64	nimcypher/hash.html#initXxh64,uint64	proc initXxh64(seed: uint64 = 0): Xxh64		1166
+nim	update	nimcypher/hash.html#update,Xxh64,openArray[byte]	proc update(state: var Xxh64; chunk: openArray[byte])		1170
+nim	update	nimcypher/hash.html#update,Xxh64,string	proc update(state: var Xxh64; chunk: string)		1175
+nim	finish	nimcypher/hash.html#finish,Xxh64	proc finish(state: var Xxh64): uint64		1178
+nim	finishHex	nimcypher/hash.html#finishHex,Xxh64	proc finishHex(state: var Xxh64): string		1184
+nim	xxh3_64bits	nimcypher/hash.html#xxh3_64bits,openArray[byte],uint64	proc xxh3_64bits(data: openArray[byte]; seed: uint64 = 0): uint64		1187
+nim	xxh3_64bits	nimcypher/hash.html#xxh3_64bits,string,uint64	proc xxh3_64bits(data: string; seed: uint64 = 0): uint64		1190
+nim	xxh3_64bitsHex	nimcypher/hash.html#xxh3_64bitsHex,openArray[byte],uint64	proc xxh3_64bitsHex(data: openArray[byte]; seed: uint64 = 0): string		1193
+nim	xxh3_64bitsHex	nimcypher/hash.html#xxh3_64bitsHex,string,uint64	proc xxh3_64bitsHex(data: string; seed: uint64 = 0): string		1196
+nim	initXxh3_64	nimcypher/hash.html#initXxh3_64,uint64	proc initXxh3_64(seed: uint64 = 0): Xxh3_64		1199
+nim	update	nimcypher/hash.html#update,Xxh3_64,openArray[byte]	proc update(state: var Xxh3_64; chunk: openArray[byte])		1203
+nim	update	nimcypher/hash.html#update,Xxh3_64,string	proc update(state: var Xxh3_64; chunk: string)		1208
+nim	finish	nimcypher/hash.html#finish,Xxh3_64	proc finish(state: var Xxh3_64): uint64		1211
+nim	finishHex	nimcypher/hash.html#finishHex,Xxh3_64	proc finishHex(state: var Xxh3_64): string		1217
+nim	xxh128	nimcypher/hash.html#xxh128,openArray[byte],uint64	proc xxh128(data: openArray[byte]; seed: uint64 = 0): xxhAlgo.Xxh128		1220
+nim	xxh128	nimcypher/hash.html#xxh128,string,uint64	proc xxh128(data: string; seed: uint64 = 0): xxhAlgo.Xxh128		1223
+nim	xxh128Hex	nimcypher/hash.html#xxh128Hex,openArray[byte],uint64	proc xxh128Hex(data: openArray[byte]; seed: uint64 = 0): string		1226
+nim	xxh128Hex	nimcypher/hash.html#xxh128Hex,string,uint64	proc xxh128Hex(data: string; seed: uint64 = 0): string		1230
+nim	initXxh3_128	nimcypher/hash.html#initXxh3_128,uint64	proc initXxh3_128(seed: uint64 = 0): Xxh3_128		1234
+nim	update	nimcypher/hash.html#update,Xxh3_128,openArray[byte]	proc update(state: var Xxh3_128; chunk: openArray[byte])		1238
+nim	update	nimcypher/hash.html#update,Xxh3_128,string	proc update(state: var Xxh3_128; chunk: string)		1243
+nim	finish	nimcypher/hash.html#finish,Xxh3_128	proc finish(state: var Xxh3_128): xxhAlgo.Xxh128		1246
+nim	finishHex	nimcypher/hash.html#finishHex,Xxh3_128	proc finishHex(state: var Xxh3_128): string		1252
+nimgrp	initsha512224hmac	nimcypher/hash.html#initSha512_224Hmac-procs-all	proc		651
+nimgrp	finish	nimcypher/hash.html#finish-procs-all	proc		167
+nimgrp	sha1hmac	nimcypher/hash.html#sha1Hmac-procs-all	proc		297
+nimgrp	sha3256hex	nimcypher/hash.html#sha3_256Hex-procs-all	proc		872
+nimgrp	sha384hmac	nimcypher/hash.html#sha384Hmac-procs-all	proc		551
+nimgrp	md5hmachex	nimcypher/hash.html#md5HmacHex-procs-all	proc		1060
+nimgrp	xxh364bits	nimcypher/hash.html#xxh3_64bits-procs-all	proc		1187
+nimgrp	sha384hex	nimcypher/hash.html#sha384Hex-procs-all	proc		512
+nimgrp	sha224hmachex	nimcypher/hash.html#sha224HmacHex-procs-all	proc		472
+nimgrp	hkdfsha256	nimcypher/hash.html#hkdfSha256-procs-all	proc		806
+nimgrp	hkdfexpandsha512	nimcypher/hash.html#hkdfExpandSha512-procs-all	proc		782
+nimgrp	hkdfexpandsha256	nimcypher/hash.html#hkdfExpandSha256-procs-all	proc		814
+nimgrp	md5hmac	nimcypher/hash.html#md5Hmac-procs-all	proc		1054
+nimgrp	initsha256hmac	nimcypher/hash.html#initSha256Hmac-procs-all	proc		392
+nimgrp	initsha384hmac	nimcypher/hash.html#initSha384Hmac-procs-all	proc		564
+nimgrp	sha224	nimcypher/hash.html#sha224-procs-all	proc		419
+nimgrp	sha512256hmac	nimcypher/hash.html#sha512_256Hmac-procs-all	proc		724
+nimgrp	blakekeyed	nimcypher/hash.html#blakeKeyed-procs-all	proc		119
+nimgrp	initsha512256hmac	nimcypher/hash.html#initSha512_256Hmac-procs-all	proc		737
+nimgrp	sha1	nimcypher/hash.html#sha1-procs-all	proc		263
+nimgrp	md5hex	nimcypher/hash.html#md5Hex-procs-all	proc		1027
+nimgrp	xxh64	nimcypher/hash.html#xxh64-procs-all	proc		1154
+nimgrp	hkdfsha384	nimcypher/hash.html#hkdfSha384-procs-all	proc		836
+nimgrp	xxh64hex	nimcypher/hash.html#xxh64Hex-procs-all	proc		1160
+nimgrp	xxh364bitshex	nimcypher/hash.html#xxh3_64bitsHex-procs-all	proc		1193
+nimgrp	initsha224hmac	nimcypher/hash.html#initSha224Hmac-procs-all	proc		478
+nimgrp	blakehex	nimcypher/hash.html#blakeHex-procs-all	proc		113
+nimgrp	finishhex	nimcypher/hash.html#finishHex-procs-all	proc		173
+nimgrp	blakekeyedhex	nimcypher/hash.html#blakeKeyedHex-procs-all	proc		132
+nimgrp	sha512256	nimcypher/hash.html#sha512_256-procs-all	proc		678
+nimgrp	sha256	nimcypher/hash.html#sha256-procs-all	proc		335
+nimgrp	sha224hex	nimcypher/hash.html#sha224Hex-procs-all	proc		426
+nimgrp	sha512hmac	nimcypher/hash.html#sha512Hmac-procs-all	proc		212
+nimgrp	hkdfexpandsha384	nimcypher/hash.html#hkdfExpandSha384-procs-all	proc		844
+nimgrp	hkdfsha512	nimcypher/hash.html#hkdfSha512-procs-all	proc		774
+nimgrp	blake	nimcypher/hash.html#blake-procs-all	proc		104
+nimgrp	xxh32	nimcypher/hash.html#xxh32-procs-all	proc		1121
+nimgrp	initsha512hmac	nimcypher/hash.html#initSha512Hmac-procs-all	proc		226
+nimgrp	sha512256hex	nimcypher/hash.html#sha512_256Hex-procs-all	proc		685
+nimgrp	shake128	nimcypher/hash.html#shake128-procs-all	proc		984
+nimgrp	sha3384hex	nimcypher/hash.html#sha3_384Hex-procs-all	proc		885
+nimgrp	xxh128hex	nimcypher/hash.html#xxh128Hex-procs-all	proc		1226
+nimgrp	sha3512hex	nimcypher/hash.html#sha3_512Hex-procs-all	proc		898
+nimgrp	update	nimcypher/hash.html#update-procs-all	proc		159
+nimgrp	initblake2bkeyed	nimcypher/hash.html#initBlake2bKeyed-procs-all	proc		147
+nimgrp	shake256	nimcypher/hash.html#shake256-procs-all	proc		991
+nimgrp	sha3384	nimcypher/hash.html#sha3_384-procs-all	proc		878
+nimgrp	sha512256hmachex	nimcypher/hash.html#sha512_256HmacHex-procs-all	proc		731
+nimgrp	sha512	nimcypher/hash.html#sha512-procs-all	proc		177
+nimgrp	sha512hex	nimcypher/hash.html#sha512Hex-procs-all	proc		183
+nimgrp	initmd5hmac	nimcypher/hash.html#initMd5Hmac-procs-all	proc		1066
+nimgrp	sha1hmachex	nimcypher/hash.html#sha1HmacHex-procs-all	proc		303
+nimgrp	sha256hmachex	nimcypher/hash.html#sha256HmacHex-procs-all	proc		386
+nimgrp	sha384	nimcypher/hash.html#sha384-procs-all	proc		505
+nimgrp	xxh128	nimcypher/hash.html#xxh128-procs-all	proc		1220
+nimgrp	sha512224hmachex	nimcypher/hash.html#sha512_224HmacHex-procs-all	proc		645
+nimgrp	sha512224hex	nimcypher/hash.html#sha512_224Hex-procs-all	proc		599
+nimgrp	sha256hex	nimcypher/hash.html#sha256Hex-procs-all	proc		341
+nimgrp	sha3512	nimcypher/hash.html#sha3_512-procs-all	proc		891
+nimgrp	xxh32hex	nimcypher/hash.html#xxh32Hex-procs-all	proc		1127
+nimgrp	sha1hex	nimcypher/hash.html#sha1Hex-procs-all	proc		269
+nimgrp	sha224hmac	nimcypher/hash.html#sha224Hmac-procs-all	proc		465
+nimgrp	sha512224	nimcypher/hash.html#sha512_224-procs-all	proc		592
+nimgrp	sha512hmachex	nimcypher/hash.html#sha512HmacHex-procs-all	proc		219
+nimgrp	sha512224hmac	nimcypher/hash.html#sha512_224Hmac-procs-all	proc		638
+nimgrp	initsha1hmac	nimcypher/hash.html#initSha1Hmac-procs-all	proc		309
+nimgrp	sha384hmachex	nimcypher/hash.html#sha384HmacHex-procs-all	proc		558
+nimgrp	sha3256	nimcypher/hash.html#sha3_256-procs-all	proc		865
+nimgrp	md5	nimcypher/hash.html#md5-procs-all	proc		1021
+nimgrp	sha256hmac	nimcypher/hash.html#sha256Hmac-procs-all	proc		379

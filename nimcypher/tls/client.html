@@ -90,6 +90,8 @@
   hasXSecret*: bool
   ecPriv*: ecdsaAlgo.EcPrivateKey
   hasEcPriv*: bool
+  mlkemDk*: seq[byte]        ## ML-KEM decapsulation key for the current handshake (client).
+  mlkemParam*: mlkemAlgo.MlKemParam
   earlySecret*: seq[byte]
   handshakeSecret*: seq[byte]
   clientHsSecret*: seq[byte]
@@ -135,6 +137,16 @@
   <li><a class="reference" href="#feed%2CTlsClientConn%2CopenArray%5Bbyte%5D" title="feed(c: var TlsClientConn; chunk: openArray[byte])">feed(c: var TlsClientConn; chunk: openArray[byte])</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">isHybridGroup
+  <li><a class="reference" href="#isHybridGroup%2CNamedGroup" title="isHybridGroup(group: NamedGroup): bool">isHybridGroup(group: NamedGroup): bool</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">mlkemParamOfGroup
+  <li><a class="reference" href="#mlkemParamOfGroup%2CNamedGroup" title="mlkemParamOfGroup(group: NamedGroup): tuple[ok: bool,
+    param: mlkemAlgo.MlKemParam]">mlkemParamOfGroup(group: NamedGroup): tuple[ok: bool,
+    param: mlkemAlgo.MlKemParam]</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">newClientConn
   <li><a class="reference" href="#newClientConn%2CClientConfig%2Cstring" title="newClientConn(config: ClientConfig; hostname: string): TlsClientConn">newClientConn(config: ClientConfig; hostname: string): TlsClientConn</a></li>
 
@@ -167,7 +179,7 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="../algos/x25519.html">../algos/x25519</a>, <a class="reference external" href="../algos/ecdsa.html">../algos/ecdsa</a>, <a class="reference external" href="../algos/bigint_ext.html">../algos/bigint_ext</a>, <a class="reference external" href="../algos/common.html">../algos/common</a>, <a class="reference external" href="../algos/rsa.html">../algos/rsa</a>, <a class="reference external" href="../sign.html">../sign</a>, <a class="reference external" href="../utils.html">../utils</a>, <a class="reference external" href="enums.html">enums</a>, <a class="reference external" href="codec.html">codec</a>, <a class="reference external" href="key_schedule.html">key_schedule</a>, <a class="reference external" href="record.html">record</a>, <a class="reference external" href="handshake.html">handshake</a>, <a class="reference external" href="x509.html">x509</a>, <a class="reference external" href="pem.html">pem</a>, <a class="reference external" href="keys.html">keys</a>, <a class="reference external" href="verify.html">verify</a>, <a class="reference external" href="config.html">config</a>
+    <a class="reference external" href="../algos/x25519.html">../algos/x25519</a>, <a class="reference external" href="../algos/ecdsa.html">../algos/ecdsa</a>, <a class="reference external" href="../algos/bigint_ext.html">../algos/bigint_ext</a>, <a class="reference external" href="../algos/common.html">../algos/common</a>, <a class="reference external" href="../algos/rsa.html">../algos/rsa</a>, <a class="reference external" href="../algos/eddsa.html">../algos/eddsa</a>, <a class="reference external" href="../algos/mldsa.html">../algos/mldsa</a>, <a class="reference external" href="../algos/mlkem.html">../algos/mlkem</a>, <a class="reference external" href="../utils.html">../utils</a>, <a class="reference external" href="enums.html">enums</a>, <a class="reference external" href="codec.html">codec</a>, <a class="reference external" href="key_schedule.html">key_schedule</a>, <a class="reference external" href="record.html">record</a>, <a class="reference external" href="handshake.html">handshake</a>, <a class="reference external" href="x509.html">x509</a>, <a class="reference external" href="pem.html">pem</a>, <a class="reference external" href="keys.html">keys</a>, <a class="reference external" href="verify.html">verify</a>, <a class="reference external" href="config.html">config</a>
   </dl>
 </div>
 <div class="section" id="7">
@@ -204,6 +216,8 @@
   <span class="Identifier">hasXSecret</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
   <span class="Identifier">ecPriv</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">ecdsaAlgo</span><span class="Other">.</span><span class="Identifier">EcPrivateKey</span>
   <span class="Identifier">hasEcPriv</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
+  <span class="Identifier">mlkemDk</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span>        <span class="Comment">## ML-KEM decapsulation key for the current handshake (client).</span>
+  <span class="Identifier">mlkemParam</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">mlkemAlgo</span><span class="Other">.</span><span class="Identifier">MlKemParam</span>
   <span class="Identifier">earlySecret</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span>
   <span class="Identifier">handshakeSecret</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span>
   <span class="Identifier">clientHsSecret</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span>
@@ -293,6 +307,29 @@
 </div>
 
 </div>
+<div id="isHybridGroup-procs-all">
+  <div id="isHybridGroup,NamedGroup">
+  <dt><pre><span class="Keyword">func</span> <a href="#isHybridGroup%2CNamedGroup"><span class="Identifier">isHybridGroup</span></a><span class="Other">(</span><span class="Identifier">group</span><span class="Other">:</span> <a href="enums.html#NamedGroup"><span class="Identifier">NamedGroup</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="mlkemParamOfGroup-procs-all">
+  <div id="mlkemParamOfGroup,NamedGroup">
+  <dt><pre><span class="Keyword">func</span> <a href="#mlkemParamOfGroup%2CNamedGroup"><span class="Identifier">mlkemParamOfGroup</span></a><span class="Other">(</span><span class="Identifier">group</span><span class="Other">:</span> <a href="enums.html#NamedGroup"><span class="Identifier">NamedGroup</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Keyword">tuple</span><span class="Other">[</span><span class="Identifier">ok</span><span class="Other">:</span> <span class="Identifier">bool</span><span class="Other">,</span>
+    <span class="Identifier">param</span><span class="Other">:</span> <span class="Identifier">mlkemAlgo</span><span class="Other">.</span><span class="Identifier">MlKemParam</span><span class="Other">]</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
 <div id="newClientConn-procs-all">
   <div id="newClientConn,ClientConfig,string">
   <dt><pre><span class="Keyword">proc</span> <a href="#newClientConn%2CClientConfig%2Cstring"><span class="Identifier">newClientConn</span></a><span class="Other">(</span><span class="Identifier">config</span><span class="Other">:</span> <a href="config.html#ClientConfig"><span class="Identifier">ClientConfig</span></a><span class="Other">;</span> <span class="Identifier">hostname</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <a href="#TlsClientConn"><span class="Identifier">TlsClientConn</span></a> {.
@@ -352,7 +389,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 17:11:22 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-31 13:18:10 UTC</small>
       </div>
     </div>
   </div>

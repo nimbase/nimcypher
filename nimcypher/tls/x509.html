@@ -74,7 +74,7 @@
 <li><a class="reference" href="#CertSigAlg" title="CertSigAlg = enum
   saRsaPkcs1Sha256, saRsaPkcs1Sha384, saRsaPkcs1Sha512, saRsaPssSha256,
   saRsaPssSha384, saRsaPssSha512, saEcdsaSha256, saEcdsaSha384, saEcdsaSha512,
-  saEd25519">CertSigAlg</a></li>
+  saEd25519, saMlDsa44, saMlDsa65, saMlDsa87">CertSigAlg</a></li>
 <li><a class="reference" href="#PublicKeyInfo" title="PublicKeyInfo = object
   case kind*: SpkiKind
   of skRsa:
@@ -83,9 +83,12 @@
     curve*: ecdsaAlgo.EcCurve
     point*: seq[byte]
   of skEd25519:
-    edKey*: array[32, byte]">PublicKeyInfo</a></li>
+    edKey*: array[32, byte]
+  of skMlDsa:
+    mlDsaParam*: mldsaAlgo.MlDsaParam
+    mlDsaKey*: seq[byte]">PublicKeyInfo</a></li>
 <li><a class="reference" href="#SpkiKind" title="SpkiKind = enum
-  skRsa, skEc, skEd25519">SpkiKind</a></li>
+  skRsa, skEc, skEd25519, skMlDsa">SpkiKind</a></li>
 <li><a class="reference" href="#TbsCertificate" title="TbsCertificate = object
   raw*: seq[byte]
   version*: int
@@ -113,7 +116,11 @@
   <details open>
     <summary><a class="reference reference-toplevel" href="#12" id="62">Procs</a></summary>
     <ul class="simple simple-toc-section">
-      <ul class="simple nested-toc-section">commonName
+      <ul class="simple nested-toc-section">certSigAlgOfMlDsa
+  <li><a class="reference" href="#certSigAlgOfMlDsa" title="certSigAlgOfMlDsa(p: mldsaAlgo.MlDsaParam): CertSigAlg">certSigAlgOfMlDsa(p: mldsaAlgo.MlDsaParam): CertSigAlg</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">commonName
   <li><a class="reference" href="#commonName%2CopenArray%5Bbyte%5D" title="commonName(nameDer: openArray[byte]): string">commonName(nameDer: openArray[byte]): string</a></li>
 
 </ul>
@@ -131,6 +138,14 @@
 </ul>
 <ul class="simple nested-toc-section">ecPubKey
   <li><a class="reference" href="#ecPubKey%2CPublicKeyInfo" title="ecPubKey(info: PublicKeyInfo): ecdsaAlgo.EcPublicKey">ecPubKey(info: PublicKeyInfo): ecdsaAlgo.EcPublicKey</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">mlDsaParamOf
+  <li><a class="reference" href="#mlDsaParamOf%2CCertSigAlg" title="mlDsaParamOf(alg: CertSigAlg): mldsaAlgo.MlDsaParam">mlDsaParamOf(alg: CertSigAlg): mldsaAlgo.MlDsaParam</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">mlDsaParamOfOid
+  <li><a class="reference" href="#mlDsaParamOfOid%2Cstring" title="mlDsaParamOfOid(oid: string): mldsaAlgo.MlDsaParam">mlDsaParamOfOid(oid: string): mldsaAlgo.MlDsaParam</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">parseCertificate
@@ -193,7 +208,7 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="../algos/bigint_ext.html">../algos/bigint_ext</a>, <a class="reference external" href="../algos/rsa.html">../algos/rsa</a>, <a class="reference external" href="../algos/ecdsa.html">../algos/ecdsa</a>, <a class="reference external" href="../sign.html">../sign</a>, <a class="reference external" href="asn1.html">asn1</a>, <a class="reference external" href="codec.html">codec</a>
+    <a class="reference external" href="../algos/bigint_ext.html">../algos/bigint_ext</a>, <a class="reference external" href="../algos/rsa.html">../algos/rsa</a>, <a class="reference external" href="../algos/ecdsa.html">../algos/ecdsa</a>, <a class="reference external" href="../algos/eddsa.html">../algos/eddsa</a>, <a class="reference external" href="../algos/mldsa.html">../algos/mldsa</a>, <a class="reference external" href="asn1.html">asn1</a>, <a class="reference external" href="codec.html">codec</a>
   </dl>
 </div>
 <div class="section" id="7">
@@ -214,7 +229,7 @@
   <dt><pre><a href="#CertSigAlg"><span class="Identifier">CertSigAlg</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
   <span class="Identifier">saRsaPkcs1Sha256</span><span class="Other">,</span> <span class="Identifier">saRsaPkcs1Sha384</span><span class="Other">,</span> <span class="Identifier">saRsaPkcs1Sha512</span><span class="Other">,</span> <span class="Identifier">saRsaPssSha256</span><span class="Other">,</span>
   <span class="Identifier">saRsaPssSha384</span><span class="Other">,</span> <span class="Identifier">saRsaPssSha512</span><span class="Other">,</span> <span class="Identifier">saEcdsaSha256</span><span class="Other">,</span> <span class="Identifier">saEcdsaSha384</span><span class="Other">,</span> <span class="Identifier">saEcdsaSha512</span><span class="Other">,</span>
-  <span class="Identifier">saEd25519</span></pre></dt>
+  <span class="Identifier">saEd25519</span><span class="Other">,</span> <span class="Identifier">saMlDsa44</span><span class="Other">,</span> <span class="Identifier">saMlDsa65</span><span class="Other">,</span> <span class="Identifier">saMlDsa87</span></pre></dt>
   <dd>
     
     
@@ -230,7 +245,10 @@
     <span class="Identifier">curve</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">ecdsaAlgo</span><span class="Other">.</span><span class="Identifier">EcCurve</span>
     <span class="Identifier">point</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span>
   <span class="Keyword">of</span> <span class="Identifier">skEd25519</span><span class="Other">:</span>
-    <span class="Identifier">edKey</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span></pre></dt>
+    <span class="Identifier">edKey</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span>
+  <span class="Keyword">of</span> <span class="Identifier">skMlDsa</span><span class="Other">:</span>
+    <span class="Identifier">mlDsaParam</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">mldsaAlgo</span><span class="Other">.</span><span class="Identifier">MlDsaParam</span>
+    <span class="Identifier">mlDsaKey</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span></pre></dt>
   <dd>
     
     
@@ -239,7 +257,7 @@
 </div>
 <div id="SpkiKind">
   <dt><pre><a href="#SpkiKind"><span class="Identifier">SpkiKind</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
-  <span class="Identifier">skRsa</span><span class="Other">,</span> <span class="Identifier">skEc</span><span class="Other">,</span> <span class="Identifier">skEd25519</span></pre></dt>
+  <span class="Identifier">skRsa</span><span class="Other">,</span> <span class="Identifier">skEc</span><span class="Other">,</span> <span class="Identifier">skEd25519</span><span class="Other">,</span> <span class="Identifier">skMlDsa</span></pre></dt>
   <dd>
     
     
@@ -278,7 +296,19 @@
 <div class="section" id="12">
   <h1><a class="toc-backref" href="#12">Procs</a></h1>
   <dl class="item">
-    <div id="commonName-procs-all">
+    <div id="certSigAlgOfMlDsa-procs-all">
+  <div id="certSigAlgOfMlDsa">
+  <dt><pre><span class="Keyword">func</span> <a href="#certSigAlgOfMlDsa"><span class="Identifier">certSigAlgOfMlDsa</span></a><span class="Other">(</span><span class="Identifier">p</span><span class="Other">:</span> <span class="Identifier">mldsaAlgo</span><span class="Other">.</span><span class="Identifier">MlDsaParam</span><span class="Other">)</span><span class="Other">:</span> <a href="#CertSigAlg"><span class="Identifier">CertSigAlg</span></a> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="commonName-procs-all">
   <div id="commonName,openArray[byte]">
   <dt><pre><span class="Keyword">proc</span> <a href="#commonName%2CopenArray%5Bbyte%5D"><span class="Identifier">commonName</span></a><span class="Other">(</span><span class="Identifier">nameDer</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">string</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
     <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
@@ -329,6 +359,30 @@
   <div id="ecPubKey,PublicKeyInfo">
   <dt><pre><span class="Keyword">proc</span> <a href="#ecPubKey%2CPublicKeyInfo"><span class="Identifier">ecPubKey</span></a><span class="Other">(</span><span class="Identifier">info</span><span class="Other">:</span> <a href="#PublicKeyInfo"><span class="Identifier">PublicKeyInfo</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">ecdsaAlgo</span><span class="Other">.</span><span class="Identifier">EcPublicKey</span> {.
     <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="mlDsaParamOf-procs-all">
+  <div id="mlDsaParamOf,CertSigAlg">
+  <dt><pre><span class="Keyword">func</span> <a href="#mlDsaParamOf%2CCertSigAlg"><span class="Identifier">mlDsaParamOf</span></a><span class="Other">(</span><span class="Identifier">alg</span><span class="Other">:</span> <a href="#CertSigAlg"><span class="Identifier">CertSigAlg</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">mldsaAlgo</span><span class="Other">.</span><span class="Identifier">MlDsaParam</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    
+  </dd>
+</div>
+
+</div>
+<div id="mlDsaParamOfOid-procs-all">
+  <div id="mlDsaParamOfOid,string">
+  <dt><pre><span class="Keyword">func</span> <a href="#mlDsaParamOfOid%2Cstring"><span class="Identifier">mlDsaParamOfOid</span></a><span class="Other">(</span><span class="Identifier">oid</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">mldsaAlgo</span><span class="Other">.</span><span class="Identifier">MlDsaParam</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
@@ -479,7 +533,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 17:11:22 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-31 13:18:10 UTC</small>
       </div>
     </div>
   </div>

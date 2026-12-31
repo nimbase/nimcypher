@@ -77,9 +77,14 @@
     edSecret*: array[64, byte]
     edPub*: array[32, byte]
   of pkX25519:
-    xSeed*: array[32, byte]">PrivateKey</a></li>
+    xSeed*: array[32, byte]
+  of pkMlDsa:
+    mldsaParam*: mldsaAlgo.MlDsaParam
+    mldsaSeed*: array[32, byte]
+    mldsaSk*: seq[byte]      ## Expanded secret key derived from mldsaSeed (cached).
+    mldsaPk*: seq[byte]">PrivateKey</a></li>
 <li><a class="reference" href="#PrivKeyKind" title="PrivKeyKind = enum
-  pkRsa, pkEc, pkEd25519, pkX25519">PrivKeyKind</a></li>
+  pkRsa, pkEc, pkEd25519, pkX25519, pkMlDsa">PrivKeyKind</a></li>
 
     </ul>
   </details>
@@ -98,6 +103,14 @@
 </ul>
 <ul class="simple nested-toc-section">loadPrivateKeyPem
   <li><a class="reference" href="#loadPrivateKeyPem%2Cstring" title="loadPrivateKeyPem(pemText: string): PrivateKey">loadPrivateKeyPem(pemText: string): PrivateKey</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">mlDsaPrivateFromSeed
+  <li><a class="reference" href="#mlDsaPrivateFromSeed%2C%2Carray%5B%2Cbyte%5D" title="mlDsaPrivateFromSeed(param: mldsaAlgo.MlDsaParam; seed: array[32, byte]): PrivateKey">mlDsaPrivateFromSeed(param: mldsaAlgo.MlDsaParam; seed: array[32, byte]): PrivateKey</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">mlDsaSeedFromPkcs8
+  <li><a class="reference" href="#mlDsaSeedFromPkcs8%2CopenArray%5Bbyte%5D" title="mlDsaSeedFromPkcs8(inner: openArray[byte]): array[32, byte]">mlDsaSeedFromPkcs8(inner: openArray[byte]): array[32, byte]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">parseEcSec1
@@ -144,7 +157,7 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="../algos/bigint_ext.html">../algos/bigint_ext</a>, <a class="reference external" href="../algos/rsa.html">../algos/rsa</a>, <a class="reference external" href="../algos/ecdsa.html">../algos/ecdsa</a>, <a class="reference external" href="../sign.html">../sign</a>, <a class="reference external" href="../utils.html">../utils</a>, <a class="reference external" href="asn1.html">asn1</a>, <a class="reference external" href="codec.html">codec</a>, <a class="reference external" href="pem.html">pem</a>, <a class="reference external" href="x509.html">x509</a>
+    <a class="reference external" href="../algos/bigint_ext.html">../algos/bigint_ext</a>, <a class="reference external" href="../algos/rsa.html">../algos/rsa</a>, <a class="reference external" href="../algos/ecdsa.html">../algos/ecdsa</a>, <a class="reference external" href="../algos/eddsa.html">../algos/eddsa</a>, <a class="reference external" href="../algos/mldsa.html">../algos/mldsa</a>, <a class="reference external" href="../utils.html">../utils</a>, <a class="reference external" href="asn1.html">asn1</a>, <a class="reference external" href="codec.html">codec</a>, <a class="reference external" href="pem.html">pem</a>, <a class="reference external" href="x509.html">x509</a>
   </dl>
 </div>
 <div class="section" id="7">
@@ -161,7 +174,12 @@
     <span class="Identifier">edSecret</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">64</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span>
     <span class="Identifier">edPub</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span>
   <span class="Keyword">of</span> <span class="Identifier">pkX25519</span><span class="Other">:</span>
-    <span class="Identifier">xSeed</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span></pre></dt>
+    <span class="Identifier">xSeed</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span>
+  <span class="Keyword">of</span> <span class="Identifier">pkMlDsa</span><span class="Other">:</span>
+    <span class="Identifier">mldsaParam</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">mldsaAlgo</span><span class="Other">.</span><span class="Identifier">MlDsaParam</span>
+    <span class="Identifier">mldsaSeed</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span>
+    <span class="Identifier">mldsaSk</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span>      <span class="Comment">## Expanded secret key derived from mldsaSeed (cached).</span>
+    <span class="Identifier">mldsaPk</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span></pre></dt>
   <dd>
     
     
@@ -170,7 +188,7 @@
 </div>
 <div id="PrivKeyKind">
   <dt><pre><a href="#PrivKeyKind"><span class="Identifier">PrivKeyKind</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
-  <span class="Identifier">pkRsa</span><span class="Other">,</span> <span class="Identifier">pkEc</span><span class="Other">,</span> <span class="Identifier">pkEd25519</span><span class="Other">,</span> <span class="Identifier">pkX25519</span></pre></dt>
+  <span class="Identifier">pkRsa</span><span class="Other">,</span> <span class="Identifier">pkEc</span><span class="Other">,</span> <span class="Identifier">pkEd25519</span><span class="Other">,</span> <span class="Identifier">pkX25519</span><span class="Other">,</span> <span class="Identifier">pkMlDsa</span></pre></dt>
   <dd>
     
     
@@ -214,6 +232,30 @@
   <dd>
     
     Accept &quot;PRIVATE KEY&quot;, &quot;RSA PRIVATE KEY&quot;, &quot;EC PRIVATE KEY&quot; blocks.
+    
+  </dd>
+</div>
+
+</div>
+<div id="mlDsaPrivateFromSeed-procs-all">
+  <div id="mlDsaPrivateFromSeed,,array[,byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#mlDsaPrivateFromSeed%2C%2Carray%5B%2Cbyte%5D"><span class="Identifier">mlDsaPrivateFromSeed</span></a><span class="Other">(</span><span class="Identifier">param</span><span class="Other">:</span> <span class="Identifier">mldsaAlgo</span><span class="Other">.</span><span class="Identifier">MlDsaParam</span><span class="Other">;</span> <span class="Identifier">seed</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="#PrivateKey"><span class="Identifier">PrivateKey</span></a> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Build an ML-DSA private key from its 32-byte FIPS 204 seed.
+    
+  </dd>
+</div>
+
+</div>
+<div id="mlDsaSeedFromPkcs8-procs-all">
+  <div id="mlDsaSeedFromPkcs8,openArray[byte]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#mlDsaSeedFromPkcs8%2CopenArray%5Bbyte%5D"><span class="Identifier">mlDsaSeedFromPkcs8</span></a><span class="Other">(</span><span class="Identifier">inner</span><span class="Other">:</span> <span class="Identifier">openArray</span><span class="Other">[</span><span class="Identifier">byte</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">32</span><span class="Other">,</span> <span class="Identifier">byte</span><span class="Other">]</span> {.
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    ML-DSA PKCS#8 privateKey: OCTET STRING wrapping a SEQUENCE of OCTET STRINGs whose first element is the 32-byte seed (the second, when present, is the expanded secret key and is re-derived here). A bare 32-byte seed is also accepted.
     
   </dd>
 </div>
@@ -313,7 +355,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 17:11:22 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-31 13:18:10 UTC</small>
       </div>
     </div>
   </div>

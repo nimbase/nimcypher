@@ -1,10 +1,10 @@
 nimTitle	config	nimcypher/tls/config.html	module nimcypher/tls/config		0
 nim	ClientConfig	nimcypher/tls/config.html#ClientConfig	object ClientConfig		13
 nim	defaultClientConfig	nimcypher/tls/config.html#defaultClientConfig	proc defaultClientConfig(): ClientConfig		35
-nim	defaultClientConfigWithRoots	nimcypher/tls/config.html#defaultClientConfigWithRoots,TrustStore	proc defaultClientConfigWithRoots(roots: TrustStore): ClientConfig		45
-nim	caNone	nimcypher/tls/config.html#caNone	ClientAuthMode.caNone		50
-nim	caOptional	nimcypher/tls/config.html#caOptional	ClientAuthMode.caOptional		50
-nim	caRequired	nimcypher/tls/config.html#caRequired	ClientAuthMode.caRequired		50
-nim	ClientAuthMode	nimcypher/tls/config.html#ClientAuthMode	enum ClientAuthMode		50
-nim	ServerConfig	nimcypher/tls/config.html#ServerConfig	object ServerConfig		59
-nim	defaultServerConfig	nimcypher/tls/config.html#defaultServerConfig	proc defaultServerConfig(): ServerConfig		76
+nim	defaultClientConfigWithRoots	nimcypher/tls/config.html#defaultClientConfigWithRoots,TrustStore	proc defaultClientConfigWithRoots(roots: TrustStore): ClientConfig		46
+nim	caNone	nimcypher/tls/config.html#caNone	ClientAuthMode.caNone		51
+nim	caOptional	nimcypher/tls/config.html#caOptional	ClientAuthMode.caOptional		51
+nim	caRequired	nimcypher/tls/config.html#caRequired	ClientAuthMode.caRequired		51
+nim	ClientAuthMode	nimcypher/tls/config.html#ClientAuthMode	enum ClientAuthMode		51
+nim	ServerConfig	nimcypher/tls/config.html#ServerConfig	object ServerConfig		60
+nim	defaultServerConfig	nimcypher/tls/config.html#defaultServerConfig	proc defaultServerConfig(): ServerConfig		77

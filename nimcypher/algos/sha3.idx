@@ -1,0 +1,20 @@
+nimTitle	sha3	nimcypher/algos/sha3.html	module nimcypher/algos/sha3		0
+nim	KeccakRate128	nimcypher/algos/sha3.html#KeccakRate128	const KeccakRate128		19
+nim	KeccakRate256	nimcypher/algos/sha3.html#KeccakRate256	const KeccakRate256		20
+nim	KeccakContext	nimcypher/algos/sha3.html#KeccakContext	object KeccakContext		23
+nim	keccakInit	nimcypher/algos/sha3.html#keccakInit,KeccakContext,int,byte	proc keccakInit(ctx: var KeccakContext; rate: int; suffix: byte)		85
+nim	initSha3_224	nimcypher/algos/sha3.html#initSha3_224,KeccakContext	proc initSha3_224(ctx: var KeccakContext)		94
+nim	initSha3_256	nimcypher/algos/sha3.html#initSha3_256,KeccakContext	proc initSha3_256(ctx: var KeccakContext)		97
+nim	initSha3_384	nimcypher/algos/sha3.html#initSha3_384,KeccakContext	proc initSha3_384(ctx: var KeccakContext)		100
+nim	initSha3_512	nimcypher/algos/sha3.html#initSha3_512,KeccakContext	proc initSha3_512(ctx: var KeccakContext)		103
+nim	initShake128	nimcypher/algos/sha3.html#initShake128,KeccakContext	proc initShake128(ctx: var KeccakContext)		106
+nim	initShake256	nimcypher/algos/sha3.html#initShake256,KeccakContext	proc initShake256(ctx: var KeccakContext)		109
+nim	keccakAbsorb	nimcypher/algos/sha3.html#keccakAbsorb,KeccakContext,openArray[byte]	proc keccakAbsorb(ctx: var KeccakContext; data: openArray[byte])		112
+nim	keccakFinalize	nimcypher/algos/sha3.html#keccakFinalize,KeccakContext	proc keccakFinalize(ctx: var KeccakContext)		122
+nim	keccakSqueeze	nimcypher/algos/sha3.html#keccakSqueeze,KeccakContext,openArray[byte]	proc keccakSqueeze(ctx: var KeccakContext; outp: var openArray[byte])		133
+nim	sha3_224	nimcypher/algos/sha3.html#sha3_224,openArray[byte]	proc sha3_224(message: openArray[byte]): array[28, byte]		152
+nim	sha3_256	nimcypher/algos/sha3.html#sha3_256,openArray[byte]	proc sha3_256(message: openArray[byte]): array[32, byte]		161
+nim	sha3_384	nimcypher/algos/sha3.html#sha3_384,openArray[byte]	proc sha3_384(message: openArray[byte]): array[48, byte]		169
+nim	sha3_512	nimcypher/algos/sha3.html#sha3_512,openArray[byte]	proc sha3_512(message: openArray[byte]): array[64, byte]		177
+nim	shake128	nimcypher/algos/sha3.html#shake128,openArray[byte],int	proc shake128(message: openArray[byte]; outLen: int): seq[byte]		185
+nim	shake256	nimcypher/algos/sha3.html#shake256,openArray[byte],int	proc shake256(message: openArray[byte]; outLen: int): seq[byte]		192

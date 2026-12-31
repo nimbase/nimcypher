@@ -1,30 +1,30 @@
 nimTitle	ecdsa	nimcypher/algos/ecdsa.html	module nimcypher/algos/ecdsa		0
-nim	P256	nimcypher/algos/ecdsa.html#P256	EcCurve.P256		33
-nim	P384	nimcypher/algos/ecdsa.html#P384	EcCurve.P384		33
-nim	P521	nimcypher/algos/ecdsa.html#P521	EcCurve.P521		33
-nim	Secp256k1	nimcypher/algos/ecdsa.html#Secp256k1	EcCurve.Secp256k1		33
-nim	EcCurve	nimcypher/algos/ecdsa.html#EcCurve	enum EcCurve		33
-nim	ehSha256	nimcypher/algos/ecdsa.html#ehSha256	EcHash.ehSha256		37
-nim	ehSha384	nimcypher/algos/ecdsa.html#ehSha384	EcHash.ehSha384		37
-nim	ehSha512	nimcypher/algos/ecdsa.html#ehSha512	EcHash.ehSha512		37
-nim	EcHash	nimcypher/algos/ecdsa.html#EcHash	enum EcHash		37
-nim	CurveParams	nimcypher/algos/ecdsa.html#CurveParams	object CurveParams		40
-nim	EcPoint	nimcypher/algos/ecdsa.html#EcPoint	object EcPoint		49
-nim	EcPrivateKey	nimcypher/algos/ecdsa.html#EcPrivateKey	object EcPrivateKey		53
-nim	EcPublicKey	nimcypher/algos/ecdsa.html#EcPublicKey	object EcPublicKey		57
-nim	curveParams	nimcypher/algos/ecdsa.html#curveParams,EcCurve	proc curveParams(c: EcCurve): CurveParams		79
-nim	pointAtInfinity	nimcypher/algos/ecdsa.html#pointAtInfinity	proc pointAtInfinity(): EcPoint		138
-nim	isOnCurve	nimcypher/algos/ecdsa.html#isOnCurve,CurveParams,EcPoint	proc isOnCurve(cp: CurveParams; pt: EcPoint): bool		141
-nim	pointAdd	nimcypher/algos/ecdsa.html#pointAdd,CurveParams,EcPoint,EcPoint	proc pointAdd(cp: CurveParams; p1, p2: EcPoint): EcPoint		160
-nim	pointMulGeneric	nimcypher/algos/ecdsa.html#pointMulGeneric,CurveParams,BigInt,EcPoint	proc pointMulGeneric(cp: CurveParams; scalar: BigInt; pt: EcPoint): EcPoint		244
-nim	pointMul	nimcypher/algos/ecdsa.html#pointMul,CurveParams,BigInt,EcPoint	proc pointMul(cp: CurveParams; scalar: BigInt; pt: EcPoint): EcPoint		274
-nim	generator	nimcypher/algos/ecdsa.html#generator,CurveParams	proc generator(cp: CurveParams): EcPoint		286
-nim	generateKeyPair	nimcypher/algos/ecdsa.html#generateKeyPair,EcCurve	proc generateKeyPair(curve: EcCurve): (EcPrivateKey, EcPublicKey)		293
-nim	publicKeyFromPrivate	nimcypher/algos/ecdsa.html#publicKeyFromPrivate,EcPrivateKey	proc publicKeyFromPrivate(priv: EcPrivateKey): EcPublicKey		304
-nim	validatePublicKey	nimcypher/algos/ecdsa.html#validatePublicKey,EcPublicKey	proc validatePublicKey(pub: EcPublicKey): bool		311
-nim	pointMulJointGeneric	nimcypher/algos/ecdsa.html#pointMulJointGeneric,CurveParams,BigInt,EcPoint,BigInt,EcPoint	proc pointMulJointGeneric(cp: CurveParams; k1: BigInt; p1: EcPoint; k2: BigInt;\n                     p2: EcPoint): EcPoint		325
-nim	pointMulJoint	nimcypher/algos/ecdsa.html#pointMulJoint,CurveParams,BigInt,EcPoint,BigInt,EcPoint	proc pointMulJoint(cp: CurveParams; k1: BigInt; p1: EcPoint; k2: BigInt; p2: EcPoint): EcPoint		349
-nim	sign	nimcypher/algos/ecdsa.html#sign,EcPrivateKey,openArray[byte]	proc sign(priv: EcPrivateKey; msg: openArray[byte]): seq[byte]		460
-nim	verify	nimcypher/algos/ecdsa.html#verify,EcPublicKey,openArray[byte],openArray[byte]	proc verify(pub: EcPublicKey; msg: openArray[byte]; sig: openArray[byte]): bool		491
-nim	ecdh	nimcypher/algos/ecdsa.html#ecdh,EcPrivateKey,EcPublicKey	proc ecdh(priv: EcPrivateKey; peer: EcPublicKey): seq[byte]		527
-nim	wipe	nimcypher/algos/ecdsa.html#wipe,EcPrivateKey	proc wipe(key: var EcPrivateKey)		543
+nim	P256	nimcypher/algos/ecdsa.html#P256	EcCurve.P256		40
+nim	P384	nimcypher/algos/ecdsa.html#P384	EcCurve.P384		40
+nim	P521	nimcypher/algos/ecdsa.html#P521	EcCurve.P521		40
+nim	Secp256k1	nimcypher/algos/ecdsa.html#Secp256k1	EcCurve.Secp256k1		40
+nim	EcCurve	nimcypher/algos/ecdsa.html#EcCurve	enum EcCurve		40
+nim	ehSha256	nimcypher/algos/ecdsa.html#ehSha256	EcHash.ehSha256		44
+nim	ehSha384	nimcypher/algos/ecdsa.html#ehSha384	EcHash.ehSha384		44
+nim	ehSha512	nimcypher/algos/ecdsa.html#ehSha512	EcHash.ehSha512		44
+nim	EcHash	nimcypher/algos/ecdsa.html#EcHash	enum EcHash		44
+nim	CurveParams	nimcypher/algos/ecdsa.html#CurveParams	object CurveParams		47
+nim	EcPoint	nimcypher/algos/ecdsa.html#EcPoint	object EcPoint		56
+nim	EcPrivateKey	nimcypher/algos/ecdsa.html#EcPrivateKey	object EcPrivateKey		60
+nim	EcPublicKey	nimcypher/algos/ecdsa.html#EcPublicKey	object EcPublicKey		64
+nim	curveParams	nimcypher/algos/ecdsa.html#curveParams,EcCurve	proc curveParams(c: EcCurve): CurveParams		86
+nim	pointAtInfinity	nimcypher/algos/ecdsa.html#pointAtInfinity	proc pointAtInfinity(): EcPoint		145
+nim	isOnCurve	nimcypher/algos/ecdsa.html#isOnCurve,CurveParams,EcPoint	proc isOnCurve(cp: CurveParams; pt: EcPoint): bool		148
+nim	pointAdd	nimcypher/algos/ecdsa.html#pointAdd,CurveParams,EcPoint,EcPoint	proc pointAdd(cp: CurveParams; p1, p2: EcPoint): EcPoint		167
+nim	pointMulGeneric	nimcypher/algos/ecdsa.html#pointMulGeneric,CurveParams,BigInt,EcPoint	proc pointMulGeneric(cp: CurveParams; scalar: BigInt; pt: EcPoint): EcPoint		251
+nim	pointMul	nimcypher/algos/ecdsa.html#pointMul,CurveParams,BigInt,EcPoint	proc pointMul(cp: CurveParams; scalar: BigInt; pt: EcPoint): EcPoint		281
+nim	generator	nimcypher/algos/ecdsa.html#generator,CurveParams	proc generator(cp: CurveParams): EcPoint		293
+nim	generateKeyPair	nimcypher/algos/ecdsa.html#generateKeyPair,EcCurve	proc generateKeyPair(curve: EcCurve): (EcPrivateKey, EcPublicKey)		300
+nim	publicKeyFromPrivate	nimcypher/algos/ecdsa.html#publicKeyFromPrivate,EcPrivateKey	proc publicKeyFromPrivate(priv: EcPrivateKey): EcPublicKey		311
+nim	validatePublicKey	nimcypher/algos/ecdsa.html#validatePublicKey,EcPublicKey	proc validatePublicKey(pub: EcPublicKey): bool		318
+nim	pointMulJointGeneric	nimcypher/algos/ecdsa.html#pointMulJointGeneric,CurveParams,BigInt,EcPoint,BigInt,EcPoint	proc pointMulJointGeneric(cp: CurveParams; k1: BigInt; p1: EcPoint; k2: BigInt;\n                     p2: EcPoint): EcPoint		332
+nim	pointMulJoint	nimcypher/algos/ecdsa.html#pointMulJoint,CurveParams,BigInt,EcPoint,BigInt,EcPoint	proc pointMulJoint(cp: CurveParams; k1: BigInt; p1: EcPoint; k2: BigInt; p2: EcPoint): EcPoint		356
+nim	sign	nimcypher/algos/ecdsa.html#sign,EcPrivateKey,openArray[byte]	proc sign(priv: EcPrivateKey; msg: openArray[byte]): seq[byte]		467
+nim	verify	nimcypher/algos/ecdsa.html#verify,EcPublicKey,openArray[byte],openArray[byte]	proc verify(pub: EcPublicKey; msg: openArray[byte]; sig: openArray[byte]): bool		498
+nim	ecdh	nimcypher/algos/ecdsa.html#ecdh,EcPrivateKey,EcPublicKey	proc ecdh(priv: EcPrivateKey; peer: EcPublicKey): seq[byte]		534
+nim	wipe	nimcypher/algos/ecdsa.html#wipe,EcPrivateKey	proc wipe(key: var EcPrivateKey)		550

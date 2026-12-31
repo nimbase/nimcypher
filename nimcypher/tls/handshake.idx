@@ -24,27 +24,27 @@ nim	extPskKexModes	nimcypher/tls/handshake.html#extPskKexModes	proc extPskKexMod
 nim	extPreSharedKeyServer	nimcypher/tls/handshake.html#extPreSharedKeyServer,uint16	proc extPreSharedKeyServer(selectedIdentity: uint16): Extension		212
 nim	wrapHandshake	nimcypher/tls/handshake.html#wrapHandshake,HandshakeType,openArray[byte]	proc wrapHandshake(msgType: HandshakeType; body: openArray[byte]): seq[byte]		220
 nim	encodeClientHello	nimcypher/tls/handshake.html#encodeClientHello,ClientHello	proc encodeClientHello(ch: ClientHello): seq[byte]		225
-nim	decodeClientHello	nimcypher/tls/handshake.html#decodeClientHello,openArray[byte]	proc decodeClientHello(msg: openArray[byte]): ClientHello		262
-nim	encodeServerHello	nimcypher/tls/handshake.html#encodeServerHello,ServerHello	proc encodeServerHello(sh: ServerHello): seq[byte]		357
-nim	decodeServerHello	nimcypher/tls/handshake.html#decodeServerHello,openArray[byte]	proc decodeServerHello(msg: openArray[byte]): ServerHello		371
-nim	encodeEncryptedExtensions	nimcypher/tls/handshake.html#encodeEncryptedExtensions,openArray[Extension]	proc encodeEncryptedExtensions(exts: openArray[Extension]): seq[byte]		428
-nim	decodeEncryptedExtensions	nimcypher/tls/handshake.html#decodeEncryptedExtensions,openArray[byte]	proc decodeEncryptedExtensions(msg: openArray[byte]): seq[Extension]		437
-nim	encodeCertificate	nimcypher/tls/handshake.html#encodeCertificate,CertificateMsg	proc encodeCertificate(cert: CertificateMsg): seq[byte]		450
-nim	decodeCertificate	nimcypher/tls/handshake.html#decodeCertificate,openArray[byte]	proc decodeCertificate(msg: openArray[byte]): CertificateMsg		462
-nim	encodeCertificateVerify	nimcypher/tls/handshake.html#encodeCertificateVerify,CertificateVerifyMsg	proc encodeCertificateVerify(cv: CertificateVerifyMsg): seq[byte]		478
-nim	decodeCertificateVerify	nimcypher/tls/handshake.html#decodeCertificateVerify,openArray[byte]	proc decodeCertificateVerify(msg: openArray[byte]): CertificateVerifyMsg		484
-nim	encodeFinished	nimcypher/tls/handshake.html#encodeFinished,openArray[byte]	proc encodeFinished(verifyData: openArray[byte]): seq[byte]		498
-nim	decodeFinished	nimcypher/tls/handshake.html#decodeFinished,openArray[byte],int	proc decodeFinished(msg: openArray[byte]; hashLen: int): seq[byte]		503
-nim	binderOffsets	nimcypher/tls/handshake.html#binderOffsets,openArray[byte]	proc binderOffsets(msg: openArray[byte]): seq[tuple[pos: int, len: int]]		574
-nim	truncatedClientHelloForBinder	nimcypher/tls/handshake.html#truncatedClientHelloForBinder,openArray[byte]	proc truncatedClientHelloForBinder(msg: openArray[byte]): seq[byte]		580
-nim	verifyPskBinder	nimcypher/tls/handshake.html#verifyPskBinder,TlsHash,openArray[byte],openArray[byte]	proc verifyPskBinder(h: TlsHash; psk: openArray[byte]; rawCh: openArray[byte]): bool		591
-nim	encodeNewSessionTicket	nimcypher/tls/handshake.html#encodeNewSessionTicket,NewSessionTicket	proc encodeNewSessionTicket(t: NewSessionTicket): seq[byte]		612
-nim	decodeNewSessionTicket	nimcypher/tls/handshake.html#decodeNewSessionTicket,openArray[byte]	proc decodeNewSessionTicket(msg: openArray[byte]): NewSessionTicket		625
-nim	encodeCertificateRequest	nimcypher/tls/handshake.html#encodeCertificateRequest,CertificateRequest	proc encodeCertificateRequest(cr: CertificateRequest): seq[byte]		643
-nim	decodeCertificateRequest	nimcypher/tls/handshake.html#decodeCertificateRequest,openArray[byte]	proc decodeCertificateRequest(msg: openArray[byte]): CertificateRequest		667
-nim	HandshakeBuffer	nimcypher/tls/handshake.html#HandshakeBuffer	object HandshakeBuffer		698
-nim	feed	nimcypher/tls/handshake.html#feed,HandshakeBuffer,openArray[byte]	proc feed(b: var HandshakeBuffer; chunk: openArray[byte])		701
-nim	pending	nimcypher/tls/handshake.html#pending,HandshakeBuffer	proc pending(b: HandshakeBuffer): int		704
-nim	popMessage	nimcypher/tls/handshake.html#popMessage,HandshakeBuffer	proc popMessage(b: var HandshakeBuffer): tuple[found: bool, msgType: HandshakeType,\n    raw: seq[byte]]		707
-nim	wrapMessageHash	nimcypher/tls/handshake.html#wrapMessageHash,openArray[byte]	proc wrapMessageHash(helloHash: openArray[byte]): seq[byte]		722
-nim	certVerifyContent	nimcypher/tls/handshake.html#certVerifyContent,bool,openArray[byte]	proc certVerifyContent(forServer: bool; transcriptHash: openArray[byte]): seq[byte]		729
+nim	decodeClientHello	nimcypher/tls/handshake.html#decodeClientHello,openArray[byte]	proc decodeClientHello(msg: openArray[byte]): ClientHello		271
+nim	encodeServerHello	nimcypher/tls/handshake.html#encodeServerHello,ServerHello	proc encodeServerHello(sh: ServerHello): seq[byte]		366
+nim	decodeServerHello	nimcypher/tls/handshake.html#decodeServerHello,openArray[byte]	proc decodeServerHello(msg: openArray[byte]): ServerHello		380
+nim	encodeEncryptedExtensions	nimcypher/tls/handshake.html#encodeEncryptedExtensions,openArray[Extension]	proc encodeEncryptedExtensions(exts: openArray[Extension]): seq[byte]		437
+nim	decodeEncryptedExtensions	nimcypher/tls/handshake.html#decodeEncryptedExtensions,openArray[byte]	proc decodeEncryptedExtensions(msg: openArray[byte]): seq[Extension]		446
+nim	encodeCertificate	nimcypher/tls/handshake.html#encodeCertificate,CertificateMsg	proc encodeCertificate(cert: CertificateMsg): seq[byte]		459
+nim	decodeCertificate	nimcypher/tls/handshake.html#decodeCertificate,openArray[byte]	proc decodeCertificate(msg: openArray[byte]): CertificateMsg		471
+nim	encodeCertificateVerify	nimcypher/tls/handshake.html#encodeCertificateVerify,CertificateVerifyMsg	proc encodeCertificateVerify(cv: CertificateVerifyMsg): seq[byte]		487
+nim	decodeCertificateVerify	nimcypher/tls/handshake.html#decodeCertificateVerify,openArray[byte]	proc decodeCertificateVerify(msg: openArray[byte]): CertificateVerifyMsg		493
+nim	encodeFinished	nimcypher/tls/handshake.html#encodeFinished,openArray[byte]	proc encodeFinished(verifyData: openArray[byte]): seq[byte]		507
+nim	decodeFinished	nimcypher/tls/handshake.html#decodeFinished,openArray[byte],int	proc decodeFinished(msg: openArray[byte]; hashLen: int): seq[byte]		512
+nim	binderOffsets	nimcypher/tls/handshake.html#binderOffsets,openArray[byte]	proc binderOffsets(msg: openArray[byte]): seq[tuple[pos: int, len: int]]		583
+nim	truncatedClientHelloForBinder	nimcypher/tls/handshake.html#truncatedClientHelloForBinder,openArray[byte]	proc truncatedClientHelloForBinder(msg: openArray[byte]): seq[byte]		589
+nim	verifyPskBinder	nimcypher/tls/handshake.html#verifyPskBinder,TlsHash,openArray[byte],openArray[byte]	proc verifyPskBinder(h: TlsHash; psk: openArray[byte]; rawCh: openArray[byte]): bool		600
+nim	encodeNewSessionTicket	nimcypher/tls/handshake.html#encodeNewSessionTicket,NewSessionTicket	proc encodeNewSessionTicket(t: NewSessionTicket): seq[byte]		621
+nim	decodeNewSessionTicket	nimcypher/tls/handshake.html#decodeNewSessionTicket,openArray[byte]	proc decodeNewSessionTicket(msg: openArray[byte]): NewSessionTicket		634
+nim	encodeCertificateRequest	nimcypher/tls/handshake.html#encodeCertificateRequest,CertificateRequest	proc encodeCertificateRequest(cr: CertificateRequest): seq[byte]		652
+nim	decodeCertificateRequest	nimcypher/tls/handshake.html#decodeCertificateRequest,openArray[byte]	proc decodeCertificateRequest(msg: openArray[byte]): CertificateRequest		676
+nim	HandshakeBuffer	nimcypher/tls/handshake.html#HandshakeBuffer	object HandshakeBuffer		707
+nim	feed	nimcypher/tls/handshake.html#feed,HandshakeBuffer,openArray[byte]	proc feed(b: var HandshakeBuffer; chunk: openArray[byte])		710
+nim	pending	nimcypher/tls/handshake.html#pending,HandshakeBuffer	proc pending(b: HandshakeBuffer): int		713
+nim	popMessage	nimcypher/tls/handshake.html#popMessage,HandshakeBuffer	proc popMessage(b: var HandshakeBuffer): tuple[found: bool, msgType: HandshakeType,\n    raw: seq[byte]]		716
+nim	wrapMessageHash	nimcypher/tls/handshake.html#wrapMessageHash,openArray[byte]	proc wrapMessageHash(helloHash: openArray[byte]): seq[byte]		731
+nim	certVerifyContent	nimcypher/tls/handshake.html#certVerifyContent,bool,openArray[byte]	proc certVerifyContent(forServer: bool; transcriptHash: openArray[byte]): seq[byte]		738
